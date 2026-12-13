@@ -15,6 +15,7 @@ import { lineKey, targetOf, hasTarget, targetReason, fastRunner, stats, histogra
 import { corrupt, corruptReason, corruptOutcomes } from './corrupt.mjs';
 import { parseLibrary, entryFor, sameCraft, addEntry, removeEntry } from './library.mjs';
 import { orbOdds, desecrateOdds, revealOdds } from './odds.mjs';
+import { modChanges, anyChange } from './changes.mjs';
 
 const $ = id => document.getElementById(id);
 const clone = object => structuredClone(object);
@@ -92,6 +93,11 @@ function element(tag, text, className) {
   return node;
 }
 function status(text, kind = '') { $('status').textContent = text; $('status').className = kind; }
+// What the last step changed on the item (changes.mjs), marked on the item
+// card until the item changes again: it belongs to that one item state, so
+// an undo or another item drops it. The marked lines flash at first.
+let lastChange = null;
+const flashMs = 900;
 function commit(next, label, usage = null, newSession = false) {
   // A running or unkept simulation owns the item card.
   if (simBusy || simPending) return;
@@ -103,9 +109,13 @@ function commit(next, label, usage = null, newSession = false) {
     autoSaveCurrent();
     history = []; sessionStart = new Date().toISOString();
   }
+  const usages = Array.isArray(usage) ? usage : usage ? [usage] : [];
+  // Removed modifiers are listed only after a currency; one taken off by
+  // hand needs no reminder.
+  const changes = newSession ? null : modChanges(item, next, { removed: usages.length > 0 });
   // The base's affix limits travel with the item for the engine.
   item = { ...next, baseSlots: currentBase(next)?.slots || null };
-  const usages = Array.isArray(usage) ? usage : usage ? [usage] : [];
+  lastChange = changes && anyChange(changes) ? { item, at: performance.now(), ...changes } : null;
   if (!newSession) history.unshift({ time: new Date().toISOString(), label, usages, before, after:snapshot(next) });
   if (!keepOmens) for (const context of Object.keys(activeOmens)) activeOmens[context] = activeOmens[context].filter(id => !usages.some(u => u.id === id));
   render();
@@ -225,11 +235,24 @@ function renderItem() {
   $('crafted-summary').classList.toggle('full', item.mods.filter(isCrafted).length >= craftedLimit(item));
   $('crafted-summary').title = t('crafted.hint');
   const mods = $('item-mods'); mods.replaceChildren();
+  // The last step's marks: a tint on the line, flashing at first (a redraw
+  // picks the flash up where it was), and a tag under the side name.
+  const change = lastChange?.item === item ? lastChange : null;
+  const flashed = change ? performance.now() - change.at : flashMs;
+  const flag = (row, text, tag = '', hint = '') => {
+    row.classList.add('stepped');
+    if (flashed < flashMs) { text.classList.add('flash'); text.style.animationDelay = `-${Math.round(flashed)}ms`; }
+    if (!tag) return;
+    const mark = element('span', tag, 'mod-flag');
+    if (hint) mark.title = hint;
+    row.querySelector('.mod-side').append(mark);
+  };
   // A corruption enchantment sits above the affixes, as in the game.
   if (item.enchant) {
     const row = element('div', undefined, 'item-enchant');
     row.append(element('p', rolledWithRange(item.enchant), 'mod-value'));
     row.title = `${item.enchant.name} · Enchant`;
+    if (change?.enchant) flag(row, row.firstChild);
     mods.append(row);
   }
   if (!item.mods.length) mods.append(element('p', item.rarity === 'Rare' ? t('empty.rare') : t('empty.other'), 'empty-item'));
@@ -260,6 +283,9 @@ ${t('mod.retired')}` : '');
       tier.prepend(mark);
     }
     row.append(text, tier);
+    const was = change?.changed.find(c => c.index === index);
+    if (change?.added.includes(index)) flag(row, text, t('mod.flag.new'), t('mod.flag.newHint'));
+    else if (was) flag(row, text, t('mod.flag.changed'), String(was.old.values) !== String(mod.values) ? t('mod.flag.was', rolledWithRange(was.old)) : '');
     row.onclick = event => {
       if (held || event.target.closest('.mod-editor')) return;
       openMod = openMod === key ? '' : key; renderItem();
@@ -295,6 +321,15 @@ ${t('mod.retired')}` : '');
     }
     mods.append(row);
   });
+  // What the step removed stays below the affixes, struck through.
+  for (const mod of change?.removed || []) {
+    const row = element('div', undefined, 'item-gone');
+    const side = element('span', mod.affix, 'mod-side');
+    side.append(element('span', t('mod.flag.removed'), 'mod-flag'));
+    row.append(side, element('p', rolledWithRange(mod), 'mod-value'), element('span', isCrafted(mod) ? 'C' : `T${mod.tier}`, 'mod-tier'));
+    row.title = `${mod.name} · ${t('mod.flag.removedHint')}`;
+    mods.append(row);
+  }
   $('clear').disabled = !item.mods.length || Boolean(item.reveal);
   $('undo').disabled = !undo.length;
   $('reset').disabled = Boolean(item.reveal) || (item.rarity === 'Normal' && !item.mods.length && !history.length);
