@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-11T08:48:36Z",
+  "built": "2026-12-13T12:02:35Z",
   "acts": [
     {
       "id": "act1",
@@ -664,6 +664,7 @@
           "id": "G5_1",
           "name": "Oriath Harbour",
           "notes": [
+            {"kind": "tip", "en": "Free the crucified man (Cedrus) and speak to him: he knows the way to The Hideaway.", "tr": "Çarmıhtaki adamı (Cedrus) kurtar ve onunla konuş: The Hideaway'in yolunu o biliyor."},
             {"kind": "next", "en": "Boss: Odyg, the Watch Sergeant. Then on to The Hideaway.", "tr": "Boss: Odyg, the Watch Sergeant. Sonra: The Hideaway."}
           ]
         },
@@ -671,6 +672,11 @@
           "id": "G5_town",
           "name": "The Hideaway",
           "notes": [
+            {"kind": "must", "en": "The Cisterns: Waterwheel, +5% max Life", "tr": "The Cisterns: Waterwheel, +%5 max Life"},
+            {"kind": "must", "en": "The Grand Arena: Thrax, 2 weapon set passive points", "tr": "The Grand Arena: Thrax, 2 silah seti pasif puanı"},
+            {"kind": "must", "en": "Blighted Crypt: Gemcrust Skull, +40 Spirit and a skill gem", "tr": "Blighted Crypt: Gemcrust Skull, +40 Spirit ve skill gem"},
+            {"kind": "must", "en": "Den of Pleasure: Armando, 2 weapon set passive points", "tr": "Den of Pleasure: Armando, 2 silah seti pasif puanı"},
+            {"kind": "tip", "en": "Speak to Elwynian about the Well before The Cisterns. She and Cedrus hand over the side quest rewards here.", "tr": "The Cisterns'ten önce Elwynian'la Well hakkında konuş. Yan görev ödüllerini burada o ve Cedrus verir."},
             {"kind": "next", "en": "Act 5 town, with a waypoint. Then on to Slums of Theopolis.", "tr": "Act 5 kasabası, waypoint var. Sonra: Slums of Theopolis."}
           ]
         },
@@ -685,6 +691,8 @@
           "id": "G5_3_1",
           "name": "The Cisterns",
           "notes": [
+            {"kind": "must", "en": "Waterwheel: destroy the Roach Nests, then take the Mysterious Vial from Elwynian in The Hideaway: +5% max Life", "tr": "Waterwheel: Roach Nest'leri yok et, sonra The Hideaway'de Elwynian'dan Mysterious Vial'ı al: +%5 max Life"},
+            {"kind": "optional", "en": "The Forbidden Treasure of the quest The Rat Eater is in this area.", "tr": "The Rat Eater görevindeki Forbidden Treasure bu bölgede."},
             {"kind": "next", "en": "Boss: The Vermin Lord. Then on to Plaza of Patrons.", "tr": "Boss: The Vermin Lord. Sonra: Plaza of Patrons."}
           ]
         },
@@ -692,6 +700,7 @@
           "id": "G5_5",
           "name": "Plaza of Patrons",
           "notes": [
+            {"kind": "must", "en": "Summon Cedrus, then find the entrance to The Grand Arena: Thrax, 2 weapon set passive points", "tr": "Cedrus'u çağır, sonra The Grand Arena girişini bul: Thrax, 2 silah seti pasif puanı"},
             {"kind": "next", "en": "Boss: The Profane Colossus. Then on to Eternal Pantheon.", "tr": "Boss: The Profane Colossus. Sonra: Eternal Pantheon."}
           ]
         },
@@ -699,6 +708,7 @@
           "id": "G5_6",
           "name": "The Grand Arena",
           "notes": [
+            {"kind": "must", "en": "Thrax, Cyclops of Trarthus: pick up Veronica, then take the book from Cedrus or Elwynian in The Hideaway: 2 weapon set passive points", "tr": "Thrax, Cyclops of Trarthus: Veronica'yı yerden al, sonra The Hideaway'de Cedrus ya da Elwynian'dan kitabı al: 2 silah seti pasif puanı"},
             {"kind": "tip", "en": "Entered from Plaza of Patrons. Boss: Thrax, Cyclops of Trarthus.", "tr": "Plaza of Patrons üzerinden girilir. Boss: Thrax, Cyclops of Trarthus."}
           ]
         },
@@ -706,6 +716,7 @@
           "id": "G5_7",
           "name": "Eternal Pantheon",
           "notes": [
+            {"kind": "tip", "en": "Find the Temple of Innocence, summon Cedrus and the Hooded One and follow them.", "tr": "Temple of Innocence'ı bul, Cedrus ve Hooded One'ı çağır, onları izle."},
             {"kind": "next", "en": "Boss: Phanos, Last Disciple of Auria. Then on to The Hallowed Tombs.", "tr": "Boss: Phanos, Last Disciple of Auria. Sonra: The Hallowed Tombs."}
           ]
         },
@@ -713,6 +724,7 @@
           "id": "G5_8_1",
           "name": "The Hallowed Tombs",
           "notes": [
+            {"kind": "must", "en": "The entrance to the Blighted Crypt is here: Gemcrust Skull, +40 Spirit", "tr": "Blighted Crypt girişi burada: Gemcrust Skull, +40 Spirit"},
             {"kind": "next", "en": "Boss: Caelus, Blighted Knight. Then on to Gardens of Cecilia.", "tr": "Boss: Caelus, Blighted Knight. Sonra: Gardens of Cecilia."}
           ]
         },
@@ -720,6 +732,8 @@
           "id": "G5_8_2",
           "name": "Blighted Crypt",
           "notes": [
+            {"kind": "must", "en": "Summon Elwynian, destroy the Heart of the Blight and defeat the Blighted Revulsion: the Gemcrust Skull gives +40 Spirit", "tr": "Elwynian'ı çağır, Heart of the Blight'ı yok et, Blighted Revulsion'ı öldür: Gemcrust Skull +40 Spirit verir"},
+            {"kind": "tip", "en": "Afterwards take a skill gem from Elwynian in The Hideaway.", "tr": "Sonra The Hideaway'de Elwynian'dan skill gem al."},
             {"kind": "tip", "en": "Entered from The Hallowed Tombs. Boss: Heart of the Blight.", "tr": "The Hallowed Tombs üzerinden girilir. Boss: Heart of the Blight."}
           ]
         },
@@ -734,6 +748,8 @@
           "id": "G5_10",
           "name": "Fallen Estates",
           "notes": [
+            {"kind": "must", "en": "The Den of Pleasure can be entered from here or from The Undercroft: Armando, 2 weapon set passive points", "tr": "Den of Pleasure'a buradan ya da The Undercroft'tan girilir: Armando, 2 silah seti pasif puanı"},
+            {"kind": "tip", "en": "Reach the Gate and summon Cedrus and Elwynian to get on to the Estate of the High Templar.", "tr": "Gate'e ulaş, Cedrus ve Elwynian'ı çağır: Estate of the High Templar'a böyle geçilir."},
             {"kind": "next", "en": "Then on to Estate of the High Templar.", "tr": "Sonra: Estate of the High Templar."}
           ]
         },
@@ -741,6 +757,7 @@
           "id": "G5_4",
           "name": "Den of Pleasure",
           "notes": [
+            {"kind": "must", "en": "Armando, the Showman: pick up the Book of Specialisation, 2 weapon set passive points", "tr": "Armando, the Showman: Book of Specialisation'ı yerden al, 2 silah seti pasif puanı"},
             {"kind": "tip", "en": "Entered from Fallen Estates or The Undercroft. Boss: Armando, the Showman.", "tr": "Fallen Estates ya da The Undercroft üzerinden girilir. Boss: Armando, the Showman."}
           ]
         },
@@ -748,6 +765,7 @@
           "id": "G5_11",
           "name": "Estate of the High Templar",
           "notes": [
+            {"kind": "must", "en": "Find the four Busts, meet Elwynian in the Dining Room and place the Busts on the Plinths.", "tr": "Dört Bust'ı bul, Dining Room'da Elwynian'la buluş ve Bust'ları Plinth'lere yerleştir."},
             {"kind": "next", "en": "Boss: Siro, the Tortured Beast. Then on to The Undercroft.", "tr": "Boss: Siro, the Tortured Beast. Sonra: The Undercroft."}
           ]
         },
@@ -755,6 +773,8 @@
           "id": "G5_12",
           "name": "The Undercroft",
           "notes": [
+            {"kind": "must", "en": "The Den of Pleasure can be entered from here too: Armando, 2 weapon set passive points", "tr": "Den of Pleasure'a buradan da girilir: Armando, 2 silah seti pasif puanı"},
+            {"kind": "optional", "en": "The Deranged Man (Rafe) gives the quest The Rat Eater: Blighted Crypt, Den of Pleasure and a Forbidden Treasure in The Cisterns.", "tr": "Deranged Man (Rafe) The Rat Eater görevini verir: Blighted Crypt, Den of Pleasure ve The Cisterns'teki Forbidden Treasure."},
             {"kind": "next", "en": "Then on to Cradle of the Nine.", "tr": "Sonra: Cradle of the Nine."}
           ]
         },
@@ -762,6 +782,8 @@
           "id": "G5_13",
           "name": "Cradle of the Nine",
           "notes": [
+            {"kind": "optional", "en": "Twilight Doctrine (library): use it to gain Experience.", "tr": "Twilight Doctrine (kütüphane): kullanınca Experience verir."},
+            {"kind": "tip", "en": "Summon Cedrus and watch the Choosing Ceremony, then head for the Sarcophagus. After Paulius, investigate the Ancient Sarcophagus and speak to Innocence.", "tr": "Cedrus'u çağır, Choosing Ceremony'yi izle, sonra Sarcophagus'a git. Paulius'tan sonra Ancient Sarcophagus'u incele ve Innocence'la konuş."},
             {"kind": "next", "en": "Boss: Paulius, Protector of the Nine. Then on to The Procession Hall.", "tr": "Boss: Paulius, Protector of the Nine. Sonra: The Procession Hall."}
           ]
         },
@@ -776,6 +798,7 @@
           "id": "G5_15",
           "name": "Noble Terraces",
           "notes": [
+            {"kind": "tip", "en": "Find the Sea Gate; after Magnus, use the lever to open it.", "tr": "Sea Gate'i bul; Magnus'tan sonra kolu kullanıp aç."},
             {"kind": "next", "en": "Boss: Magnus, Gavel of the Saviour. Then on to Square of the Saviour.", "tr": "Boss: Magnus, Gavel of the Saviour. Sonra: Square of the Saviour."}
           ]
         },
@@ -797,6 +820,8 @@
           "id": "G6_town",
           "name": "All That Remains",
           "notes": [
+            {"kind": "must", "en": "Oriana's Dream: Oriana, 2 weapon set passive points", "tr": "Oriana's Dream: Oriana, 2 silah seti pasif puanı"},
+            {"kind": "must", "en": "Nexus of Nightmare: the Beast, 2 weapon set passive points", "tr": "Nexus of Nightmare: the Beast, 2 silah seti pasif puanı"},
             {"kind": "next", "en": "Act 6 town, with a waypoint. Then on to Corrupted Expanse.", "tr": "Act 6 kasabası, waypoint var. Sonra: Corrupted Expanse."}
           ]
         },
@@ -804,6 +829,8 @@
           "id": "G6_1",
           "name": "Corrupted Expanse",
           "notes": [
+            {"kind": "must", "en": "Free Asala, Doryani and Tavakai in their Dreams: Oriana's Dream opens only after all three. Then return to the Hooded One.", "tr": "Dream'lerinde Asala, Doryani ve Tavakai'yi kurtar: Oriana's Dream ancak üçünden sonra açılır. Sonra Hooded One'a dön."},
+            {"kind": "tip", "en": "Explore the area until you have found all three Dream entrances.", "tr": "Üç Dream girişini de bulana kadar bölgeyi gez."},
             {"kind": "next", "en": "Then on to Oriana's Dream.", "tr": "Sonra: Oriana's Dream."}
           ]
         },
@@ -811,6 +838,7 @@
           "id": "G6_2",
           "name": "Asala's Dream",
           "notes": [
+            {"kind": "must", "en": "Defeat Asala, open the Cocoon and speak to her: needed for Oriana's Dream", "tr": "Asala'yı yen, Cocoon'u aç ve onunla konuş: Oriana's Dream için gerekli"},
             {"kind": "tip", "en": "Entered from Corrupted Expanse. Boss: Asala, the Divine Sekhema.", "tr": "Corrupted Expanse üzerinden girilir. Boss: Asala, the Divine Sekhema."}
           ]
         },
@@ -818,6 +846,7 @@
           "id": "G6_3",
           "name": "Doryani's Dream",
           "notes": [
+            {"kind": "must", "en": "Defeat Doryani, open the Cocoon and speak to him: needed for Oriana's Dream", "tr": "Doryani'yi yen, Cocoon'u aç ve onunla konuş: Oriana's Dream için gerekli"},
             {"kind": "tip", "en": "Entered from Corrupted Expanse. Boss: Doryani, the Prodigium.", "tr": "Corrupted Expanse üzerinden girilir. Boss: Doryani, the Prodigium."}
           ]
         },
@@ -825,6 +854,7 @@
           "id": "G6_4",
           "name": "Tavakai's Dream",
           "notes": [
+            {"kind": "must", "en": "Defeat Tavakai, open the Cocoon and speak to him: needed for Oriana's Dream", "tr": "Tavakai'yi yen, Cocoon'u aç ve onunla konuş: Oriana's Dream için gerekli"},
             {"kind": "tip", "en": "Entered from Corrupted Expanse. Boss: Tavakai, the Ngakuramakoi.", "tr": "Corrupted Expanse üzerinden girilir. Boss: Tavakai, the Ngakuramakoi."}
           ]
         },
@@ -832,6 +862,7 @@
           "id": "G6_5",
           "name": "Oriana's Dream",
           "notes": [
+            {"kind": "must", "en": "Oriana, the Fractured: 2 weapon set passive points", "tr": "Oriana, the Fractured: 2 silah seti pasif puanı"},
             {"kind": "next", "en": "Boss: Oriana, the Fractured. Then on to Domain of the Beast.", "tr": "Boss: Oriana, the Fractured. Sonra: Domain of the Beast."}
           ]
         },
@@ -846,6 +877,7 @@
           "id": "G6_6_2",
           "name": "Nexus of Nightmare",
           "notes": [
+            {"kind": "must", "en": "The Beast: 2 weapon set passive points", "tr": "The Beast: 2 silah seti pasif puanı"},
             {"kind": "next", "en": "Boss: The Beast. Then on to The Ziggurat Refuge.", "tr": "Boss: The Beast. Sonra: The Ziggurat Refuge."}
           ]
         }
