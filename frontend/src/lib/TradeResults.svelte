@@ -196,6 +196,7 @@
 {#snippet itemPreview(row: EvaluatedListing)}
   {@const rarity = (row.item.rarity ?? '').toLowerCase()}
   {@const options = optionStats(row.item.mods ?? [])}
+  {@const req = row.item.requires}
   <div class="preview" class:full={expanded}>
     {#if onfilter}<button type="button" class="filter-item" title={t('ov.filterByItem')} onclick={() => onfilter?.(row)}>⊞</button>{/if}
     <div class="preview-title rarity-{rarity}">
@@ -224,6 +225,11 @@
           <span>{prop.name}{#if prop.value}: <b>{prop.value}</b>{/if}</span>
         {/if}
       {/each}
+      <!-- What the item needs to be equipped, worded as the game's tooltip does;
+           a requirement its modifiers changed is in the game's augmented colour. -->
+      {#if req && (req.level || req.str || req.dex || req.int)}
+        <span class="requires">Requires{#if req.level}<span class:changed={req.levelChanged} title={req.levelChanged ? 'Changed by a modifier on the item' : undefined}>Level <b>{req.level}</b></span>{/if}{#if req.str}<span class="str" class:changed={req.strChanged} title={req.strChanged ? 'Changed by a modifier on the item' : undefined}><b>{req.str}</b> Str</span>{/if}{#if req.dex}<span class="dex" class:changed={req.dexChanged} title={req.dexChanged ? 'Changed by a modifier on the item' : undefined}><b>{req.dex}</b> Dex</span>{/if}{#if req.int}<span class="int" class:changed={req.intChanged} title={req.intChanged ? 'Changed by a modifier on the item' : undefined}><b>{req.int}</b> Int</span>{/if}</span>
+      {/if}
     </div>
     <div class="preview-mods">
       {#each affixGroups(row.item.mods ?? []) as group (group.key)}
@@ -423,6 +429,12 @@
   .item-meta { display:flex; justify-content:center; gap:14px; margin:7px 0 3px; color:var(--muted); font-size:9px; text-transform:uppercase; }
   .item-meta b { color:var(--ui-item-property,#d7d2c0); }
   .preview-props { display:flex; flex-direction:column; align-items:center; gap:1px; color:var(--ui-item-property,#8493b9); font-size:10px; margin:6px 0; text-align:center; }
+  .requires { display:flex; flex-wrap:wrap; justify-content:center; gap:0 9px; margin-top:3px; color:var(--muted); }
+  .requires b { color:var(--ui-item-property,#d7d2c0); font-weight:600; }
+  .requires .str b { color:#e2735f; }
+  .requires .dex b { color:#8fce6e; }
+  .requires .int b { color:#7aa9f2; }
+  .requires .changed b { color:#5ed2de; }
   .preview-mods { padding-top:3px; }
   .preview p { margin:4px 0; color:var(--ui-item-text,#9aa8d2); font-size:11px; white-space:pre-line; }
   .preview p.searched { background:linear-gradient(90deg,transparent,var(--ui-item-bg,rgba(122,138,214,.16)) 18%,var(--ui-item-bg,rgba(122,138,214,.16)) 82%,transparent); }
