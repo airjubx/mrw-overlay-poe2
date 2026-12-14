@@ -1141,6 +1141,7 @@ export const en: Record<string, string> = {
   'hk.buildKey': "Build window",
   'hk.buildKeyHint': "Default Alt+B. Opens the build window; press again to close.",
   'build.title': "Build",
+  'build.credit': "Calculations by Path of Building Community (MIT licence), running on your PC",
   'build.status.unavailable': "The build comparison is not part of this build of the app.",
   'build.status.off': "Off: no build loaded, nothing runs.",
   'build.status.sleeping': "Path of Building is asleep; it wakes in about 2 s when used.",

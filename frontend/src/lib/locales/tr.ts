@@ -1107,6 +1107,7 @@ export const tr: Record<string, string> = {
   'hk.buildKey': "Build penceresi",
   'hk.buildKeyHint': "Varsayılan Alt+B. Build penceresini açar; tekrar basınca kapanır.",
   'build.title': "Build",
+  'build.credit': "Hesapları Path of Building Community (MIT lisansı) yapar, senin bilgisayarında çalışır",
   'build.status.unavailable': "Build kıyası uygulamanın bu derlemesinde yok.",
   'build.status.off': "Kapalı: build yüklü değil, hiçbir şey çalışmıyor.",
   'build.status.sleeping': "Path of Building uyuyor; kullanınca yaklaşık 2 sn'de açılır.",

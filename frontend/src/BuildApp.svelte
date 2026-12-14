@@ -306,6 +306,7 @@
         </section>
       {/if}
     {/if}
+    <p class="credit">{t('build.credit')}</p>
   </div>
 
   {#if askRemove}
@@ -394,6 +395,12 @@
   }
   .status.ok {
     color: var(--ok);
+  }
+  .credit {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    opacity: 0.8;
   }
   .status.bad,
   .note.bad,

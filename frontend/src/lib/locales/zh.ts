@@ -1094,6 +1094,7 @@ export const zh: Record<string, string> = {
   'hk.buildKey': "Build 視窗",
   'hk.buildKeyHint': "預設 Alt+B。開啟 Build 視窗；再按一次關閉。",
   'build.title': "Build",
+  'build.credit': "計算來自 Path of Building Community（MIT 授權），在你的電腦上執行",
   'build.status.unavailable': "此版本的應用程式不含 Build 比較功能。",
   'build.status.off': "關閉：未載入 Build，沒有任何程式在執行。",
   'build.status.sleeping': "Path of Building 已休眠；使用時約 2 秒喚醒。",

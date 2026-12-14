@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/logo.png" alt="MrW Overlay for POE 2" width="520"></p>
 
 <p align="center"><b>Günün fiyatlarını bilen bir loot filtresi ve normalde tek tek arayıp bulacağın bütün araçlar, tek uygulamada.</b><br>
-Fiyat sorgulama, trade, canlı arama, craft simülatörü, Expedition fiyatları, map kazancı takibi. Sen farmlarken tepside sessizce çalışır.</p>
+Fiyat sorgulama, trade, canlı arama, build kıyası, craft simülatörü, Expedition fiyatları, map kazancı takibi. Sen farmlarken tepside sessizce çalışır.</p>
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9PM376D3LFBG?cid=github"><img src="https://get.microsoft.com/images/tr%20dark.svg" alt="Microsoft'tan edinin" height="48"></a>
@@ -24,7 +24,7 @@ Fiyat sorgulama, trade, canlı arama, craft simülatörü, Expedition fiyatları
 
 ## Neden MrW Overlay?
 
-- **Yedi araç yerine tek uygulama.** Loot filtresi, fiyat sorgulama, trade ve canlı arama, craft simülatörü, Expedition fiyatları, satış ve map kazancı takibi, oyun kısayolları. Bir sürü araç ve site arasında alt-tab yapmaya son.
+- **Yedi araç yerine tek uygulama.** Loot filtresi, fiyat sorgulama, trade ve canlı arama, build kıyası, craft simülatörü, Expedition fiyatları, satış ve map kazancı takibi, oyun kısayolları. Bir sürü araç ve site arasında alt-tab yapmaya son.
 - **Filtren piyasayla birlikte güncellenir.** Bir değer belirlersin, diyelim 50 ex. Üstündeki drop'lar parlar, ucuzlar gizlenir ya da soluklaşır. Fiyatlar değiştikçe filtre de değişir; lig ortasında listeleri elle düzeltmezsin.
 - **Oyunun hangi dildeyse o dilde.** English, Deutsch, Français, Español, Português, Русский, 日本語, 한국어, 繁體中文 ya da Türkçe: fiyat sorgusu, trade ve Expedition fiyatları eşyayı oyunun yazdığı gibi okur, o dilde gösterir, ilanları da o dilde getirir. Türkçe oyunda yeni: ilanları İngilizce gelir, oyunun henüz çevirmediği affix'ler İngilizce okunur. Oyunun sunduğu dillerin hepsi çalışıyor; yalnız Tayca desteklenmiyor.
 - **Çıktığı her platformda onaylı.** Microsoft Store, Chrome Web Store, Edge Add-ons ve Firefox Add-ons inceleyip onayladı.
@@ -87,6 +87,13 @@ Oyunun üstünde açılan tam bir trade araması. Her arama ayrı bir sekmede a�
 **Stash için regex.** Aradığın özellikleri işaretle, oyunun kendi arama kutusu için bir regex kopyala. Stash'e yapıştırınca yalnız uyan eşyalar parlak kalır. Affix'in alt sınırı da sayılır: "+# to maximum Life" için en az 85 yazdıysan yalnız 85 ve üstü olanlar parlar. Üst sınırlar ve birden çok sayı içeren affix'ler yalnız var mı diye aranır.
 
 <p align="center"><img src="docs/stash-regex.jpg" alt="Pazar penceresinden alınan regex stash aramasında: yalnız uyan waystone'lar parlak kalıyor" width="560"></p>
+
+### Build kıyası, Alt+B
+Build'inin Path of Building kodunu bir kez yapıştır, poe.ninja'dan ya da Path of Building'den. Ondan sonra Alt+E kartında ve her trade ilanında **Build'e etkisi** düğmesi olur: eşyanın kendi slotunda neyi değiştireceğini gösterir; hasar ve EHP'den Life'a, dirençlere ve Path of Building'in hesapladığı her değere kadar. Rakamlar Path of Building'in kendisinden gelir, uygulamanın içinde penceresiz çalışır: kurulacak bir şey yok, kod hiçbir yere gitmez. Alt+B build'i açar: ana skill'i seç, eşyalarına ve değerlerine bak, yapıştırdığın herhangi bir eşyayı dene ve yeni düzene göre kıyaslamaya devam etmek için **Build'e tak**.
+
+Kod yoksa hiçbir şey çalışmaz. Kod varsa Path of Building kullandığında başlar, beş dakika kullanılmazsa durur.
+
+<p align="center"><img src="docs/price-check-build.png" alt="Alt+E fiyat sorgusunun altında Build'e etkisi: asanın hasarı, takılı olanla kıyaslı" width="420"> <img src="docs/build-window.png" alt="Alt+B build penceresi: build'in değerleri ve üstünde denenen bir miğfer" width="360"></p>
 
 ### Teorik Craft, Alt+F
 Oyunun kendi craft sistemi gibi çalışsın diye yapılmış bir craft simülatörü. Gerçek tabanlar, gerçek mod ağırlıkları ve tier'lar; orb'lar, omen'ler, essence'lar, Desecrate, Fracturing, catalyst'ler, Vaal ve Sanctify, jewel'lar, alloy'lar ve liquid'ler. Orb'u al, eşyaya tıkla, aynı oyundaki gibi. Tıklamadan önce her modun gelme ihtimalini görürsün. Craft'ın sana bugünkü fiyatlarla kaça patladığını hesaplar ve çıkan eşyanın fiyatına bakar. Oyunda bir eşyanın üstündeyken Alt+F'ye basarsan o eşya craft penceresinde açılır, sonraki adımını oradan planlarsın; başka bir yerde basarsan pencere bıraktığın gibi açılır.
@@ -223,6 +230,7 @@ Herkese açık veriyi okur: fiyatları MrW Overlay'in GitHub'daki ortak fiyat do
 - **Herkese açık profiller:** isteğe bağlıdır. Yalnız yayınlarken ya da takip ederken MrW Overlay profil sunucusuyla (`profiles.mrwproject.com`) konuşulur. Yayınlarsan profilin filtre ayarları, adı, açıklaması ve etiketleri herkese açık olur; hesap adın da yazar olarak görünür. Lig, dil, dosya yolları, ses dosyaları, oturumun ve fiyat ayarların asla gönderilmez. Takip ettiğinde rastgele bir kurulum anahtarının özeti saklanır. Kötüye kullanımı sınırlamak için IP'nin kendisi değil, tuzlanmış özeti tutulur. Yayından kaldırınca profil ve takipçileri silinir.
 - **Envanter taraması:** varsayılan olarak kapalıdır. Açıksa uygulama oyun penceresinin envanter bölümünü yakalar (Manuel: her Alt+I'de; Otomatik: hideout ya da kasabada envanter açıkken saniyede bir kadar) ve bilgisayarında okur. Anahtarları açıksa envanterin altındaki gold'u ve XP çubuğunun tooltip'ini de aynı şekilde okur. Görüntüler saklanmaz; yalnız kesin okunamayan hücrelerin küçük görüntüleri okuma hatalarını bulmak için `%APPDATA%\PoE2Filtre\debug\invscan` altında tutulur (en yeni 60). Karşılaştırdığı eşya görselleri GGG'nin görsel sunucusundan (`web.poecdn.com`) bir kez indirilir. Map kazancı ve süreler bilgisayarında kalır.
 - **Fiyat sorgulama:** varsayılan olarak kapalıdır. Kısayola bastığında uygulama eşyanın metnini oyunun kopyalama komutuyla alır ve resmi trade API'sine bir arama gönderir.
+- **Build kıyası:** bir Path of Building kodu yapıştırana kadar kapalıdır. Kod yalnız senin bilgisayarında durur (`%APPDATA%\PoE2Filtre\build.json`; build penceresindeki **Kaldır** onu siler). Path of Building uygulamanın parçası olarak, penceresiz, senin bilgisayarında çalışır ve ağa bağlanmaz.
 
 Gizlilik politikasının tamamı: [poe2.mrwproject.com](https://poe2.mrwproject.com/tr/).
 
@@ -237,7 +245,7 @@ Başka katkıcılardan gelen pull request'ler birleştirilmeden önce incelenir.
 
 ## Geliştiriciler için
 
-Kod burada, uygulamanın tam olarak ne yaptığını görebilesin diye duruyor. Kendin derlemek istersen depoyu indir (**Code → Download ZIP**) ve **`build.bat`**'a çift tıkla. [Go](https://go.dev/dl/) 1.25+ ve [Node.js](https://nodejs.org/) 20+ kurulu mu diye bakar, gerekirse Wails CLI'yi kurar ve `bin\poe2filter.exe`'yi üretir. Windows Akıllı Uygulama Denetimi, kendi derlediğin imzasız exe'yi engeller; açık kalsın istiyorsan hazır exe'yi kullan.
+Kod burada, uygulamanın tam olarak ne yaptığını görebilesin diye duruyor. Kendin derlemek istersen depoyu indir (**Code → Download ZIP**) ve **`build.bat`**'a çift tıkla. [Go](https://go.dev/dl/) 1.25+ ve [Node.js](https://nodejs.org/) 20+ kurulu mu diye bakar, gerekirse Wails CLI'yi kurar ve `bin\poe2filter.exe`'yi üretir. Windows Akıllı Uygulama Denetimi, kendi derlediğin imzasız exe'yi engeller; açık kalsın istiyorsan hazır exe'yi kullan. `build.bat` Path of Building dosyalarını exe'ye koymaz; o exe'de build kıyası, derlemede bulunmadığını söyler. Nasıl ekleneceği `internal/pob/assets/README.md`'de.
 
 ```
 wails3 build      # bin/poe2filter.exe
@@ -258,6 +266,6 @@ MrW Overlay bu oyuncular olmadan bu kadar gelişemezdi:
 
 ## Lisans
 
-MIT, bkz. [LICENSE](LICENSE). İstisnalar [NOTICE](NOTICE) dosyasında. `internal/gamesounds/files/` altındaki 26 uyarı sesi Grinding Gear Games'e aittir. poe2db.tw'den gelen craft verisi CC BY-NC-SA 3.0 lisanslıdır. NeverSink'in filtresi de MIT lisanslıdır; uygulama onu çalışırken indirir. Oyun dili tabloları [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2)'nin verisinden üretilir (MIT). Campaign notları [Path of Levelling 2](https://github.com/Kami-Guru/path-of-levelling-2) projesine dayanır (MIT).
+MIT, bkz. [LICENSE](LICENSE). İstisnalar [NOTICE](NOTICE) dosyasında. `internal/gamesounds/files/` altındaki 26 uyarı sesi Grinding Gear Games'e aittir. poe2db.tw'den gelen craft verisi CC BY-NC-SA 3.0 lisanslıdır. NeverSink'in filtresi de MIT lisanslıdır; uygulama onu çalışırken indirir. Oyun dili tabloları [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2)'nin verisinden üretilir (MIT). Campaign notları [Path of Levelling 2](https://github.com/Kami-Guru/path-of-levelling-2) projesine dayanır (MIT). Build kıyası [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)'yi (MIT) çalıştırır; hazır exe'de lisans dosyasıyla birlikte paketlidir.
 
 MrW Overlay bir oyuncunun oyuncular için yaptığı bir araçtır. Grinding Gear Games'in resmî bir ürünü değildir ve onlar tarafından desteklenmez. Path of Exile 2 ve içindeki her şey onlara aittir.

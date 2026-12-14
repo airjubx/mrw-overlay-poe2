@@ -62,6 +62,16 @@ internal/campaign/guide.json
     internal/campaign/LICENSE.path-of-levelling-2. Area ids and names are the
     ones the game writes in its log.
 
+internal/pob/assets/pob.zip (not kept in the repository; made by build/pob)
+    The files of Path of Building Community for Path of Exile 2
+    (https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), which
+    the build comparison runs on the player's PC without a window. Path of
+    Building is under the MIT licence: Copyright (c) 2016 David Gowor. The
+    archive includes LuaJIT (MIT licence, Copyright (C) 2005-2015 Mike Pall)
+    and the other components listed in Path of Building's LICENSE.md, which
+    is packed with the files and unpacked beside them. The game data inside
+    it belongs to Grinding Gear Games.
+
     Path of Exile and Path of Exile 2 are trademarks of Grinding Gear Games.
     This project is not affiliated with, endorsed by, or sponsored by Grinding
     Gear Games. If Grinding Gear Games would rather these files were not

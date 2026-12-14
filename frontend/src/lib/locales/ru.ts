@@ -1149,6 +1149,7 @@ export const ru: Record<string, string> = {
   'hk.buildKey': "Окно билда",
   'hk.buildKeyHint': "По умолчанию Alt+B. Открывает окно билда; повторное нажатие закрывает его.",
   'build.title': "Билд",
+  'build.credit': "Расчёты Path of Building Community (лицензия MIT), выполняются на вашем ПК",
   'build.status.unavailable': "Сравнение с билдом не входит в эту сборку приложения.",
   'build.status.off': "Выключено: билд не загружен, ничего не запущено.",
   'build.status.sleeping': "Path of Building спит; при использовании проснётся примерно за 2 с.",

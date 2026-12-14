@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/logo.png" alt="MrW Overlay for POE 2" width="520"></p>
 
 <p align="center"><b>A loot filter that knows today's prices, and every tool you'd otherwise go hunting for, in one app.</b><br>
-Price check, trade, live search, a crafting sim, Expedition prices, map loot tracking. It sits quietly in the tray while you map.</p>
+Price check, trade, live search, build comparison, a crafting sim, Expedition prices, map loot tracking. It sits quietly in the tray while you map.</p>
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9PM376D3LFBG?cid=github"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="48"></a>
@@ -24,7 +24,7 @@ Price check, trade, live search, a crafting sim, Expedition prices, map loot tra
 
 ## Why MrW Overlay?
 
-- **One app instead of seven.** Loot filter, price check, trade and live search, crafting sim, Expedition prices, sales and map loot tracking, game hotkeys. No more alt-tabbing between a dozen tools and websites.
+- **One app instead of seven.** Loot filter, price check, trade and live search, build comparison, crafting sim, Expedition prices, sales and map loot tracking, game hotkeys. No more alt-tabbing between a dozen tools and websites.
 - **Your filter follows the market.** You set a value, say 50 ex. Drops worth more get a strong highlight, cheap ones get hidden or dimmed. As prices move, the filter keeps up, and you never edit a list by hand mid-league.
 - **Plays in your game's language.** English, Deutsch, Français, Español, Português, Русский, 日本語, 한국어, 繁體中文 or Türkçe: the price check, trade and Expedition prices read items the way your game writes them, show them in that language, and bring listings back in it. Turkish is new in the game: its listings come back in English, and a modifier the game has not translated yet is read in English. Every language the game offers works except Thai, which is not supported.
 - **Approved everywhere it ships.** Microsoft Store, Chrome Web Store, Edge Add-ons and Firefox Add-ons have all reviewed and approved it.
@@ -87,6 +87,13 @@ The full trade search in a window over the game: every search in its own tab, sa
 **A regex for your stash.** Tick the properties you are after and copy a regex for the game's own search box. Paste it into the stash and only the matching items stay lit. An affix's minimum counts too: "+# to maximum Life" with a minimum of 85 lights up only items with 85 or more. Maximums, and affixes with several numbers, match by presence only.
 
 <p align="center"><img src="docs/stash-regex.jpg" alt="A regex from the market window in the stash search: only the matching waystones stay lit" width="560"></p>
+
+### Build comparison, Alt+B
+Paste your build's Path of Building code once, from poe.ninja or Path of Building. From then on the Alt+E card and every trade listing have an **Effect on the build** button: it shows what the item would change in its slot, from damage and EHP to Life, resistances and every other value Path of Building works out. The numbers come from Path of Building itself, running inside the app without a window: there is nothing to install, and the code goes nowhere. Alt+B opens the build: pick the main skill, look through its gear and values, try any item you paste, and **Equip in the build** to keep comparing against the new setup.
+
+Without a code nothing runs. With one, Path of Building starts when you use it and stops after five minutes unused.
+
+<p align="center"><img src="docs/price-check-build.png" alt="Effect on the build under the Alt+E price check: the wand's damage against the one equipped" width="420"> <img src="docs/build-window.png" alt="The Alt+B build window: the build's values and a helmet tried on it" width="360"></p>
 
 ### Theoretical Craft, Alt+F
 A crafting sim built to behave like the game's own crafting: real bases, real mod weights and tiers, orbs, omens, essences, Desecrate, Fracturing, catalysts, Vaal and Sanctify, jewels, alloys and liquids. Pick up an orb and click the item, just like in game. The window shows the odds of each mod before you click, tracks what the craft has cost you at today's prices, and price-checks the result. Press Alt+F over an item in game and that item opens in the craft window, ready for your next step; anywhere else the window opens as you left it.
@@ -223,6 +230,7 @@ It reads public data: prices from MrW Overlay's shared price file on GitHub, or,
 - **Public profiles:** these are optional. Only publishing or following talks to the MrW Overlay profile server (`profiles.mrwproject.com`). Publishing makes the profile's filter settings, its name, description and tags, and your account name (as the author) public. League, language, file paths, sound files, your session and price settings are never sent. Following stores a hash of a random install key, plus a salted hash of the IP (not the IP itself) to limit abuse. Unpublishing deletes the profile and its followers.
 - **Inventory scan:** this is off by default. When on, the app captures the inventory part of the game window (Manual: at each Alt+I; Automatic: about once a second while you are in a hideout or town with the inventory open) and reads it on your PC. With their switches on, it also reads the gold under the inventory and the experience bar's tooltip the same way. The pictures are not kept, except small pictures of cells it could not read for sure, in `%APPDATA%\PoE2Filtre\debug\invscan` (the newest 60), for finding reading mistakes. The item images it compares against are downloaded once from GGG's image server (`web.poecdn.com`). Map loot and times stay on your PC.
 - **Price check:** this is off by default. When you press the hotkey, the app copies that item's text with the game's copy command and sends a search to the official trade API.
+- **Build comparison:** this is off until you paste a Path of Building code. The code stays on your PC (`%APPDATA%\PoE2Filtre\build.json`; **Remove** in the build window deletes it). Path of Building runs on your PC as part of the app, without a window, and makes no network connection.
 
 Full policy: [poe2.mrwproject.com](https://poe2.mrwproject.com/privacy/).
 
@@ -237,7 +245,7 @@ Pull requests from other contributors are reviewed before they are merged. Priva
 
 ## For developers
 
-The code is here so you can see exactly what the app does. To build it yourself, download the repository (**Code → Download ZIP**) and double-click **`build.bat`**. It checks for [Go](https://go.dev/dl/) 1.25+ and [Node.js](https://nodejs.org/) 20+, installs the Wails CLI if needed and produces `bin\poe2filter.exe`. Windows Smart App Control blocks unsigned exes you build yourself; use the release exe if you'd rather keep it on.
+The code is here so you can see exactly what the app does. To build it yourself, download the repository (**Code → Download ZIP**) and double-click **`build.bat`**. It checks for [Go](https://go.dev/dl/) 1.25+ and [Node.js](https://nodejs.org/) 20+, installs the Wails CLI if needed and produces `bin\poe2filter.exe`. Windows Smart App Control blocks unsigned exes you build yourself; use the release exe if you'd rather keep it on. `build.bat` leaves Path of Building's files out, so in that exe the build comparison says it is not part of the build; `internal/pob/assets/README.md` shows how to add them.
 
 ```
 wails3 build      # bin/poe2filter.exe
@@ -258,6 +266,6 @@ MrW Overlay wouldn't be what it is without these players:
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Exceptions are listed in [NOTICE](NOTICE). The 26 alert sounds in `internal/gamesounds/files/` belong to Grinding Gear Games. The crafting data from poe2db.tw is under CC BY-NC-SA 3.0. NeverSink's filter is MIT licensed too, and the app downloads it at runtime. The game-language tables are built from [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2)'s data (MIT). The campaign notes are based on [Path of Levelling 2](https://github.com/Kami-Guru/path-of-levelling-2) (MIT).
+MIT, see [LICENSE](LICENSE). Exceptions are listed in [NOTICE](NOTICE). The 26 alert sounds in `internal/gamesounds/files/` belong to Grinding Gear Games. The crafting data from poe2db.tw is under CC BY-NC-SA 3.0. NeverSink's filter is MIT licensed too, and the app downloads it at runtime. The game-language tables are built from [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2)'s data (MIT). The campaign notes are based on [Path of Levelling 2](https://github.com/Kami-Guru/path-of-levelling-2) (MIT). The build comparison runs [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT), packed into the release exe with its licence file.
 
 MrW Overlay is built by a player, for players. It is not an official Grinding Gear Games product, and they don't back it. Path of Exile 2 and everything in it belong to them.
