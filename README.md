@@ -93,7 +93,9 @@ Paste your build's Path of Building code once, from poe.ninja or Path of Buildin
 
 Without a code nothing runs. With one, Path of Building starts when you use it and stops after five minutes unused.
 
-<p align="center"><img src="docs/price-check-build.png" alt="Effect on the build under the Alt+E price check: the wand's damage against the one equipped" width="420"> <img src="docs/build-window.png" alt="The Alt+B build window: the build's values and a helmet tried on it" width="360"></p>
+<p align="center"><img src="docs/price-check-build.png" alt="Effect on the build under the Alt+E price check: a dagger's damage, crit and ignite against the weapon equipped" width="380"> <img src="docs/build-window.png" alt="The Alt+B build window: the build's values and a helmet tried on it" width="400"></p>
+
+<p align="center"><img src="docs/market-build.png" alt="Effect on the build on a trade listing in the market window" width="560"></p>
 
 ### Theoretical Craft, Alt+F
 A crafting sim built to behave like the game's own crafting: real bases, real mod weights and tiers, orbs, omens, essences, Desecrate, Fracturing, catalysts, Vaal and Sanctify, jewels, alloys and liquids. Pick up an orb and click the item, just like in game. The window shows the odds of each mod before you click, tracks what the craft has cost you at today's prices, and price-checks the result. Press Alt+F over an item in game and that item opens in the craft window, ready for your next step; anywhere else the window opens as you left it.

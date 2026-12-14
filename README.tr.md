@@ -93,7 +93,9 @@ Build'inin Path of Building kodunu bir kez yapıştır, poe.ninja'dan ya da Path
 
 Kod yoksa hiçbir şey çalışmaz. Kod varsa Path of Building kullandığında başlar, beş dakika kullanılmazsa durur.
 
-<p align="center"><img src="docs/price-check-build.png" alt="Alt+E fiyat sorgusunun altında Build'e etkisi: asanın hasarı, takılı olanla kıyaslı" width="420"> <img src="docs/build-window.png" alt="Alt+B build penceresi: build'in değerleri ve üstünde denenen bir miğfer" width="360"></p>
+<p align="center"><img src="docs/price-check-build.png" alt="Alt+E fiyat sorgusunun altında Build'e etkisi: bir hançerin hasarı, crit'i ve ignite'ı, takılı silahla kıyaslı" width="380"> <img src="docs/build-window.png" alt="Alt+B build penceresi: build'in değerleri ve üstünde denenen bir miğfer" width="400"></p>
+
+<p align="center"><img src="docs/market-build.png" alt="Pazar penceresinde bir trade ilanının Build'e etkisi" width="560"></p>
 
 ### Teorik Craft, Alt+F
 Oyunun kendi craft sistemi gibi çalışsın diye yapılmış bir craft simülatörü. Gerçek tabanlar, gerçek mod ağırlıkları ve tier'lar; orb'lar, omen'ler, essence'lar, Desecrate, Fracturing, catalyst'ler, Vaal ve Sanctify, jewel'lar, alloy'lar ve liquid'ler. Orb'u al, eşyaya tıkla, aynı oyundaki gibi. Tıklamadan önce her modun gelme ihtimalini görürsün. Craft'ın sana bugünkü fiyatlarla kaça patladığını hesaplar ve çıkan eşyanın fiyatına bakar. Oyunda bir eşyanın üstündeyken Alt+F'ye basarsan o eşya craft penceresinde açılır, sonraki adımını oradan planlarsın; başka bir yerde basarsan pencere bıraktığın gibi açılır.
