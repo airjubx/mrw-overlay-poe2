@@ -121,7 +121,7 @@
             <!-- The slot and its short line; what it replaces on a line of its own, cut short when long. -->
             <div class="bi-slot">
               <div class="bi-slot-head">
-                <span class="bi-label" lang="en">{s.label}</span>
+                <span class="bi-label" lang="en">{s.otherSet ? t('build.otherSet', s.label) : s.label}</span>
                 <span class="bi-chips">
                   {#each chips as ch, j (j)}<span class="bi-chip" class:good={ch.good} class:bad={!ch.good} lang="en">{ch.text}</span>{/each}
                   {#if !chips.length}<span class="bi-chip flat">{rows.length ? t('build.small') : t('build.none')}</span>{/if}

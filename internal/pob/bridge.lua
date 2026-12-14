@@ -90,8 +90,9 @@ local function compareList(list, actor, base, new)
 	return rows
 end
 
-local function compareOutputs(base, new)
-	local env = build.calcsTab.mainEnv
+-- env: the calculation whose main skill says which stats apply (the build's own by default).
+local function compareOutputs(base, new, env)
+	env = env or build.calcsTab.mainEnv
 	local res = { player = compareList(build.displayStats, env.player, base, new) }
 	if env.player.mainSkill and env.player.mainSkill.minion and base.Minion and new.Minion then
 		res.minion = compareList(build.minionDisplayStats, env.minion, base.Minion, new.Minion)
@@ -234,6 +235,40 @@ function ops.main(req)
 	return summary(t0)
 end
 
+-- The skill group a weapon set's numbers are worked out for: the build's main
+-- one when that set may use it, else the first enabled group it may.
+local function groupForSet(set)
+	local list = build.skillsTab.socketGroupList or {}
+	local main = list[build.mainSocketGroup or 1]
+	if main and main["set" .. set] ~= false then return build.mainSocketGroup end
+	for i, g in ipairs(list) do
+		if g.enabled and g["set" .. set] ~= false and #(g.gemList or {}) > 0 then return i end
+	end
+end
+
+-- Runs fn as if that weapon set were picked in PoB's Items tab (its I / II
+-- buttons), then puts the build back as it was.
+local function inWeaponSet(set, fn)
+	local itemSet = build.itemsTab.activeItemSet
+	local was, using = itemSet.weaponSet, {}
+	for i, g in ipairs(build.skillsTab.socketGroupList or {}) do using[i] = g.usingSkillSet end
+	itemSet.weaponSet = set
+	local ok, res = pcall(fn)
+	itemSet.weaponSet = was
+	for i, g in ipairs(build.skillsTab.socketGroupList or {}) do g.usingSkillSet = using[i] end
+	if not ok then error(res, 0) end
+	return res
+end
+
+-- A weapon set the build holds weapons in.
+local function setHasWeapons(tab, set)
+	for _, name in ipairs({ "Weapon 1", "Weapon 2" }) do
+		local slot = tab.slots[weaponSetSlotName(name, set)]
+		if slot and tab.items[slot.selItemId] then return true end
+	end
+	return false
+end
+
 function ops.compare(req)
 	if not state.loaded then error("Load a build first", 0) end
 	local t0 = os.clock()
@@ -251,17 +286,52 @@ function ops.compare(req)
 	else
 		tab:UpdateSockets()
 		local weaponSet = build.calcsTab.mainEnv and build.calcsTab.mainEnv.weaponSet or tab.activeItemSet.weaponSet
+		local setCount = tab:GetWeaponSetCount()
+		local sets = {}
+		-- Another weapon set's own numbers, and its calculation for which stats apply.
+		local function otherSet(set)
+			if not sets[set] then
+				local group = groupForSet(set)
+				sets[set] = inWeaponSet(set, function()
+					local calcs = build.calcsTab.calcs
+					local env = calcs.initEnv(build, "CALCULATOR", { weaponSet = set, mainSocketGroup = group })
+					env.triggerSourceCache = {}
+					calcs.perform(env)
+					return { group = group, env = env, base = calcFunc({ weaponSet = set, mainSocketGroup = group }) }
+				end)
+			end
+			return sets[set]
+		end
 		for slotName, slot in pairs(tab.slots) do
 			local shown = slot.weaponSet or not slot.shown or slot.shown()
-			if tab:IsItemValidForSlot(item, slotName) and not slot.inactive and (not slot.weaponSet or slot.weaponSet == weaponSet) and shown then
+			-- Weapons are also tried in the build's other weapon sets that hold
+			-- any, worked out as if that set were in hand.
+			local other = slot.weaponSet and slot.weaponSet ~= weaponSet
+			local usable = not other or (slot.weaponSet <= setCount and setHasWeapons(tab, slot.weaponSet))
+			if usable and shown and not slot.inactive and tab:IsItemValidForSlot(item, slotName) then
 				local sel = tab.items[slot.selItemId]
-				local out = calcFunc({ repSlotName = slot.slotName, repItem = item })
-				slots[#slots + 1] = { slot = slot.slotName, label = slot.label or slot.slotName,
-					replacing = sel and { name = plain(sel.name), rarity = sel.rarity } or nil,
-					diff = compareOutputs(calcBase, out) }
+				local diff
+				if other then
+					local set, o = slot.weaponSet, otherSet(slot.weaponSet)
+					local out = inWeaponSet(set, function()
+						return calcFunc({ weaponSet = set, mainSocketGroup = o.group, repSlotName = slot.slotName, repItem = item })
+					end)
+					diff = compareOutputs(o.base, out, o.env)
+				else
+					diff = compareOutputs(calcBase, calcFunc({ repSlotName = slot.slotName, repItem = item }))
+				end
+				slots[#slots + 1] = { slot = slot.slotName, label = slot.label or slot.slotName, otherSet = other or nil,
+					set = slot.weaponSet or 0, replacing = sel and { name = plain(sel.name), rarity = sel.rarity } or nil,
+					diff = diff }
 			end
 		end
-		table.sort(slots, function(a, b) return (tab.slotOrder[a.slot] or 999) < (tab.slotOrder[b.slot] or 999) end)
+		-- the weapon set in hand first, then the others, each in PoB's slot order
+		local function rank(s) return s.otherSet and s.set or 0 end
+		table.sort(slots, function(a, b)
+			if rank(a) ~= rank(b) then return rank(a) < rank(b) end
+			return (tab.slotOrder[a.slot] or 999) < (tab.slotOrder[b.slot] or 999)
+		end)
+		for _, s in ipairs(slots) do s.set = nil end
 	end
 	tab:SetDisplayItem(nil)
 	return { ms = math.floor((os.clock() - t0) * 1000), item = itemInfo(item), slots = slots }

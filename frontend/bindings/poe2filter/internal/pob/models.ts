@@ -145,10 +145,13 @@ export interface SkillGroup {
 
 /**
  * SlotComparison is the item in one slot it fits, against what is there.
+ * A slot of a weapon set not in hand (OtherSet) is worked out as if that set
+ * were.
  */
 export interface SlotComparison {
     "slot": string;
     "label": string;
+    "otherSet"?: boolean;
     "replacing"?: GearSlot | null;
     "diff": Changes;
 }

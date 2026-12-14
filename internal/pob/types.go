@@ -97,9 +97,12 @@ type Changes struct {
 }
 
 // SlotComparison is the item in one slot it fits, against what is there.
+// A slot of a weapon set not in hand (OtherSet) is worked out as if that set
+// were.
 type SlotComparison struct {
 	Slot      string    `json:"slot"`
 	Label     string    `json:"label"`
+	OtherSet  bool      `json:"otherSet,omitempty"`
 	Replacing *GearSlot `json:"replacing,omitempty"`
 	Diff      Changes   `json:"diff"`
 }

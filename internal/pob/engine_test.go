@@ -146,3 +146,56 @@ func TestEngine(t *testing.T) {
 		t.Fatal("build.json stays after forget")
 	}
 }
+
+// A weapon is also tried in the build's other weapon set, as if that set
+// were in hand, and the build is left in the set it was in.
+func TestCompareOtherWeaponSet(t *testing.T) {
+	m := New(engineOptions(t))
+	defer m.Close()
+	code, _ := os.ReadFile("testdata/stormweaver.txt")
+	if _, err := m.Load(string(code)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Equip("Item Class: Wands\nRarity: Normal\nGalvanic Wand\n--------\nItem Level: 80", "Weapon 1 Swap"); err != nil {
+		t.Fatal(err)
+	}
+	dps := func(s SlotComparison) float64 {
+		for _, r := range s.Diff.Player {
+			if r.Stat == "TotalDPS" {
+				return r.Diff
+			}
+		}
+		return 0
+	}
+	first, err := m.Compare(betterWand)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(first.Slots) != 2 || first.Slots[0].Slot != "Weapon 1" || first.Slots[0].OtherSet ||
+		first.Slots[1].Slot != "Weapon 1 Swap" || !first.Slots[1].OtherSet {
+		t.Fatalf("slots: %+v", first.Slots)
+	}
+	if r := first.Slots[1].Replacing; r == nil || r.Name != "Galvanic Wand" || dps(first.Slots[1]) <= 0 {
+		t.Fatalf("other set: replacing %+v, damage %v", r, dps(first.Slots[1]))
+	}
+	// in the other set the better wand replaces a plain one, in hand a good one
+	if dps(first.Slots[1]) <= dps(first.Slots[0]) {
+		t.Fatalf("other set %v, in hand %v", dps(first.Slots[1]), dps(first.Slots[0]))
+	}
+	again, err := m.Compare(betterWand)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dps(again.Slots[0]) != dps(first.Slots[0]) || dps(again.Slots[1]) != dps(first.Slots[1]) {
+		t.Fatalf("a second comparison differs: %+v then %+v", first.Slots, again.Slots)
+	}
+	v, err := m.View()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range v.Build.Gear {
+		if g.Slot == "Weapon 1" && g.WeaponSet == 1 && !g.ActiveSet {
+			t.Fatalf("the build left its weapon set: %+v", v.Build.Gear)
+		}
+	}
+}
