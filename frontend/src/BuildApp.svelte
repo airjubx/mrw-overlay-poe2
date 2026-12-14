@@ -23,6 +23,14 @@
   let itemText = $state('')
   let groupsText = $state('')
   let groupsBusy = $state(false)
+  // Path of Building's licence file, read when the credit is first opened.
+  let licence = $state('')
+
+  function readLicence(e: Event) {
+    if ((e.currentTarget as HTMLDetailsElement).open && !licence) {
+      AppService.BuildLicence().then((text) => (licence = text)).catch(() => {})
+    }
+  }
 
   const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/^RuntimeError:\s*/i, '')
   let noteTimer = 0
@@ -306,7 +314,13 @@
         </section>
       {/if}
     {/if}
-    <p class="credit">{t('build.credit')}</p>
+    {#if status?.state !== 'unavailable'}
+      <details class="credit" ontoggle={readLicence}>
+        <summary>{t('build.credit')}</summary>
+        <button class="link" lang="en" onclick={() => AppService.OpenPathOfBuildingPage()}>github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2</button>
+        {#if licence}<pre lang="en">{licence}</pre>{/if}
+      </details>
+    {/if}
   </div>
 
   {#if askRemove}
@@ -400,7 +414,22 @@
     margin: 10px 0 0;
     color: var(--muted);
     font-size: 11px;
+  }
+  .credit summary {
+    cursor: pointer;
     opacity: 0.8;
+  }
+  .credit .link {
+    margin: 6px 0 0 12px;
+    font-size: 11px;
+  }
+  .credit pre {
+    margin: 6px 0 0;
+    max-height: 220px;
+    overflow: auto;
+    white-space: pre-wrap;
+    font-size: 10.5px;
+    color: var(--muted);
   }
   .status.bad,
   .note.bad,

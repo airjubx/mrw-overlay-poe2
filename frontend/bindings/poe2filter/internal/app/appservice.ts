@@ -80,6 +80,14 @@ export function BrowserLinkState(): $CancellablePromise<$models.BrowserLinkStatu
 }
 
 /**
+ * BuildLicence is Path of Building's licence text, for the credit in the
+ * build window; empty when this build of the app has no Path of Building.
+ */
+export function BuildLicence(): $CancellablePromise<string> {
+    return $Call.ByID(2500034018);
+}
+
+/**
  * BuildStatus is the engine's state for the window.
  */
 export function BuildStatus(): $CancellablePromise<pob$0.Status> {
@@ -764,6 +772,14 @@ export function OpenGameFolder(): $CancellablePromise<void> {
  */
 export function OpenLinkIn(id: string): $CancellablePromise<void> {
     return $Call.ByID(3314316502, id);
+}
+
+/**
+ * OpenPathOfBuildingPage opens Path of Building Community's page in the
+ * default browser. The address is fixed here, not taken from the page.
+ */
+export function OpenPathOfBuildingPage(): $CancellablePromise<void> {
+    return $Call.ByID(1751925164);
 }
 
 export function OpenStartupSettings(): $CancellablePromise<void> {

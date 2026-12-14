@@ -172,3 +172,37 @@ func TestNoFilesNoEngine(t *testing.T) {
 		t.Fatalf("load without files: %v", err)
 	}
 }
+
+// The credit shows Path of Building's own licence file: from a pob folder
+// beside the exe, else from the built-in files, and nothing without either.
+func TestLicence(t *testing.T) {
+	oldFiles := packedFiles
+	defer func() { packedFiles = oldFiles }()
+	packedFiles = func() []byte {
+		return zipOf(t, map[string]string{"LICENSE.md": "Path of Building Community:\r\n\r\nCopyright (c) 2016 David Gowor\r\n", "src/x.lua": "--"})
+	}
+	exeDir := t.TempDir()
+	if got := Licence(exeDir); got != "Path of Building Community:\n\nCopyright (c) 2016 David Gowor" {
+		t.Fatalf("built-in licence: %q", got)
+	}
+	os.MkdirAll(filepath.Join(exeDir, "pob"), 0o755)
+	os.WriteFile(filepath.Join(exeDir, "pob", "LICENSE.md"), []byte("beside the exe\n"), 0o644)
+	if got := Licence(exeDir); got != "beside the exe" {
+		t.Fatalf("licence beside the exe: %q", got)
+	}
+	packedFiles = func() []byte { return nil }
+	if got := Licence(t.TempDir()); got != "" {
+		t.Fatalf("no files: %q", got)
+	}
+}
+
+// The real archive carries Path of Building's licence and LuaJIT's.
+func TestPackedLicenceNamesLuaJIT(t *testing.T) {
+	if !hasPacked() {
+		t.Skip("no built-in Path of Building files (go run ./build/pob)")
+	}
+	l := Licence(t.TempDir())
+	if !strings.Contains(l, "Copyright (c) 2016 David Gowor") || !strings.Contains(l, "LuaJIT") || !strings.Contains(l, "Mike Pall") {
+		t.Fatalf("licence: %.200q", l)
+	}
+}

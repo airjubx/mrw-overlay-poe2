@@ -1955,6 +1955,9 @@
                           <div class="presets">
                             {#each pg.open as o (o.label)}<button type="button" onclick={o.run}>{t(o.label)}</button>{/each}
                           </div>
+                          {#if section === 'build'}
+                            <p class="ov-credit">{t('build.credit')} · <button type="button" class="ov-credit-link" lang="en" onclick={() => AppService.OpenPathOfBuildingPage()}>GitHub</button></p>
+                          {/if}
                         </div>
                         <div class="hk-shots">
                           {#each pg.images as src (src)}<img {src} alt="" loading="lazy" />{/each}
@@ -2698,6 +2701,22 @@
     margin: 0 0 8px;
     color: var(--text-2);
     line-height: 1.5;
+  }
+  .ov-credit {
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ov-credit-link {
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: var(--gold);
+    cursor: pointer;
+  }
+  .ov-credit-link:hover {
+    color: var(--gold-bright);
   }
   .hk-body {
     display: flex;

@@ -142,6 +142,18 @@ func (s *AppService) RemoveBuild() error {
 	return buildError(s.builds.Forget())
 }
 
+// BuildLicence is Path of Building's licence text, for the credit in the
+// build window; empty when this build of the app has no Path of Building.
+func (s *AppService) BuildLicence() string {
+	return s.builds.Licence()
+}
+
+// OpenPathOfBuildingPage opens Path of Building Community's page in the
+// default browser. The address is fixed here, not taken from the page.
+func (s *AppService) OpenPathOfBuildingPage() error {
+	return s.app.Browser.OpenURL(pob.Page)
+}
+
 // englishItem gives Path of Building (English only) an item copied in
 // another game language, read through the game language tables.
 func (s *AppService) englishItem(raw string) (string, bool) {

@@ -89,7 +89,7 @@ Oyunun üstünde açılan tam bir trade araması. Her arama ayrı bir sekmede a�
 <p align="center"><img src="docs/stash-regex.jpg" alt="Pazar penceresinden alınan regex stash aramasında: yalnız uyan waystone'lar parlak kalıyor" width="560"></p>
 
 ### Build kıyası, Alt+B
-Build'inin Path of Building kodunu bir kez yapıştır, poe.ninja'dan ya da Path of Building'den. Ondan sonra Alt+E kartında ve her trade ilanında **Build'e etkisi** düğmesi olur: eşyanın kendi slotunda neyi değiştireceğini gösterir; hasar ve EHP'den Life'a, dirençlere ve Path of Building'in hesapladığı her değere kadar. Rakamlar Path of Building'in kendisinden gelir, uygulamanın içinde penceresiz çalışır: kurulacak bir şey yok, kod hiçbir yere gitmez. Alt+B build'i açar: ana skill'i seç, eşyalarına ve değerlerine bak, yapıştırdığın herhangi bir eşyayı dene ve yeni düzene göre kıyaslamaya devam etmek için **Build'e tak**.
+Build'inin Path of Building kodunu bir kez yapıştır, poe.ninja'dan ya da Path of Building'den. Ondan sonra Alt+E kartında ve her trade ilanında **Build'e etkisi** düğmesi olur: eşyanın kendi slotunda neyi değiştireceğini gösterir; hasar ve EHP'den Life'a, dirençlere ve Path of Building'in hesapladığı her değere kadar. Rakamları [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)'nin kendisi hesaplar, uygulamanın içinde penceresiz çalışır: kurulacak bir şey yok, kod hiçbir yere gitmez. Alt+B build'i açar: ana skill'i seç, eşyalarına ve değerlerine bak, yapıştırdığın herhangi bir eşyayı dene ve yeni düzene göre kıyaslamaya devam etmek için **Build'e tak**.
 
 Kod yoksa hiçbir şey çalışmaz. Kod varsa Path of Building kullandığında başlar, beş dakika kullanılmazsa durur.
 

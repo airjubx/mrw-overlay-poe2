@@ -89,7 +89,7 @@ The full trade search in a window over the game: every search in its own tab, sa
 <p align="center"><img src="docs/stash-regex.jpg" alt="A regex from the market window in the stash search: only the matching waystones stay lit" width="560"></p>
 
 ### Build comparison, Alt+B
-Paste your build's Path of Building code once, from poe.ninja or Path of Building. From then on the Alt+E card and every trade listing have an **Effect on the build** button: it shows what the item would change in its slot, from damage and EHP to Life, resistances and every other value Path of Building works out. The numbers come from Path of Building itself, running inside the app without a window: there is nothing to install, and the code goes nowhere. Alt+B opens the build: pick the main skill, look through its gear and values, try any item you paste, and **Equip in the build** to keep comparing against the new setup.
+Paste your build's Path of Building code once, from poe.ninja or Path of Building. From then on the Alt+E card and every trade listing have an **Effect on the build** button: it shows what the item would change in its slot, from damage and EHP to Life, resistances and every other value Path of Building works out. The numbers come from [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) itself, running inside the app without a window: there is nothing to install, and the code goes nowhere. Alt+B opens the build: pick the main skill, look through its gear and values, try any item you paste, and **Equip in the build** to keep comparing against the new setup.
 
 Without a code nothing runs. With one, Path of Building starts when you use it and stops after five minutes unused.
 

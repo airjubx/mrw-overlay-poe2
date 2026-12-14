@@ -159,7 +159,8 @@
           {#if unmet.length}<p class="bi-warn">{t('build.unmet', unmet.join(', '))}</p>{/if}
           {#if unsupported.length}<p class="bi-warn">{t('build.unsupported', unsupported.join(' · '))}</p>{/if}
           {#if result?.translated}<p class="bi-note">{t('build.translated')}</p>{/if}
-          <p class="bi-note">{t('build.ms', comparison.ms)}</p>
+          <!-- the numbers are Path of Building's own (its credit and licence are in the build window) -->
+          <p class="bi-note"><span lang="en">Path of Building</span> · {t('build.ms', comparison.ms)}</p>
         {/if}
       </div>
     {/if}
