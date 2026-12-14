@@ -316,8 +316,8 @@ func ParseItemWith(raw string, catalog Catalog, opts ParseOptions) (Item, error)
 	if item.BaseType == "" {
 		item.BaseType = title[len(title)-1]
 	}
-	if plain := stripExceptional(item.BaseType, catalog); plain != item.BaseType {
-		item.BaseType, item.Exceptional = plain, true
+	if plain, exceptional := plainBase(item.BaseType, catalog); plain != item.BaseType {
+		item.BaseType, item.Exceptional = plain, exceptional
 	}
 
 	var current *ItemMod
@@ -896,16 +896,14 @@ func stackSize(value string) int {
 	return n
 }
 
-// stripExceptional turns "Exceptional Hawker's Jacket" into the real base: the
-// game prefixes the name of an exceptional item, but the trade site only knows
-// the plain base and rejects the prefixed one. A name the catalog knows as it
-// is ("Exceptional Verisium" is a currency) is left alone.
-func stripExceptional(base string, catalog Catalog) string {
-	const prefix = "Exceptional "
-	if !strings.HasPrefix(base, prefix) {
-		return base
-	}
-	plain := strings.TrimPrefix(base, prefix)
+// plainBase turns "Exceptional Hawker's Jacket" and "Superior Bound Sandals"
+// into the real base: the game puts "Exceptional" before the name of an
+// exceptional item and "Superior" before one with quality, but the trade
+// site only knows the plain base and rejects the prefixed one. A name the
+// catalog knows as it is ("Exceptional Verisium" is a currency) is left
+// alone, and so is one whose plain form nothing knows. exceptional reports
+// that "Exceptional" was taken off.
+func plainBase(base string, catalog Catalog) (plain string, exceptional bool) {
 	known := func(name string) bool {
 		for _, group := range catalog.Items {
 			for _, entry := range group.Entries {
@@ -918,10 +916,24 @@ func stripExceptional(base string, catalog Catalog) string {
 		_, ok := trade.BaseLevel(name)
 		return ok
 	}
-	if known(base) || !known(plain) {
-		return base
+	var strip func(name string) (string, bool, bool)
+	strip = func(name string) (string, bool, bool) {
+		if known(name) {
+			return name, false, true
+		}
+		for _, prefix := range []string{"Superior ", "Exceptional "} {
+			if rest, cut := strings.CutPrefix(name, prefix); cut {
+				if found, exc, ok := strip(rest); ok {
+					return found, exc || prefix == "Exceptional ", true
+				}
+			}
+		}
+		return name, false, false
 	}
-	return plain
+	if found, exc, ok := strip(base); ok {
+		return found, exc
+	}
+	return base, false
 }
 
 // ListingStatID finds the trade stat of a listing's mod line for sorting.

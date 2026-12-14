@@ -992,6 +992,34 @@ func TestExceptionalItemOfABaseTheTradeListLacks(t *testing.T) {
 	}
 }
 
+// An item with quality is named "Superior …"; the trade site knows only the
+// plain base. Quality does not make the item exceptional, and a name without
+// a known base behind it stays whole.
+func TestSuperiorItemIsReadByItsBase(t *testing.T) {
+	catalog := Catalog{Items: []ItemGroup{{ID: "armour", Entries: []ItemEntry{{Type: "Bound Sandals"}, {Type: "Runeforged Bound Sandals"}}}}}
+	for _, c := range []struct {
+		name, base  string
+		exceptional bool
+	}{
+		{"Superior Bound Sandals", "Bound Sandals", false},
+		{"Superior Runeforged Bound Sandals", "Runeforged Bound Sandals", false},
+		{"Bound Sandals", "Bound Sandals", false},
+		{"Exceptional Bound Sandals", "Bound Sandals", true},
+		{"Superior Exceptional Bound Sandals", "Bound Sandals", true},
+		{"Exceptional Superior Bound Sandals", "Bound Sandals", true},
+		{"Superior Thing Nobody Knows", "Superior Thing Nobody Knows", false},
+	} {
+		raw := "Item Class: Boots\nRarity: Normal\n" + c.name + "\n--------\nQuality: +16% (augmented)\nEnergy Shield: 79 (augmented)\n--------\nRequires: Level 65, 121 Int\n--------\nItem Level: 66"
+		item, err := ParseItem(raw, catalog)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if item.BaseType != c.base || item.Exceptional != c.exceptional {
+			t.Errorf("%s: base %q exceptional %v, want %q %v", c.name, item.BaseType, item.Exceptional, c.base, c.exceptional)
+		}
+	}
+}
+
 // The trade site's item list leaves out some bases the game has; a magic
 // item of one is read with the game's own base table.
 func TestMagicItemOfABaseTheTradeListLacks(t *testing.T) {
