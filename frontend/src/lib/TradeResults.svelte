@@ -6,6 +6,7 @@
   import { currentLang, t } from './i18n.svelte'
   import { uniqueListings } from './listingDedup'
   import { currencyLabel, listedAgo, PAGE_SIZE, propertySortKey, statSortKey, type SortOption, type SortState } from './overlayQuery'
+  import BuildImpact from './BuildImpact.svelte'
 
   let { result = null, loading = false, error = '', expanded = false, sort = null, sortOptions = [], onsort, onfilter, searched = [] }: {
     result?: Evaluation | null; loading?: boolean; error?: string; expanded?: boolean
@@ -101,6 +102,13 @@
       observer.unobserve(sentinel)
       observer.observe(sentinel)
     }
+  }
+
+  // Listings a build can wear: not gems, currency or waystones.
+  function wearable(row: EvaluatedListing): boolean {
+    const rarity = (row.item.rarity ?? '').toLowerCase()
+    if (rarity === 'gem' || rarity === 'currency') return false
+    return !(row.item.properties ?? []).some((p) => /^(Waystone Tier|Tablet)/.test(p.name))
   }
 
   function toggle(row: EvaluatedListing) {
@@ -277,6 +285,8 @@
         {#if row.item.sanctified}<span class="sanctified">Sanctified</span>{/if}
       </div>
     {/if}
+    <!-- "Effect on the build", for an item a build can wear (shown only with a build loaded) -->
+    {#if wearable(row)}<BuildImpact listing={row.item} id={row.id} />{/if}
   </div>
 {/snippet}
 

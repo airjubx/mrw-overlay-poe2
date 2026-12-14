@@ -118,6 +118,29 @@ func TestTrackerHotkeyDefault(t *testing.T) {
 	}
 }
 
+// The build window's shortcut comes as Alt+B, also for an overlay.json
+// written before it, unless the player already gave Alt+B to something else.
+func TestBuildHotkeyDefault(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "overlay.json")
+	if err := os.WriteFile(path, []byte(`{"enabled":true,"hotkey":"Alt+E"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := LoadSettings(path); s.BuildHotkey != "Alt+B" {
+		t.Fatalf("old file: %q", s.BuildHotkey)
+	}
+	s := DefaultSettings()
+	s.Commands = append(s.Commands, ChatCommand{Hotkey: "Alt+B", Text: "/hideout"})
+	s.Normalize()
+	if s.BuildHotkey != "" || s.DistinctHotkeys() != nil {
+		t.Fatalf("taken Alt+B kept: %q %v", s.BuildHotkey, s.DistinctHotkeys())
+	}
+	s = DefaultSettings()
+	s.BuildHotkey = s.CraftHotkey
+	if s.DistinctHotkeys() == nil {
+		t.Fatal("build shortcut equal to the craft shortcut was accepted")
+	}
+}
+
 // The inventory scan comes off, with Alt+I ready for when it is turned on;
 // a player who already gave Alt+I to something else keeps it, and an
 // unknown mode reads as off.

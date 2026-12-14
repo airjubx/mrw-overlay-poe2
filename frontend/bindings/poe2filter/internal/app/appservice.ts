@@ -31,6 +31,9 @@ import * as insights$0 from "../insights/models.js";
 import * as overlay$0 from "../overlay/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as pob$0 from "../pob/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as publicprofile$0 from "../publicprofile/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -45,6 +48,13 @@ import * as uitheme$0 from "../uitheme/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
+
+/**
+ * AddBuildSkillGroups adds skill groups the code lacks.
+ */
+export function AddBuildSkillGroups(groups: (pob$0.GemSpec[] | null)[] | null): $CancellablePromise<pob$0.View | null> {
+    return $Call.ByID(1044280841, groups);
+}
 
 /**
  * AddExotic adds an entry to the Exotic group and rewrites the filter.
@@ -67,6 +77,13 @@ export function AddSound(): $CancellablePromise<string> {
  */
 export function BrowserLinkState(): $CancellablePromise<$models.BrowserLinkStatus> {
     return $Call.ByID(2817671892);
+}
+
+/**
+ * BuildStatus is the engine's state for the window.
+ */
+export function BuildStatus(): $CancellablePromise<pob$0.Status> {
+    return $Call.ByID(2389421781);
 }
 
 /**
@@ -124,6 +141,22 @@ export function CommunityLinks(): $CancellablePromise<string[] | null> {
 }
 
 /**
+ * CompareListingWithBuild shows what a trade listing would change: the
+ * listing is written out as the game copies an item. Path of Building reads
+ * English only, so a listing from another language's trade site is refused.
+ */
+export function CompareListingWithBuild(item: trade$0.EvaluatedItem): $CancellablePromise<$models.BuildComparison | null> {
+    return $Call.ByID(2695771524, item);
+}
+
+/**
+ * CompareWithBuild shows what an item copied from the game would change.
+ */
+export function CompareWithBuild(item: string): $CancellablePromise<$models.BuildComparison | null> {
+    return $Call.ByID(1744960940, item);
+}
+
+/**
  * ConnectBrowser starts (or restarts) a connection: a new code, the local
  * listener, and optionally the default browser on pathofexile.com.
  */
@@ -144,6 +177,14 @@ export function CreateSearchFolder(name: string): $CancellablePromise<overlay$0.
 
 export function CreateUITheme(sourceID: string, name: string): $CancellablePromise<uitheme$0.State> {
     return $Call.ByID(2260403068, sourceID, name);
+}
+
+/**
+ * CurrentBuild is the kept build as it stands (the engine starts for it when
+ * stopped), nil without one.
+ */
+export function CurrentBuild(): $CancellablePromise<pob$0.View | null> {
+    return $Call.ByID(1912430466);
 }
 
 /**
@@ -238,6 +279,13 @@ export function DownloadAppUpdate(): $CancellablePromise<appupdate$0.State> {
  */
 export function DragBox(box: string): $CancellablePromise<void> {
     return $Call.ByID(2896778180, box);
+}
+
+/**
+ * EquipInBuild puts an item into a slot of the build, for a code that lacks it.
+ */
+export function EquipInBuild(item: string, slot: string): $CancellablePromise<pob$0.View | null> {
+    return $Call.ByID(362451392, item, slot);
 }
 
 /**
@@ -520,6 +568,13 @@ export function GetUIThemes(): $CancellablePromise<uitheme$0.State> {
     return $Call.ByID(2536073259);
 }
 
+/**
+ * HideBuild closes the build window (it stays loaded, hidden).
+ */
+export function HideBuild(): $CancellablePromise<void> {
+    return $Call.ByID(320080347);
+}
+
 export function HideCraft(): $CancellablePromise<void> {
     return $Call.ByID(542188985);
 }
@@ -607,6 +662,13 @@ export function LiveResults(id: string): $CancellablePromise<trade$0.EvaluatedLi
  */
 export function LiveSearches(): $CancellablePromise<trade$0.LiveState[] | null> {
     return $Call.ByID(1469155687);
+}
+
+/**
+ * LoadBuild makes a pasted Path of Building code the player's build.
+ */
+export function LoadBuild(code: string): $CancellablePromise<pob$0.View | null> {
+    return $Call.ByID(534537623, code);
 }
 
 /**
@@ -880,6 +942,13 @@ export function RefreshTradeHistory(): $CancellablePromise<$models.TradeHistoryV
 }
 
 /**
+ * RemoveBuild forgets the build: the comparison is off again.
+ */
+export function RemoveBuild(): $CancellablePromise<void> {
+    return $Call.ByID(3758011243);
+}
+
+/**
  * RenameLootSession names session id ("": its number again).
  */
 export function RenameLootSession(id: number, name: string): $CancellablePromise<$models.LootLogView> {
@@ -969,6 +1038,13 @@ export function SelectUITheme(id: string): $CancellablePromise<uitheme$0.State> 
 }
 
 /**
+ * SetBuildMainSkill picks the skill the damage is worked out for.
+ */
+export function SetBuildMainSkill(group: number, active: number): $CancellablePromise<pob$0.View | null> {
+    return $Call.ByID(796947153, group, active);
+}
+
+/**
  * SetCampaignBox shows or hides the campaign box over the game.
  */
 export function SetCampaignBox(on: boolean): $CancellablePromise<void> {
@@ -1022,6 +1098,13 @@ export function SetSpeedrunBox(on: boolean): $CancellablePromise<void> {
 
 export function SetStartupEnabled(enabled: boolean): $CancellablePromise<$models.StartupStatus> {
     return $Call.ByID(1350568245, enabled);
+}
+
+/**
+ * ShowBuild opens the build window on the game's screen.
+ */
+export function ShowBuild(): $CancellablePromise<void> {
+    return $Call.ByID(79921116);
 }
 
 export function ShowCraft(): $CancellablePromise<void> {

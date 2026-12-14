@@ -11,6 +11,9 @@
   import type { ExoticCandidate, FilterExplanation } from '../bindings/poe2filter/internal/app/models'
   import QuotaBadge from './lib/QuotaBadge.svelte'
   import OverlayItemCard from './lib/OverlayItemCard.svelte'
+  import BuildImpact from './lib/BuildImpact.svelte'
+  import { followBuildStatus } from './lib/buildStatus.svelte'
+  import { isGear } from './lib/buildFormat'
   import TradeResults from './lib/TradeResults.svelte'
   import { t } from './lib/i18n.svelte'
   import { followAppLanguage } from './lib/windowLang'
@@ -223,6 +226,7 @@
     }).catch((e) => (error = cleanError(e)))
     const off = Events.On('overlay-item', (event) => accept(event.data as Snapshot))
     const offLang = followAppLanguage()
+    followBuildStatus()
     AppService.GetOverlaySettings().then((s) => { if (s?.hotkey) hotkey = s.hotkey }).catch(() => {})
     const openTrade = (event: Event) => AppService.OpenTradePage((event as CustomEvent<string>).detail)
     window.addEventListener('open-trade', openTrade)
@@ -363,6 +367,10 @@
   }
 </script>
 
+{#snippet buildImpact()}
+  {#if item}<BuildImpact text={item.raw} />{/if}
+{/snippet}
+
 <main class="overlay-shell">
   <header>
     <img class="mark" src="/emblem.png" alt="" />
@@ -431,6 +439,7 @@
           onrarity={changeRarity}
           {propertyFilters}
           onpropertychange={updatePropertyFilter}
+          footer={isGear(item.class) ? buildImpact : undefined}
         />
         {/if}
         {#if explain && !exchangeId}<FilterVerdict {explain} {worthEx} />{/if}

@@ -417,6 +417,12 @@ export interface Settings {
     "speedrun_box"?: boolean;
     "speedrun_expanded"?: boolean;
     "speedrun_hotkey": string;
+
+    /**
+     * BuildHotkey opens the build comparison window (Path of Building), or
+     * closes it when open.
+     */
+    "build_hotkey": string;
     "speedrun_corner"?: string;
     "speedrun_x"?: number;
     "speedrun_y"?: number;

@@ -66,6 +66,14 @@ jobs:
             -icon windows/icon.ico -manifest windows/wails.exe.manifest \
             -info windows/info.json -out ../wails_windows_amd64.syso
 
+      # Build kıyası: Path of Building'in dosyaları exe'ye gömülür
+      # (internal/pob/assets/pob.zip). Sürüm build/pob/main.go'da sabit.
+      - name: Path of Building dosyaları
+        run: |
+          git clone --depth 1 --branch "$(go run ./build/pob -tag)" \
+            https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2 pob-src
+          go run ./build/pob -from pob-src
+
       - name: Exe'yi derle
         env:
           CGO_ENABLED: "0"

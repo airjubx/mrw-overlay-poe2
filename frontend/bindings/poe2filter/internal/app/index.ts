@@ -8,6 +8,7 @@ export {
 
 export type {
     BrowserLinkStatus,
+    BuildComparison,
     CampaignStatusView,
     ChromiumBrowser,
     CraftImport,

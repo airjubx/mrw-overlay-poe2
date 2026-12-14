@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import type { Item, ItemMod } from '../../bindings/poe2filter/internal/overlay/models'
   import { isGem, rarityOptions, type ItemToggles, type ModChoice, type PropertyFilter } from './overlayQuery'
   import { t } from './i18n.svelte'
@@ -24,6 +25,7 @@
     onrarity = () => {},
     propertyFilters = undefined,
     onpropertychange = () => {},
+    footer = undefined,
   }: {
     item: Item
     choices?: ModChoice[]
@@ -41,6 +43,8 @@
     onrarity?: (value: string) => void
     propertyFilters?: PropertyFilter[]
     onpropertychange?: (index: number, field: 'enabled' | 'min' | 'max', value: boolean | number | undefined) => void
+    // Shown at the card's bottom (the "Effect on the build" button).
+    footer?: Snippet
   } = $props()
 
   // Gems have no rarity or item level; their level and sockets are filters.
@@ -233,6 +237,7 @@
       {/if}
     </div>
   {/if}
+  {#if footer}{@render footer()}{/if}
 </article>
 
 <style>

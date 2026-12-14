@@ -35,7 +35,7 @@
   // event keeps them in step.
   let { win = 'panel' }: { win?: 'panel' | 'settings' } = $props()
 
-  type OverlayPage = 'priceCheck' | 'craft' | 'expedition' | 'tracker' | 'campaign'
+  type OverlayPage = 'priceCheck' | 'craft' | 'build' | 'expedition' | 'tracker' | 'campaign'
   type Section = 'rules' | 'groups' | 'look' | OverlayPage | 'account' | 'profiles' | 'updates' | 'trade' | 'commands' | 'general'
   const sections: { head: string; items: { id: Section; label: string }[] }[] = $derived([
     {
@@ -51,6 +51,7 @@
       items: [
         { id: 'priceCheck', label: t('hk.price') },
         { id: 'craft', label: t('hk.craftNav') },
+        { id: 'build', label: t('hk.build') },
         { id: 'expedition', label: t('hk.expedition') },
         { id: 'tracker', label: t('hk.tracker') },
         { id: 'campaign', label: t('hk.campaign') },
@@ -74,6 +75,7 @@
     look: 'look.desc',
     priceCheck: 'page.priceCheck',
     craft: 'page.craft',
+    build: 'page.build',
     expedition: 'page.expedition',
     tracker: 'page.tracker',
     campaign: 'page.campaign',
@@ -506,7 +508,7 @@
   // that open its window, and its shortcuts.
   type HotkeyField =
     | 'hotkey' | 'market_hotkey' | 'craft_hotkey' | 'hide_hotkey' | 'expedition_hotkey'
-    | 'expedition_undo_hotkey' | 'expedition_reset_hotkey' | 'tracker_hotkey' | 'speedrun_hotkey' | 'inventory_scan_hotkey'
+    | 'expedition_undo_hotkey' | 'expedition_reset_hotkey' | 'tracker_hotkey' | 'speedrun_hotkey' | 'inventory_scan_hotkey' | 'build_hotkey'
   const overlayPages: Record<OverlayPage, { points: string[]; images: string[]; open: { label: string; run: () => unknown }[] }> = {
     priceCheck: {
       points: ['ovp.price.1', 'ovp.price.2', 'ovp.price.3', 'ovp.price.4', 'ovp.price.5'],
@@ -520,6 +522,11 @@
       points: ['ovp.craft.1', 'ovp.craft.2', 'ovp.craft.3'],
       images: ['/hotkeys/craft.jpg'],
       open: [{ label: 'ov.openCraft', run: () => AppService.ShowCraft() }],
+    },
+    build: {
+      points: ['ovp.build.1', 'ovp.build.2', 'ovp.build.3'],
+      images: [],
+      open: [{ label: 'ov.openBuild', run: () => AppService.ShowBuild() }],
     },
     expedition: {
       points: ['ovp.expedition.1', 'ovp.expedition.2', 'ovp.expedition.3', 'ovp.expedition.4'],
@@ -1962,6 +1969,8 @@
                         {@render hkRow('hide_hotkey', 'hk.hide', 'hk.hideHint')}
                       {:else if section === 'craft'}
                         {@render hkRow('craft_hotkey', 'hk.craftKey', 'hk.craftKeyHint')}
+                      {:else if section === 'build'}
+                        {@render hkRow('build_hotkey', 'hk.buildKey', 'hk.buildKeyHint')}
                       {:else if section === 'expedition'}
                         {@render hkRow('expedition_hotkey', 'hk.read', 'hk.readHint')}
                         {@render hkRow('expedition_undo_hotkey', 'hk.undo', 'expedition.undoHotkeyHint')}

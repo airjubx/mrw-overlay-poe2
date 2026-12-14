@@ -244,4 +244,15 @@ var ru = map[string]string{
 	"scan.last.listings":              " — %d лотов",
 	"scan.last.listings.one":          " — %d лот",
 	"scan.last.listings.few":          " — %d лота",
+
+	"build.err.noCode":      "Вставьте код Path of Building.",
+	"build.err.link":        "Это ссылка; вставьте сам код.",
+	"build.err.notCode":     "Это не код Path of Building.",
+	"build.err.noBuild":     "Сначала загрузите билд.",
+	"build.err.noItem":      "Сначала вставьте предмет.",
+	"build.err.unavailable": "Сравнение с билдом не входит в эту сборку приложения.",
+	"build.err.unknownItem": "Path of Building не знает базовый тип этого предмета.",
+	"build.err.wrongSlot":   "Этот предмет не подходит для этого слота.",
+	"build.err.failed":      "Path of Building не смог рассчитать этот билд.",
+	"build.err.listingLang": "Этот лот на другом языке; Path of Building читает только английский.",
 }

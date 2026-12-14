@@ -240,4 +240,15 @@ var en = map[string]string{
 	"scan.last.classLearned":          " — class learned",
 	"scan.last.noListings":            " — no listings",
 	"scan.last.listings":              " — %d listings",
+
+	"build.err.noCode":      "Paste a Path of Building code.",
+	"build.err.link":        "This is a link; paste the code itself.",
+	"build.err.notCode":     "This is not a Path of Building code.",
+	"build.err.noBuild":     "Load a build first.",
+	"build.err.noItem":      "Paste an item first.",
+	"build.err.unavailable": "The build comparison is not part of this build of the app.",
+	"build.err.unknownItem": "Path of Building does not know this item's base type.",
+	"build.err.wrongSlot":   "This item does not fit that slot.",
+	"build.err.failed":      "Path of Building could not calculate this build.",
+	"build.err.listingLang": "This listing is in another language; Path of Building reads English only.",
 }

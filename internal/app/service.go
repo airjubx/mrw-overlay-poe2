@@ -25,6 +25,7 @@ import (
 	"poe2filter/internal/insights"
 	"poe2filter/internal/lootlog"
 	"poe2filter/internal/overlay"
+	"poe2filter/internal/pob"
 	"poe2filter/internal/profileclient"
 	"poe2filter/internal/session"
 	"poe2filter/internal/speedrun"
@@ -209,6 +210,10 @@ type AppService struct {
 	grips   map[string]application.Window
 	// autoScan is the automatic inventory scan's state (autoScanLoop).
 	autoScan autoScanState
+	// builds is the build comparison (Path of Building), buildWindow its
+	// window (Alt+B).
+	builds      *pob.Manager
+	buildWindow application.Window
 }
 
 func newAppService(meta Meta) *AppService {
@@ -237,6 +242,11 @@ func newAppService(meta Meta) *AppService {
 		lootLog:       lootlog.New(meta.DataDir),
 		speedrun:      speedrun.NewStore(meta.DataDir),
 	}
+	svc.builds = newBuildManager(meta.DataDir, func(name string, data any) {
+		if svc.app != nil {
+			svc.app.Event.Emit(name, data)
+		}
+	})
 	svc.setupGameLanguages()
 	// Only the overlay's user-started searches go out signed in; the
 	// background exceptional scanner stays anonymous.
@@ -314,6 +324,7 @@ func (s *AppService) ServiceShutdown() error {
 	}
 	s.live.StopAll()
 	s.eng.Stop()
+	s.builds.Close()
 	if err := s.speedrun.Flush(); err != nil {
 		log.Printf("speedrun: save: %v", err)
 	}

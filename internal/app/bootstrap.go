@@ -379,6 +379,20 @@ func Run(opt Options) {
 		grips[box] = grip
 	}
 
+	// The build comparison (Alt+B): the player's Path of Building build and
+	// what a pasted item would change in it.
+	buildWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name: "build", Title: "MrW Overlay · Build", Width: buildWidth, Height: 820,
+		MinWidth: 520, MinHeight: 480, Frameless: true, AlwaysOnTop: true,
+		Hidden: true, HideOnEscape: true,
+		BackgroundColour: svc.uiThemeBackground(),
+		Windows:          application.WindowsWindow{HiddenOnTaskbar: true}, URL: "/?view=build",
+	})
+	buildWindow.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		buildWindow.Hide()
+		e.Cancel()
+	})
+
 	// The tracker: an ordinary window meant to stay open beside the game
 	// (another monitor), its tabs filled by the logs and the trade site.
 	trackerWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
@@ -454,6 +468,7 @@ func Run(opt Options) {
 	svc.invScanWindow, svc.lootBoxWindow = invScanWindow, lootBoxWindow
 	svc.campaignBoxWindow = campaignBoxWindow
 	svc.speedrunBoxWindow = speedrunBoxWindow
+	svc.buildWindow = buildWindow
 	svc.grips = grips
 	// Price check (Alt+E), market (Alt+M) and craft (Alt+F) shortcuts
 	// exist only while the overlay is switched on.
@@ -482,6 +497,9 @@ func Run(opt Options) {
 		}
 		if s.InventoryScan != overlay.ScanOff && s.InventoryScanHotkey != "" {
 			list = append(list, [2]any{s.InventoryScanHotkey, func() { go svc.captureInventory() }})
+		}
+		if s.BuildHotkey != "" {
+			list = append(list, [2]any{s.BuildHotkey, svc.toggleBuildFromHotkey})
 		}
 		return list
 	}

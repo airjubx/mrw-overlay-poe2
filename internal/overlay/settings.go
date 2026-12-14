@@ -117,12 +117,15 @@ type Settings struct {
 	// only the clock and the current act; SpeedrunHotkey switches between
 	// the two while the box is on. It shows at SpeedrunCorner, or where the
 	// player dragged it (SpeedrunX/Y as with the earnings overlay).
-	SpeedrunBox      bool    `json:"speedrun_box,omitempty"`
-	SpeedrunExpanded bool    `json:"speedrun_expanded,omitempty"`
-	SpeedrunHotkey   string  `json:"speedrun_hotkey"`
-	SpeedrunCorner   string  `json:"speedrun_corner,omitempty"`
-	SpeedrunX        float64 `json:"speedrun_x,omitempty"`
-	SpeedrunY        float64 `json:"speedrun_y,omitempty"`
+	SpeedrunBox      bool   `json:"speedrun_box,omitempty"`
+	SpeedrunExpanded bool   `json:"speedrun_expanded,omitempty"`
+	SpeedrunHotkey   string `json:"speedrun_hotkey"`
+	// BuildHotkey opens the build comparison window (Path of Building), or
+	// closes it when open.
+	BuildHotkey    string  `json:"build_hotkey"`
+	SpeedrunCorner string  `json:"speedrun_corner,omitempty"`
+	SpeedrunX      float64 `json:"speedrun_x,omitempty"`
+	SpeedrunY      float64 `json:"speedrun_y,omitempty"`
 }
 
 // The loot box's lines, in the order it shows them: the scan's state, the
@@ -186,7 +189,7 @@ const DefaultExpeditionCorner = "top-left"
 // DefaultSettings leaves the overlay off: it registers a global shortcut and
 // sends keys to the game, so players opt in from Settings.
 func DefaultSettings() Settings {
-	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I", SpeedrunHotkey: "Alt+T"}
+	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I", SpeedrunHotkey: "Alt+T", BuildHotkey: "Alt+B"}
 }
 
 // DefaultLiveSound is a short chime distinct from the loot filter's drops.
@@ -212,7 +215,7 @@ func (s Settings) uses(key string) bool {
 // DistinctHotkeys reports whether every shortcut differs from the others.
 func (s Settings) DistinctHotkeys() error {
 	seen := map[string]bool{}
-	keys := []string{s.Hotkey, s.MarketHotkey, s.CraftHotkey, s.HideHotkey, s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.SpeedrunHotkey, s.PanelHotkey}
+	keys := []string{s.Hotkey, s.MarketHotkey, s.CraftHotkey, s.HideHotkey, s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.SpeedrunHotkey, s.BuildHotkey, s.PanelHotkey}
 	for _, c := range s.Commands {
 		keys = append(keys, c.Hotkey)
 	}
@@ -318,6 +321,12 @@ func (s *Settings) Normalize() {
 		// As with Alt+Q: a player who already gave Alt+T to something else
 		// keeps it.
 		s.SpeedrunHotkey = ""
+	}
+	s.BuildHotkey = strings.TrimSpace(s.BuildHotkey)
+	if strings.EqualFold(s.BuildHotkey, "Alt+B") && (s.uses("Alt+B") || slices.ContainsFunc([]string{s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.SpeedrunHotkey}, func(k string) bool { return strings.EqualFold(k, "Alt+B") })) {
+		// As with Alt+Q: a player who already gave Alt+B to something else
+		// keeps it.
+		s.BuildHotkey = ""
 	}
 	if s.Commands == nil {
 		s.Commands = DefaultChatCommands()

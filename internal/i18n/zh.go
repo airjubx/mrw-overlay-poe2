@@ -227,4 +227,15 @@ var zh = map[string]string{
 	"scan.last.classLearned":          " — 已學到類別",
 	"scan.last.noListings":            " — 無刊登",
 	"scan.last.listings":              " — %d 筆刊登",
+
+	"build.err.noCode":      "請貼上 Path of Building 代碼。",
+	"build.err.link":        "這是連結；請貼上代碼本身。",
+	"build.err.notCode":     "這不是 Path of Building 代碼。",
+	"build.err.noBuild":     "請先載入 Build。",
+	"build.err.noItem":      "請先貼上物品。",
+	"build.err.unavailable": "此版本的應用程式不含 Build 比較功能。",
+	"build.err.unknownItem": "Path of Building 不認得此物品的基底類型。",
+	"build.err.wrongSlot":   "此物品無法放入該欄位。",
+	"build.err.failed":      "Path of Building 無法計算此 Build。",
+	"build.err.listingLang": "此刊登為其他語言；Path of Building 只能讀取英文。",
 }

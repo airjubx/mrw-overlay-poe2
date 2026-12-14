@@ -21,6 +21,9 @@ import * as lootlog$0 from "../lootlog/models.js";
 import * as platform$0 from "../platform/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as pob$0 from "../pob/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as prices$0 from "../prices/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -64,6 +67,15 @@ export interface BrowserLinkStatus {
      * browser needs "Reload" on its extensions page to pick it up.
      */
     "extensionOutdated"?: boolean;
+}
+
+/**
+ * BuildComparison is what an item would change in the build; Translated: the
+ * item was copied in another game language and read in English first.
+ */
+export interface BuildComparison {
+    "comparison": pob$0.Comparison | null;
+    "translated": boolean;
 }
 
 /**

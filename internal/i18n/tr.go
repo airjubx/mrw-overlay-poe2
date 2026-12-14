@@ -224,4 +224,15 @@ var tr = map[string]string{
 	"scan.last.classLearned":          " — sınıf öğrenildi",
 	"scan.last.noListings":            " — ilan yok",
 	"scan.last.listings":              " — %d ilan",
+
+	"build.err.noCode":      "Önce bir Path of Building kodu yapıştır.",
+	"build.err.link":        "Bu bir bağlantı; kodun kendisini yapıştır.",
+	"build.err.notCode":     "Bu bir Path of Building kodu değil.",
+	"build.err.noBuild":     "Önce bir build yükle.",
+	"build.err.noItem":      "Önce bir eşya yapıştır.",
+	"build.err.unavailable": "Build kıyası uygulamanın bu derlemesinde yok.",
+	"build.err.unknownItem": "Path of Building bu eşyanın tabanını tanımıyor.",
+	"build.err.wrongSlot":   "Bu eşya o slota takılamaz.",
+	"build.err.failed":      "Path of Building bu build'i hesaplayamadı.",
+	"build.err.listingLang": "Bu ilan başka bir dilde; Path of Building yalnız İngilizce okur.",
 }
