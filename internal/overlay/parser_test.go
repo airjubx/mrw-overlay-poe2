@@ -581,6 +581,59 @@ Spells fire Projectiles in a circle`
 	}
 }
 
+// The game wraps a long implicit in two lines (Ritual Dagger, 1.0): it stays
+// one line rather than two halves, also where the catalog has no stat for it.
+// A hybrid affix whose lines match stats is still split.
+func TestWrappedLineWithoutStatStaysOneLine(t *testing.T) {
+	raw := `Item Class: Daggers
+Rarity: Magic
+Razor-sharp Ritual Dagger of the Phantom
+--------
+Requires: Level 78 (unmet), 100 Dex, 80 (unmet) Int
+--------
+Item Level: 80
+--------
+{ Implicit Modifier }
+Ambushing Hits with this Weapon inflict Corrupted Blood on
+Hit equal to 33(21-37)% of Damage dealt
+--------
+{ Prefix Modifier "Razor-sharp" (Tier: 3) — Damage, Physical, Attack }
+Adds 23(16-24) to 40(28-42) Physical Damage
+{ Suffix Modifier "of the Phantom" (Tier: 1) — Attribute }
++31(31-33) to Dexterity`
+	catalog := Catalog{Stats: []StatGroup{{ID: "explicit", Entries: []StatEntry{
+		{ID: "explicit.phys", Text: "Adds # to # Physical Damage", Type: "explicit"},
+		{ID: "explicit.dex", Text: "# to Dexterity", Type: "explicit"},
+	}}}}
+	item, err := ParseItem(raw, catalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mods := ownMods(item.Mods)
+	// The trade site names the implicit after the game's other wording of the
+	// stat ("... are Corrupting"); with that in the catalog, the line matches it
+	// and keeps its value.
+	catalog.Stats = append(catalog.Stats, StatGroup{ID: "implicit", Entries: []StatEntry{
+		{ID: "implicit.stat_435806025", Text: "Ambushing Hits with this Weapon are Corrupting", Type: "implicit"},
+	}})
+	withStat, err := ParseItem(raw, catalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := ownMods(withStat.Mods)[0]; m.StatID != "implicit.stat_435806025" || len(m.Values) != 1 || m.Values[0] != 33 || !m.Selected {
+		t.Fatalf("implicit under the site's wording: %+v", m)
+	}
+	if len(mods) != 3 {
+		t.Fatalf("%d lines, want 3: %+v", len(mods), mods)
+	}
+	if mods[0].Type != "implicit" || mods[0].StatID != "" || mods[0].Text != "Ambushing Hits with this Weapon inflict Corrupted Blood on Hit equal to 33(21-37)% of Damage dealt" {
+		t.Fatalf("wrapped implicit: %+v", mods[0])
+	}
+	if mods[1].StatID != "explicit.phys" || mods[2].StatID != "explicit.dex" {
+		t.Fatalf("affixes: %q %q", mods[1].StatID, mods[2].StatID)
+	}
+}
+
 func TestMatchesCatalogStatWithSignOutsidePlaceholder(t *testing.T) {
 	raw := `Item Class: Crossbows
 Rarity: Rare

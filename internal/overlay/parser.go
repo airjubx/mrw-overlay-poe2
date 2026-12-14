@@ -332,11 +332,24 @@ func ParseItemWith(raw string, catalog Catalog, opts ParseOptions) (Item, error)
 		// Shield" + "+44 to maximum Life"); the trade site filters each one
 		// separately. A few stats genuinely span two lines, so the longest run
 		// of lines that matches a catalog stat exactly stays together.
+		var mods []ItemMod
 		for _, text := range splitStats(strings.TrimSpace(current.Text), current.Type, catalog) {
 			mod := *current
 			mod.Text = text
 			mod.Values = valuesOf(text)
 			matchMod(&mod, catalog, localStatClasses[item.Class])
+			// The game wraps a long line in two ("…inflict Corrupted Blood on" /
+			// "Hit equal to 33% of Damage dealt"): lines of one header that
+			// match no stat on their own are read as one sentence.
+			if n := len(mods); n > 0 && mod.StatID == "" && mods[n-1].StatID == "" {
+				mods[n-1].Text += " " + text
+				mods[n-1].Values, mods[n-1].AltStatIDs, mods[n-1].Negated = valuesOf(mods[n-1].Text), nil, false
+				matchMod(&mods[n-1], catalog, localStatClasses[item.Class])
+				continue
+			}
+			mods = append(mods, mod)
+		}
+		for _, mod := range mods {
 			mod.Key = "mod-" + strconv.Itoa(len(item.Mods)+1)
 			// Runes can be swapped out, so they do not describe the item's value
 			// the way its own modifiers (and corruption enchants) do. A
@@ -699,6 +712,18 @@ func matchMod(mod *ItemMod, catalog Catalog, local bool) {
 			}
 		}
 	}
+	// The game words some stats differently by value; the trade site names
+	// them after another wording (see wording.go). The line's own value is
+	// what the site filters on, even where its wording shows no number.
+	keepValues := false
+	if len(exact) == 0 {
+		for _, other := range otherWordings(want) {
+			if found, _ := catalogMatches(other, wantType, catalog); len(found) > 0 {
+				exact, keepValues = found, true
+				break
+			}
+		}
+	}
 	if len(exact) == 0 {
 		if fallback != nil {
 			setMatchedStat(mod, fallback)
@@ -720,7 +745,11 @@ func matchMod(mod *ItemMod, catalog Catalog, local bool) {
 			break
 		}
 	}
+	values := mod.Values
 	setMatchedStat(mod, exact[primary])
+	if keepValues {
+		mod.Values = values
+	}
 	for i, e := range exact {
 		if i != primary {
 			mod.AltStatIDs = append(mod.AltStatIDs, e.ID)

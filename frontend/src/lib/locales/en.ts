@@ -1133,4 +1133,7 @@ export const en: Record<string, string> = {
   'tracker.placeNoGame': 'Start the game first: the box is placed over it.',
   'earnings.drag': 'Drag',
   'earnings.save': 'Save',
+  'ov.noStat': "No matching trade site stat",
+  'ov.skillFromBase': "Always included: every listing of this base has it",
+  'ov.implicitFromBase': "Always included: every listing of this base has it; its value can't be filtered",
 }

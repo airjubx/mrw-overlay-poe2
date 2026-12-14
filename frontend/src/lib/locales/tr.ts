@@ -1099,4 +1099,7 @@ export const tr: Record<string, string> = {
   'tracker.placeNoGame': 'Önce oyunu aç: kutu oyunun üstüne yerleştirilir.',
   'earnings.drag': 'Sürükle',
   'earnings.save': 'Kaydet',
+  'ov.noStat': "Trade sitesinde eşleşen stat yok",
+  'ov.skillFromBase': "Hep dahil: bu tabanın her ilanında var",
+  'ov.implicitFromBase': "Hep dahil: bu tabanın her ilanında var; değeri filtrelenemez",
 }
