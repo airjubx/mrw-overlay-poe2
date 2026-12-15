@@ -95,7 +95,8 @@
       showHidden = false
     }
   })
-  const folded = $derived((choices ?? []).filter((choice) => choice.mod.hidden && !choice.selected).length)
+  const isFolded = (choice: ModChoice) => choice.folded ?? choice.mod.hidden
+  const folded = $derived((choices ?? []).filter((choice) => isFolded(choice) && !choice.selected).length)
 
   function badgeTitle(choice: ModChoice): string {
     const mod = choice.mod
@@ -173,7 +174,7 @@
     {#if choices}
       {#each choices as choice (choice.mod.key)}
         {@const tag = badge(choice.mod)}
-        {#if !choice.mod.hidden || choice.selected || showHidden}
+        {#if !isFolded(choice) || choice.selected || showHidden}
         <!-- A granted skill or an implicit the trade site has no stat for comes with the base: every listing
              of it has the line, while the base is searched (crossed out, other bases may lack it). -->
         {@const fromBase = !choice.mod.statId && (choice.mod.type === 'skill' || choice.mod.type === 'implicit') && (toggles?.base ?? true)}

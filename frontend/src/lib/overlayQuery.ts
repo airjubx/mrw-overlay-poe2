@@ -10,6 +10,8 @@ export type ModChoice = {
   // The modifier tier picked from the market's tier list, kept to tell apart
   // tiers whose ranges touch; the list shows it only while min is its minimum.
   tier?: string
+  // Shown only under "hidden lines"; without it the parsed line's own mark counts.
+  folded?: boolean
 }
 
 // ItemToggles are the parts of the item title the user can click out of a
@@ -96,6 +98,7 @@ const categories: Record<string, string> = {
   Helmets: 'armour.helmet', 'Body Armours': 'armour.chest', Gloves: 'armour.gloves', Boots: 'armour.boots', Quivers: 'armour.quiver',
   Shields: 'armour.shield', Foci: 'armour.focus', Bucklers: 'armour.buckler', Amulets: 'accessory.amulet', Belts: 'accessory.belt',
   Rings: 'accessory.ring', Jewels: 'jewel', Charms: 'flask.charm', 'Life Flasks': 'flask.life', 'Mana Flasks': 'flask.mana',
+  'Tower Shields': 'armour.shield', 'Crest Shields': 'armour.shield', Traps: 'weapon.trap',
   Relics: 'sanctum.relic', Waystones: 'map.waystone', Tablets: 'map.tablet',
 }
 

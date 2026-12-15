@@ -6,6 +6,7 @@ import (
 	"errors"
 	"image"
 	"log"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -66,6 +67,9 @@ func (s *AppService) SaveOverlaySettings(next overlay.Settings) (overlay.Setting
 	}
 	s.overlaySettings = next
 	s.overlayMu.Unlock()
+	if s.app != nil && !maps.Equal(old.PriceStart, next.PriceStart) {
+		s.app.Event.Emit("price-start", next.PriceStart)
+	}
 	s.applyOverlayScale()
 	s.syncChatShortcuts()
 	s.applyTradeHistory(old, next)

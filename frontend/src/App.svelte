@@ -11,6 +11,7 @@
   import AccountBadge from './lib/AccountBadge.svelte'
   import LeagueMenu from './lib/LeagueMenu.svelte'
   import Segmented from './lib/Segmented.svelte'
+  import { priceStarts } from './lib/pricePreset'
   import ConfirmDialog from './lib/ConfirmDialog.svelte'
   import ListEditor from './lib/ListEditor.svelte'
   import ExoticGroup from './lib/ExoticGroup.svelte'
@@ -316,6 +317,12 @@
         overlayError = String(e)
       }
     }, 300)
+  }
+
+  function setPriceStart(kind: string, start: string) {
+    if (!overlaySettings) return
+    overlaySettings.price_start = { ...overlaySettings.price_start, [kind]: start }
+    queueOverlaySave()
   }
 
   async function refreshCatalog() {
@@ -1996,6 +2003,20 @@
                         {@render hkRow('speedrun_hotkey', 'hk.speedrunKey', 'speedrun.hotkeyHint')}
                       {/if}
                     </section>
+                    {#if section === 'priceCheck'}
+                      <section class="card">
+                        <h2>{t('pstart.title')}</h2>
+                        <p class="desc">{t('pstart.desc')}</p>
+                        {#each Object.entries(priceStarts) as [kind, starts] (kind)}
+                          <label class="field start-field">
+                            <span>{t(`pstart.${kind}`)}<small>{t(`pstart.${kind}.hint`)}</small></span>
+                            <select value={overlaySettings.price_start?.[kind] ?? starts[0]} onchange={(e) => setPriceStart(kind, e.currentTarget.value)}>
+                              {#each starts as s (s)}<option value={s}>{t(`pstart.opt.${s}`)}</option>{/each}
+                            </select>
+                          </label>
+                        {/each}
+                      </section>
+                    {/if}
                     {#if section === 'tracker'}
                       <section class="card">
                         <h2>{t('invscan.mode')}</h2>
@@ -3131,6 +3152,14 @@
   }
   .field > span {
     font-weight: 500;
+  }
+  .start-field > span > small {
+    display: block;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .start-field > select {
+    flex: 0 0 220px;
   }
   .field select,
   .field input {
