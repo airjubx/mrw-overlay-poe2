@@ -370,7 +370,7 @@ func (s *AppService) speedrunBoxRect(client image.Rectangle) image.Rectangle {
 	if screen := s.anchorScreen(); screen != nil && screen.ScaleFactor > 0 {
 		dpi = float64(screen.ScaleFactor)
 	}
-	return boxRect(client, st.SpeedrunCorner, st.SpeedrunX, st.SpeedrunY, dpi, speedrunBoxWidth, speedrunBoxHeight)
+	return boxRect(client, st.SpeedrunCorner, st.SpeedrunX, st.SpeedrunY, dpi, speedrunBoxWidth, s.boxHeight("speedrun"))
 }
 
 // PlaceSpeedrunBox starts placing the speedrun box over the game.

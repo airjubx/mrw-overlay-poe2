@@ -12,9 +12,8 @@ import (
 // area and says what to watch for there, following the game's log. Off the
 // campaign (maps, hideouts) it is hidden.
 
-// The box's window size in window pixels: a note's wrapped lines must fit
-// (see the guide's test). The window stays this size and the box inside it
-// is only as tall as its notes; the rest is see-through and lets clicks by.
+// The box's largest window size in window pixels: a note's wrapped lines must
+// fit (see the guide's test). The window is as tall as its notes (FitBox).
 const (
 	campaignBoxWidth  = 340
 	campaignBoxHeight = 330
@@ -122,7 +121,7 @@ func (s *AppService) campaignBoxRect(client image.Rectangle) image.Rectangle {
 	if screen := s.anchorScreen(); screen != nil && screen.ScaleFactor > 0 {
 		dpi = float64(screen.ScaleFactor)
 	}
-	return boxRect(client, st.CampaignCorner, st.CampaignX, st.CampaignY, dpi, campaignBoxWidth, campaignBoxHeight)
+	return boxRect(client, st.CampaignCorner, st.CampaignX, st.CampaignY, dpi, campaignBoxWidth, s.boxHeight("campaign"))
 }
 
 // PlaceCampaignBox starts placing the campaign box over the game.

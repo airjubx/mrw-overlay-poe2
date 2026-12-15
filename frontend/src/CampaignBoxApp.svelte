@@ -1,13 +1,13 @@
 <script lang="ts">
   // The campaign box: over the game while the player is in a campaign area,
   // it says what to watch for there. It lets clicks through and is only as
-  // tall as its notes; while being placed it takes the mouse and shows the
-  // whole room it may need, so it can be dragged clear of the game's panels.
+  // tall as its notes; while being placed it takes the mouse.
   import { onMount } from 'svelte'
   import { Events } from '@wailsio/runtime'
   import { AppService } from '../bindings/poe2filter/internal/app'
   import type { CampaignStatusView } from '../bindings/poe2filter/internal/app/models'
   import { boxDrag } from './lib/boxDrag'
+  import { boxFit } from './lib/boxFit'
   import { t } from './lib/i18n.svelte'
   import { followAppLanguage } from './lib/windowLang'
   import { noteMark, say } from './lib/campaign'
@@ -46,7 +46,7 @@
     </div>
   </div>
 {:else if area}
-  <div class="box">
+  <div class="box" use:boxFit={'campaign'}>
     <div class="head">
       <span class="name" lang="en">{area.name}</span>
       {#if view}<span class="act">{say({ en: view.actEn, tr: view.actTr })}</span>{/if}
@@ -63,7 +63,7 @@
   .box {
     box-sizing: border-box;
     width: 100vw;
-    max-height: 100vh;
+    max-height: 330px;
     padding: 5px 10px 6px;
     border: 1px solid rgba(175, 145, 90, 0.5);
     border-radius: 5px;
