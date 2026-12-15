@@ -71,7 +71,7 @@ Pick how it reads in **Settings → Tracker and map loot → Inventory scan**. I
 <p align="center"><img src="docs/map-loot-tracker.png" alt="Map loot in the Tracker" width="560"> <img src="docs/inventory-scan-settings.png" alt="Inventory scan settings" width="300"></p>
 
 ### Price check, Alt+E
-Hover an item in game and press Alt+E. A small window reads the item, lets you toggle affixes, DPS and properties in or out, and searches the official trade site. It can also read skill gems from the Skills panel and Expedition rewards straight off your screen.
+Hover an item in game and press Alt+E. A small window reads the item, ticks the few modifiers that set its price and searches the official trade site. Toggle affixes, DPS and properties in or out, or switch between Quick price, Exact match and Broad (-10%); Settings → Price check sets what each kind of item starts with. It can also read skill gems from the Skills panel and Expedition rewards straight off your screen.
 
 <p align="center"><img src="docs/price-check.png" alt="Alt+E price check on a unique" width="400"> <img src="docs/price-check-currency.png" alt="Alt+E price check on currency" width="480"></p>
 
