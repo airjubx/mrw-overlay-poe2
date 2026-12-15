@@ -90,6 +90,8 @@ type AppService struct {
 	// Overlay preferences are application-wide and intentionally separate from
 	// filter profiles. The two windows share the latest captured item.
 	overlayMu           sync.RWMutex
+	copying             sync.Mutex   // held while an item is copied from the game
+	quietShown          atomic.Int64 // counts the price windows opened beside the game's focus
 	overlaySettings     overlay.Settings
 	overlaySettingsPath string
 	overlayCatalog      *overlay.CatalogStore

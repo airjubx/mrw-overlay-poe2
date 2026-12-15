@@ -211,6 +211,8 @@ func showOver(w application.Window, r image.Rectangle) {
 		return
 	}
 	overlay.MoveTo(hwnd, r)
+	// Already visible when Wails shows it, the window is not made active.
+	overlay.ShowQuietly(hwnd)
 	w.Show()
 	overlay.ShowOver(hwnd, r)
 }
