@@ -50,6 +50,7 @@ var ru = map[string]string{
 	"log.leagueGone":         "[Внимание] %s больше нет в списке лиг сайта трейда; цены могут быть устаревшими. Выберите лигу в Настройки → Общие.",
 	"notify.appUpdateTitle":  "Доступно обновление приложения",
 	"notify.appUpdateBody":   "Версия %s готова к загрузке.",
+	"notify.storeUpdateBody": "В Microsoft Store есть новая версия. Откройте приложение, чтобы установить её.",
 
 	// Errors shown in the panel
 	"err.updateRunning":     "обновление уже выполняется",

@@ -440,6 +440,14 @@ export const en: Record<string, string> = {
   'appUpdate.install': 'Restart and install',
   'appUpdate.release': 'Release notes',
   'appUpdate.check': 'Check now',
+  'storeUpdate.desc': 'This copy comes from the Microsoft Store. It asks the Store for a new version a few times a day; nothing is installed until you press App update.',
+  'storeUpdate.checking': 'Asking the Microsoft Store…',
+  'storeUpdate.available': 'New app version ready',
+  'storeUpdate.upToDate': 'Version {0}: the Microsoft Store has nothing newer.',
+  'storeUpdate.installing': 'Updating… The app closes by itself while Windows installs the new version.',
+  'storeUpdate.note': 'The app closes, Windows installs the new version from the Microsoft Store and opens it again. Your settings are kept.',
+  'storeUpdate.failed': 'The update did not go through:',
+  'storeUpdate.install': 'App update',
 
   // Trade scan
   'trade.title': 'Trade scan',

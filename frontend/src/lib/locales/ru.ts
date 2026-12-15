@@ -436,6 +436,14 @@ export const ru: Record<string, string> = {
   'appUpdate.install': 'Перезапустить и установить',
   'appUpdate.release': 'Список изменений',
   'appUpdate.check': 'Проверить',
+  'storeUpdate.desc': 'Эта копия установлена из Microsoft Store. Несколько раз в день она проверяет там новую версию; без нажатия «Обновить приложение» ничего не устанавливается.',
+  'storeUpdate.checking': 'Проверка Microsoft Store…',
+  'storeUpdate.available': 'Доступна новая версия приложения',
+  'storeUpdate.upToDate': 'Версия {0}: в Microsoft Store нет более новой.',
+  'storeUpdate.installing': 'Обновление… Приложение закроется само, пока Windows устанавливает новую версию.',
+  'storeUpdate.note': 'Приложение закроется, Windows установит новую версию из Microsoft Store и откроет его снова. Настройки сохранятся.',
+  'storeUpdate.failed': 'Обновление не завершено:',
+  'storeUpdate.install': 'Обновить приложение',
 
   // Trade scan
   'trade.title': 'Сканирование трейда',

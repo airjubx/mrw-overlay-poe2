@@ -46,6 +46,7 @@ var zh = map[string]string{
 	"log.leagueGone":         "[警告] %s 已不在交易網站的聯盟列表中，價格可能過時。請在 設定 → 一般 選擇聯盟。",
 	"notify.appUpdateTitle":  "有新的應用程式版本",
 	"notify.appUpdateBody":   "%s 版本可供下載。",
+	"notify.storeUpdateBody": "Microsoft Store 有新版本。開啟應用程式即可安裝。",
 
 	"err.updateRunning":     "已有一個更新正在執行",
 	"err.gameDir":           "找不到 Path of Exile 2 資料夾",

@@ -39,6 +39,9 @@ type State struct {
 	Error          string `json:"error,omitempty"`
 	CanInstall     bool   `json:"canInstall"`
 	CheckedAtMs    int64  `json:"checkedAtMs,omitempty"`
+	// Store is true when the update comes from the Microsoft Store (package
+	// storeupdate), which does not tell the new version's number.
+	Store bool `json:"store,omitempty"`
 }
 
 type githubAsset struct {

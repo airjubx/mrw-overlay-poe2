@@ -52,6 +52,7 @@ var en = map[string]string{
 	"log.leagueGone":         "[Warning] %s is no longer on the trade site's league list; prices may be stale. Pick a league in Settings → General.",
 	"notify.appUpdateTitle":  "Application update available",
 	"notify.appUpdateBody":   "Version %s is ready to download.",
+	"notify.storeUpdateBody": "A new version is in the Microsoft Store. Open the app to install it.",
 
 	// Errors shown in the panel
 	"err.updateRunning":     "an update is already running",

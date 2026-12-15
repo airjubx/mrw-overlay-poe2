@@ -43,6 +43,7 @@ var tr = map[string]string{
 	"log.leagueGone":         "[Uyarı] %s artık trade sitesinin lig listesinde yok; fiyatlar eskiyebilir. Ayarlar → Genel'den bir lig seç.",
 	"notify.appUpdateTitle":  "Uygulama güncellemesi hazır",
 	"notify.appUpdateBody":   "%s sürümü indirilebilir.",
+	"notify.storeUpdateBody": "Microsoft Store'da yeni bir sürüm var. Kurmak için uygulamayı aç.",
 
 	"err.updateRunning":     "zaten bir güncelleme çalışıyor",
 	"err.gameDir":           "Path of Exile 2 klasörü bulunamadı",

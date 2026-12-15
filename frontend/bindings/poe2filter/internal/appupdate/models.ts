@@ -13,4 +13,10 @@ export interface State {
     "error"?: string;
     "canInstall": boolean;
     "checkedAtMs"?: number;
+
+    /**
+     * Store is true when the update comes from the Microsoft Store (package
+     * storeupdate), which does not tell the new version's number.
+     */
+    "store"?: boolean;
 }

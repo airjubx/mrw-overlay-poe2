@@ -29,6 +29,7 @@ import (
 	"poe2filter/internal/profileclient"
 	"poe2filter/internal/session"
 	"poe2filter/internal/speedrun"
+	"poe2filter/internal/storeupdate"
 	"poe2filter/internal/trade"
 	"poe2filter/internal/tradehistory"
 	"poe2filter/internal/uitheme"
@@ -71,8 +72,10 @@ type AppService struct {
 	uiThemeMu sync.Mutex // serializes persisted changes and window broadcasts
 	eng       *engine.Engine
 	updater   *appupdate.Manager
-	app       *application.App
-	tray      *application.SystemTray
+	// storeUpdate replaces updater in the Microsoft Store package; nil elsewhere.
+	storeUpdate *storeupdate.Manager
+	app         *application.App
+	tray        *application.SystemTray
 	// panel is the tray window; file dialogs attach to it so the panel does not
 	// disappear behind them when it loses focus.
 	panel   application.Window
@@ -85,7 +88,9 @@ type AppService struct {
 	// notifyAppUpdate is supplied by main after the platform notification
 	// service exists. The manager remembers the last notified version.
 	notifyAppUpdate func(string)
-	updateCancel    context.CancelFunc
+	// notifyStoreUpdate tells once per installed version that the Store has a newer one.
+	notifyStoreUpdate func()
+	updateCancel      context.CancelFunc
 
 	// Overlay preferences are application-wide and intentionally separate from
 	// filter profiles. The two windows share the latest captured item.
@@ -302,6 +307,9 @@ func (s *AppService) ServiceStartup(ctx context.Context, _ application.ServiceOp
 		go s.tradeHistoryLoop()
 		go s.restoreLiveSearches(ctx)
 		go s.followLoop(ctx)
+		if s.storeUpdate != nil {
+			go s.storeUpdateLoop(ctx)
+		}
 		if s.updater != nil {
 			var updateCtx context.Context
 			updateCtx, s.updateCancel = context.WithCancel(ctx)
@@ -782,14 +790,21 @@ func (s *AppService) UpdateNow() error { return s.eng.UpdateNow() }
 // GetAppUpdateState returns the cached application-update status without doing
 // network work, so opening the settings panel stays instant.
 func (s *AppService) GetAppUpdateState() appupdate.State {
+	if s.storeUpdate != nil {
+		return s.storeUpdate.State()
+	}
 	if s.updater == nil {
 		return appupdate.State{Status: "disabled", CurrentVersion: s.meta.Version}
 	}
 	return s.updater.State()
 }
 
-// CheckForAppUpdate checks GitHub Releases now, regardless of the daily timer.
+// CheckForAppUpdate checks GitHub Releases (or the Microsoft Store, in its
+// package) now, regardless of the timer.
 func (s *AppService) CheckForAppUpdate() (appupdate.State, error) {
+	if s.storeUpdate != nil {
+		return s.storeUpdate.Check()
+	}
 	if s.updater == nil {
 		return appupdate.State{}, errors.New("application updater is not available")
 	}
@@ -810,7 +825,11 @@ func (s *AppService) DownloadAppUpdate() (appupdate.State, error) {
 
 // InstallAppUpdate starts the staged updater and exits this process. The
 // updater waits until Windows releases this executable before replacing it.
+// In the Microsoft Store package Windows closes the app and installs.
 func (s *AppService) InstallAppUpdate() error {
+	if s.storeUpdate != nil {
+		return s.installStoreUpdate()
+	}
 	if s.updater == nil {
 		return errors.New("application updater is not available")
 	}

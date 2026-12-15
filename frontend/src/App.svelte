@@ -1266,6 +1266,18 @@
     {#if cfg}
       <div class="scroll panel-content">
         <div class="panel-column">
+        <!-- The Microsoft Store has a newer version -->
+        {#if appUpdate?.store && (appUpdate.status === 'available' || appUpdate.status === 'installing')}
+          <section class="card overlay-off">
+            <h2>{t('storeUpdate.available')}</h2>
+            <p class="desc">{t(appUpdate.status === 'installing' ? 'storeUpdate.installing' : 'storeUpdate.note')}</p>
+            {#if appUpdate.error}<p class="error">{t('storeUpdate.failed')} {appUpdate.error}</p>{/if}
+            <div class="overlay-off-actions">
+              <button class="primary" disabled={appUpdate.status === 'installing'} onclick={installAppUpdate}>{t('storeUpdate.install')}</button>
+            </div>
+          </section>
+        {/if}
+
         <!-- Status -->
         <section class="card status {status.tone}">
           {@render statusHead()}
@@ -2124,11 +2136,16 @@
                   {#if appUpdate?.status !== 'disabled'}
                     <section class="card">
                       <h2>{t('appUpdate.title')}</h2>
-                      <p class="desc">{t('appUpdate.desc')}</p>
+                      <p class="desc">{t(appUpdate?.store ? 'storeUpdate.desc' : 'appUpdate.desc')}</p>
                       {#if appUpdate?.status === 'checking'}
-                        <p class="desc hint">{t('appUpdate.checking')}</p>
+                        <p class="desc hint">{t(appUpdate.store ? 'storeUpdate.checking' : 'appUpdate.checking')}</p>
                       {:else if appUpdate?.status === 'downloading'}
                         <p class="desc hint">{t('appUpdate.downloading', appUpdate.progress ?? 0)}</p>
+                      {:else if appUpdate?.store && appUpdate.status === 'installing'}
+                        <p class="desc hint">{t('storeUpdate.installing')}</p>
+                      {:else if appUpdate?.store && appUpdate.status === 'available'}
+                        <p class="notice">{t('storeUpdate.available')}</p>
+                        <p class="desc hint">{t('storeUpdate.note')}</p>
                       {:else if appUpdate?.status === 'available'}
                         <p class="notice">{t('appUpdate.available', appUpdate.latestVersion ?? '')}</p>
                         {#if !appUpdate.canInstall}<p class="desc warn">{t('appUpdate.noPermission')}</p>{/if}
@@ -2136,16 +2153,18 @@
                         <p class="notice">{t('appUpdate.ready', appUpdate.latestVersion ?? '')}</p>
                         <p class="desc hint">{t('appUpdate.installNote')}</p>
                       {:else if appUpdate?.status === 'up_to_date'}
-                        <p class="desc hint">{t('appUpdate.upToDate', appUpdate.currentVersion)}</p>
+                        <p class="desc hint">{t(appUpdate.store ? 'storeUpdate.upToDate' : 'appUpdate.upToDate', appUpdate.currentVersion)}</p>
                       {:else if appUpdate?.status === 'error'}
                         <p class="error">{t('appUpdate.error')} {appUpdate.error}</p>
                       {/if}
                       {#if appUpdate?.error && appUpdate.status !== 'error'}
-                        <p class="error">{t('appUpdate.error')} {appUpdate.error}</p>
+                        <p class="error">{t(appUpdate.store ? 'storeUpdate.failed' : 'appUpdate.error')} {appUpdate.error}</p>
                       {/if}
-                      {#if appUpdateActionError}<p class="error">{appUpdateActionError}</p>{/if}
+                      {#if appUpdateActionError && !appUpdate?.store}<p class="error">{appUpdateActionError}</p>{/if}
                       <div class="presets top-gap">
-                        {#if appUpdate?.status === 'available' && appUpdate.canInstall}
+                        {#if appUpdate?.store && appUpdate.status === 'available'}
+                          <button type="button" class="primary" onclick={installAppUpdate}>{t('storeUpdate.install')}</button>
+                        {:else if appUpdate?.status === 'available' && appUpdate.canInstall}
                           <button type="button" onclick={downloadAppUpdate}>{t('appUpdate.download')}</button>
                         {/if}
                         {#if appUpdate?.status === 'ready'}

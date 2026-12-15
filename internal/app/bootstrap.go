@@ -22,6 +22,7 @@ import (
 	"poe2filter/internal/i18n"
 	"poe2filter/internal/overlay"
 	"poe2filter/internal/platform"
+	"poe2filter/internal/storeupdate"
 	"poe2filter/internal/trade"
 	"poe2filter/internal/useragent"
 )
@@ -137,6 +138,20 @@ func Run(opt Options) {
 		toasts.Push(notifications.NotificationOptions{
 			ID: "application-update", Title: i18n.T("notify.appUpdateTitle"), Body: i18n.T("notify.appUpdateBody", version),
 		})
+	}
+
+	if platform.StoreBuild && opt.OutPath == "" && platform.PackageAUMID() != "" {
+		svc.storeUpdate = storeupdate.New(storeupdate.Options{
+			CurrentVersion: opt.Version,
+			DataDir:        opt.DataDir,
+			Source:         storeupdate.Store{OnUI: application.InvokeSync},
+			OnChange:       svc.appUpdateChanged,
+		})
+		svc.notifyStoreUpdate = func() {
+			toasts.Push(notifications.NotificationOptions{
+				ID: "application-update", Title: i18n.T("notify.appUpdateTitle"), Body: i18n.T("notify.storeUpdateBody"),
+			})
+		}
 	}
 
 	var browserArgs []string
@@ -439,7 +454,7 @@ func Run(opt Options) {
 		m.Add(i18n.T("tray.settings")).OnClick(func(*application.Context) { svc.ShowSettings("") })
 		m.Add(i18n.T("tray.tracker")).OnClick(func(*application.Context) { svc.ShowTracker() })
 		m.Add(i18n.T("tray.update")).OnClick(func(*application.Context) { _ = svc.UpdateNow() })
-		if !platform.StoreBuild {
+		if !platform.StoreBuild || svc.storeUpdate != nil {
 			m.Add(i18n.T("tray.appUpdate")).OnClick(func(*application.Context) {
 				svc.showPanel()
 				go func() { _, _ = svc.CheckForAppUpdate() }()

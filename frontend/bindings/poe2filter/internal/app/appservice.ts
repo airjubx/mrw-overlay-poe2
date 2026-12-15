@@ -102,7 +102,8 @@ export function CancelBrowserConnect(): $CancellablePromise<$models.BrowserLinkS
 }
 
 /**
- * CheckForAppUpdate checks GitHub Releases now, regardless of the daily timer.
+ * CheckForAppUpdate checks GitHub Releases (or the Microsoft Store, in its
+ * package) now, regardless of the timer.
  */
 export function CheckForAppUpdate(): $CancellablePromise<appupdate$0.State> {
     return $Call.ByID(2181989680);
@@ -629,6 +630,7 @@ export function ImportScan(): $CancellablePromise<trade$0.ImportResult | null> {
 /**
  * InstallAppUpdate starts the staged updater and exits this process. The
  * updater waits until Windows releases this executable before replacing it.
+ * In the Microsoft Store package Windows closes the app and installs.
  */
 export function InstallAppUpdate(): $CancellablePromise<void> {
     return $Call.ByID(3880796138);
