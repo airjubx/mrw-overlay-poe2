@@ -387,6 +387,8 @@ export const ru: Record<string, string> = {
   'look.desc': 'Выберите цвет и звук для каждой группы: темы приложения, стили NeverSink или свои цвета.',
   'look.applyNeverSink': 'Применить цвета NeverSink везде',
   'look.reset': 'Сбросить',
+  'look.baseHint':
+    "Это собственные правила NeverSink, здесь меняется только их вид. Предмет, который раньше попал в вашу группу или правило, сохраняет их вид, а то, что скрывает выбранная база NeverSink, остаётся скрытым.",
   'look.customised': 'Изменено',
   'look.fontSize': 'Шрифт',
   'look.fontDefault': 'По умолч. ({0})',

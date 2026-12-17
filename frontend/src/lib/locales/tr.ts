@@ -378,6 +378,8 @@ export const tr: Record<string, string> = {
     "Her grubun rengini ve sesini ayrı seç: uygulama temaları, NeverSink'in kendi stilleri ya da kendi renklerin.",
   'look.applyNeverSink': 'Tümünü NeverSink renklerine çevir',
   'look.reset': 'Varsayılana döndür',
+  'look.baseHint':
+    "Bu kurallar NeverSink'in kendi kuralları; burada yalnız görünümleri değişir. Önce sizin bir grubunuza ya da kuralınıza takılan eşya onun görünümünü alır, seçili NeverSink temelinin gizledikleri gizli kalır.",
   'look.customised': 'Özelleştirildi',
   'look.fontSize': 'Yazı boyutu',
   'look.fontDefault': 'Varsayılan ({0})',

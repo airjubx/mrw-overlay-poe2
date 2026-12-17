@@ -738,7 +738,7 @@ func (e *Engine) run(ctx context.Context) (err error) {
 	}
 
 	e.setStep(0.85, i18n.T("step.writing"))
-	if err := filter.WriteFilterFrom(baseContent, block, dest); err != nil {
+	if err := filter.WriteFilterFrom(filter.RestyleBase(baseContent, cfg, ns), block, dest); err != nil {
 		return err
 	}
 

@@ -389,6 +389,8 @@ export const en: Record<string, string> = {
     "Pick a colour and a sound per group: the app's own themes, NeverSink's styles or your own colours.",
   'look.applyNeverSink': 'Use NeverSink colours everywhere',
   'look.reset': 'Reset to default',
+  'look.baseHint':
+    "These rules are NeverSink's own, and only their look changes here. An item one of your groups or rules catches first keeps that look, and what the chosen NeverSink base hides stays hidden.",
   'look.customised': 'Customised',
   'look.fontSize': 'Label size',
   'look.fontDefault': 'Default ({0})',

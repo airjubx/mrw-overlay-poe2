@@ -372,6 +372,8 @@ export const zh: Record<string, string> = {
   'look.desc': '為每個群組分別挑選顏色與音效：應用程式主題、NeverSink 的樣式，或你自己的顏色。',
   'look.applyNeverSink': '全部改用 NeverSink 顏色',
   'look.reset': '回復預設',
+  'look.baseHint':
+    "這些是 NeverSink 自己的規則，這裡只會改變外觀。先符合您的群組或規則的物品會保留該外觀，所選嚴格度隱藏的物品仍會隱藏。",
   'look.customised': '已自訂',
   'look.fontSize': '標籤大小',
   'look.fontDefault': '預設（{0}）',
