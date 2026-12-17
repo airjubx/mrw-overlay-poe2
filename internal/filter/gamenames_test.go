@@ -1,8 +1,11 @@
 package filter
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+
+	"poe2filter/internal/prices"
 )
 
 func testNames(t *testing.T) *GameNames {
@@ -171,5 +174,31 @@ func TestSelfCheckKeepsAClassOnlyTheGameLists(t *testing.T) {
 	}
 	if strings.Join(res.Unknown, ", ") != "Class Shields" {
 		t.Errorf("unknown %v", res.Unknown)
+	}
+}
+
+// Patch 1.0.0.5 renamed three currencies within a league: a base filter and
+// prices from before it must not put the old names into the filter.
+func TestBuiltInNamesKnowTheLatestRenames(t *testing.T) {
+	g := BuiltInGameNames()
+	got, _ := g.AdaptBase("Show\n\tBaseType == \"Crimson Copper\" \"Crimson Iron\" \"Crimson Leather\" \"Crimson Silver\" \"Scarlet Hide\"\n")
+	if want := "Show\n\tBaseType == \"Sanguar Resin\" \"Crimson Iron\" \"Sanguar Thread\" \"Sanguar Oil\" \"Scarlet Hide\"\n"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	snap := &prices.Snapshot{Currency: []prices.CurrencyPrice{{Name: "Crimson Silver", ValueEx: 15}, {Name: "Crimson Copper", ValueEx: 4}, {Name: "Sanguar Resin", ValueEx: 5}, {Name: "Crimson Iron", ValueEx: 2}}}
+	out := g.AdaptPrices(snap)
+	var names []string
+	for _, c := range out.Currency {
+		names = append(names, fmt.Sprintf("%s %g", c.Name, c.ValueEx))
+	}
+	if got := strings.Join(names, ", "); got != "Sanguar Oil 15, Sanguar Resin 5, Crimson Iron 2" {
+		t.Errorf("prices: %s", got)
+	}
+	if snap.Currency[0].Name != "Crimson Silver" {
+		t.Error("the prices given were changed in place")
+	}
+	same := &prices.Snapshot{Currency: []prices.CurrencyPrice{{Name: "Divine Orb"}}}
+	if g.AdaptPrices(same) != same {
+		t.Error("prices without an old name were copied")
 	}
 }

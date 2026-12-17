@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"poe2filter/internal/filter"
 )
 
 // localItemName is the German name of an English base, from the tables.
@@ -207,5 +209,22 @@ func TestRowCountsInOtherLanguages(t *testing.T) {
 	}
 	if got := compactCJK("lx 高 階 富 豪 石 (Greater Regal Orb)"); got != "lx 高階富豪石 (Greater Regal Orb)" {
 		t.Errorf("compact: %q", got)
+	}
+}
+
+// A currency is looked up in the price list by its English name, and the list
+// carries the game's current names: a table made before a patch must not lead
+// to a name the patch took away.
+func TestTablesUseTheCurrentCurrencyNames(t *testing.T) {
+	renamed := filter.BuiltInGameNames().BaseRenames
+	if len(renamed) == 0 {
+		t.Fatal("no renames known")
+	}
+	for lang, f := range embeddedLocaleFiles() {
+		for _, n := range f.Names.Item {
+			if to, ok := renamed[n[1]]; ok && n[2] == "Currency" {
+				t.Errorf("%s: %q is read as %q, now %q", lang, n[0], n[1], to)
+			}
+		}
 	}
 }

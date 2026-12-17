@@ -531,7 +531,7 @@ func (e *Engine) basePath(ctx context.Context, cfg filter.Config) (string, error
 		}
 		e.logf("%s", i18n.T("log.customBaseMissing"))
 	}
-	return neversink.Ensure(ctx, cfg.Strictness, filepath.Join(e.dataDir, "neversink"), 12*time.Hour, useragent.Value())
+	return neversink.Ensure(ctx, cfg.Strictness, filepath.Join(e.dataDir, "neversink"), 20*time.Minute, useragent.Value())
 }
 
 // run refreshes prices and writes the filter. Only one run at a time.
@@ -653,6 +653,7 @@ func (e *Engine) run(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
+	snap = names.AdaptPrices(snap)
 	if snap.League != "" && !strings.EqualFold(strings.TrimSpace(snap.League), strings.TrimSpace(cfg.LeagueName)) {
 		e.logf("%s", i18n.T("log.otherLeaguePrices", cfg.LeagueName, snap.League))
 	}
