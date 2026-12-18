@@ -225,13 +225,18 @@ func (m *Matcher) classify(cell Img, score, ground float64) Result {
 	return res
 }
 
-// A guessed slot (see StashSlots) holds an item that hides its ground under
-// a glow: less ground shows around the picture (0.46–0.77 measured on
-// Perfect essences, against 0 around an empty slot's faint picture), so the
-// picture itself must match better.
+// An item that glows (a Perfect essence) hides much of its ground: less of
+// it shows around the picture (0.46–0.78 measured, from one frame of the
+// glow to the next) than minAround asks. Such a slot is taken when the
+// picture itself matches well; a jewel around an icon's look (0.33–0.38
+// around it) and an empty slot's faint picture (0) still are not. A guessed
+// slot (see StashSlots) is one found by no ground at all, and passes on
+// these terms only.
 const (
+	glowScore   = 0.88
+	glowAround  = 0.4
 	guessScore  = minScore + 0.1
-	guessAround = 0.3
+	guessAround = glowAround
 )
 
 // Slot is a stash slot holding a listed item.
@@ -257,7 +262,10 @@ func (m *Matcher) ReadSlots(pic Img, slots []image.Rectangle, sure int) []Slot {
 		case i >= sure:
 			res = m.classify(cell, guessScore, guessAround)
 		case !Bare(pic, r):
-			res = m.Classify(cell)
+			res = m.classify(cell, minScore, glowAround)
+			if res.Icon >= 0 && res.Around < minAround && res.Score < glowScore {
+				res.Icon, res.Entries = -1, nil
+			}
 		}
 		read[i] = Slot{Rect: r, Result: res}
 		if res.Icon >= 0 {

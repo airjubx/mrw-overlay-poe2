@@ -2,6 +2,8 @@ package invscan
 
 import (
 	"image"
+	"image/color"
+	"math"
 	"testing"
 )
 
@@ -178,5 +180,57 @@ func TestStashSlotsAmongFlecks(t *testing.T) {
 	}
 	if sure != 3 || !kept {
 		t.Errorf("a slot of another grid moved: %v, want %v among them", slots[:sure], off)
+	}
+}
+
+// A glowing item leaves less of its ground to see than a slot's item
+// should: read as an inventory cell it is refused, in a stash slot it is
+// taken when its picture matches well. A jewel with an icon's look in its
+// middle stays refused.
+func TestReadSlotsTakesAGlowingItem(t *testing.T) {
+	icons := []Icon{
+		{Key: "red", Entries: []Entry{{Name: "Red"}}, Image: blob(64, color.NRGBA{220, 40, 30, 255}, 1)},
+		{Key: "blue", Entries: []Entry{{Name: "Blue"}}, Image: blob(64, color.NRGBA{60, 90, 230, 255}, 7)},
+	}
+	const cell = 105
+	pad := Pad(cell)
+	m := NewMatcher(icons, cell)
+	side := cell + 2*pad
+	outside := func(c Img, x, y int) bool {
+		dx, dy := float64(x)-float64(c.W)/2, float64(y)-float64(c.H)/2
+		return math.Sqrt(dx*dx+dy*dy) > 0.41*cell
+	}
+	// The glow covers the ground left of the picture's middle.
+	glowing := inCell(icons[0].Image, side, float64(cell)*0.95/float64(side), 0, 0)
+	for y := 0; y < glowing.H; y++ {
+		for x := 0; x < glowing.W*48/100; x++ {
+			if outside(glowing, x, y) {
+				copy(glowing.Pix[(y*glowing.W+x)*3:], []float32{240, 150, 70})
+			}
+		}
+	}
+	ringed := inCell(icons[1].Image, side, float64(cell)*0.95/float64(side), 0, 0)
+	for y := 0; y < ringed.H; y++ {
+		for x := 0; x < ringed.W; x++ {
+			dx, dy := float64(x)-float64(ringed.W)/2, float64(y)-float64(ringed.H)/2
+			if d := math.Sqrt(dx*dx + dy*dy); d > 0.41*cell && d < 0.56*cell {
+				copy(ringed.Pix[(y*ringed.W+x)*3:], []float32{150, 120, 60})
+			}
+		}
+	}
+	if r := m.Classify(glowing); r.Icon != -1 || r.Around >= minAround || r.Around < glowAround || r.Score < glowScore {
+		t.Fatalf("the glowing cell as an inventory cell: icon %d, shape %.3f, around %.3f", r.Icon, r.Score, r.Around)
+	}
+	pic := solid(3*side, side, 10, 10, 10)
+	paste := func(c Img, at int) image.Rectangle {
+		for y := 0; y < c.H; y++ {
+			copy(pic.Pix[(y*pic.W+at)*3:], c.Pix[y*c.W*3:(y+1)*c.W*3])
+		}
+		return image.Rect(at+pad, pad, at+pad+cell, pad+cell)
+	}
+	slots := []image.Rectangle{paste(glowing, 0), paste(ringed, side)}
+	read := m.ReadSlots(pic, slots, len(slots))
+	if len(read) != 1 || read[0].Rect != slots[0] || read[0].Entries[0].Name != "Red" {
+		t.Errorf("slots read: %+v, want the glowing Red alone", read)
 	}
 }

@@ -78,6 +78,13 @@ func TestLocalStash(t *testing.T) {
 		t.Fatal("no slots")
 	}
 	m := NewMatcher(icons, slots[0].Dx())
+	// INVSCAN_ALL: what every slot shows, whether or not it passes.
+	if os.Getenv("INVSCAN_ALL") != "" {
+		for i, r := range slots {
+			res := m.classify(pic.crop(r.Inset(-Pad(float64(r.Dx())))), 0, 0)
+			t.Logf("all %2d sure %-5v %4d,%4d light %3.0f  %-34s shape %.2f around %.2f margin %.2f", i, i < sure, r.Min.X+area.Min.X, r.Min.Y+area.Min.Y, light(pic, r), res.Entries[0].Name, res.Score, res.Around, res.Margin)
+		}
+	}
 	start = time.Now()
 	read := m.ReadSlots(pic, slots, sure)
 	t.Logf("%d items in %v", len(read), time.Since(start))
