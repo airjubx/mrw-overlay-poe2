@@ -1,4 +1,5 @@
 import type { Item, ItemMod } from '../../bindings/poe2filter/internal/overlay/models'
+import { moreIsBetter } from './modDirection'
 import type { EvaluateRequest, SelectedFilter, SelectedStat, SelectedStatGroup } from '../../bindings/poe2filter/internal/trade/models'
 import { t } from './i18n.svelte'
 
@@ -132,9 +133,11 @@ export function choicesFor(item: Item, broad = true): ModChoice[] {
     let min = current
     // A count (empty slots) is not a roll: Broad does not lower it. Pseudo
     // totals (total Life, total Resistance) are rolls and are lowered.
-    if (mod.negated && current !== undefined) {
-      // "29% reduced" is searched as "at most -29% increased": the value is
-      // the maximum, and Broad raises it toward zero.
+    if (mod.negated && current !== undefined && moreIsBetter(mod.text)) {
+      // "29% reduced" of a burden (a cost, a requirement) is searched as "at
+      // most -29% increased": the value is the maximum, and Broad raises it
+      // toward zero. A drawback ("54% less Life Flask Recovery", -54 of the
+      // site's "more") is a minimum like any other roll: -54 or better.
       return { mod, selected: mod.selected && !!mod.statId, max: broad ? round(current * 0.9) : current }
     }
     if (broad && current !== undefined && !isCountStat(mod)) min = round(current >= 0 ? current * 0.9 : current * 1.1)
