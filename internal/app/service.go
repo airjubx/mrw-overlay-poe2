@@ -29,6 +29,7 @@ import (
 	"poe2filter/internal/profileclient"
 	"poe2filter/internal/session"
 	"poe2filter/internal/speedrun"
+	"poe2filter/internal/stashlog"
 	"poe2filter/internal/storeupdate"
 	"poe2filter/internal/trade"
 	"poe2filter/internal/tradehistory"
@@ -192,6 +193,7 @@ type AppService struct {
 	invScanWindow application.Window
 	invScan       invScanState
 	lootLog       *lootlog.Store
+	stashLog      *stashlog.Store
 	// farmFollow keeps one read of the game's log into the loot log's
 	// session at a time.
 	farmFollow sync.Mutex
@@ -247,6 +249,7 @@ func newAppService(meta Meta) *AppService {
 		},
 		expeditionLog: expeditionhistory.New(meta.DataDir),
 		lootLog:       lootlog.New(meta.DataDir),
+		stashLog:      stashlog.New(meta.DataDir),
 		speedrun:      speedrun.NewStore(meta.DataDir),
 	}
 	svc.builds = newBuildManager(meta.DataDir, func(name string, data any) {

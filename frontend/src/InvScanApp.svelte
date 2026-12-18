@@ -8,7 +8,7 @@
   import type { InvScanView } from '../bindings/poe2filter/internal/app/models'
   import { t } from './lib/i18n.svelte'
   import { followAppLanguage } from './lib/windowLang'
-  import { money } from './lib/format'
+  import { money, relative } from './lib/format'
   import { doubtText, signedShort } from './lib/farm'
 
   let view = $state<InvScanView | null>(null)
@@ -45,13 +45,20 @@
     closed: 'invscan.closed',
     button: 'invscan.button',
     error: 'invscan.error',
+    stashNone: 'stashscan.none',
+  }
+
+  // What a stash tab's change is worth, signed.
+  function signed(ex: number) {
+    return (ex < 0 ? '−' : '+') + money(Math.abs(ex), view?.divineEx ?? 0)
   }
 </script>
 
 {#if view}
   <div
     class="card"
-    style:right="calc(100vw - {view.right / dpr}px)"
+    style:right={view.left ? undefined : `calc(100vw - ${view.right / dpr}px)`}
+    style:left={view.left ? `${view.left / dpr}px` : undefined}
     style:top="{view.top / dpr}px"
     style:font-size="{size}px"
   >
@@ -70,7 +77,33 @@
       {:else if view.inMap}
         <p class="note">{t('invscan.inMap')}</p>
       {/if}
-      <h2>{t('invscan.title')}</h2>
+      {#if view.stash}
+        <div class="map">
+          {#if view.stash.first}
+            <p class="note">{t('stashscan.first')}</p>
+          {:else}
+            <p>{t('stashscan.since', relative(view.stash.sinceMs, Date.now()))} <b class:loss={view.stash.changeEx < 0}>{signed(view.stash.changeEx)}</b></p>
+            {#if view.stash.changes?.length}
+              <table>
+                <tbody>
+                  {#each view.stash.changes.slice(0, 12) as c (c.name)}
+                    <tr class:unpriced={!c.eachEx || c.unsure}>
+                      <td class="count" class:loss={c.delta < 0}>{c.delta > 0 ? '+' : '−'}{Math.abs(c.delta)}{c.unsure ? '?' : ''}</td>
+                      <td class="name"><span class="chip" style:background={c.bg || undefined} style:color={c.color || undefined} style:border-color={c.border || undefined}>{c.name}</span></td>
+                      <td class="total">{c.eachEx && !c.unsure ? signed(c.totalEx) : ''}</td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+              {#if view.stash.changes.length > 12}<p class="note">{t('stashscan.more', view.stash.changes.length - 12)}</p>{/if}
+            {:else}
+              <p class="note">{t('stashscan.same')}</p>
+            {/if}
+            {#if view.stash.guessed}<p class="note warn">{t('stashscan.guessed', view.stash.guessed)}</p>{/if}
+          {/if}
+        </div>
+      {/if}
+      <h2>{view.stash ? t('stashscan.title', view.stash.tab) : t('invscan.title')}</h2>
       {#if view.rows?.length}
         <table>
           <tbody>
@@ -95,7 +128,9 @@
       {:else}
         <p class="message">{t('invscan.none')}</p>
       {/if}
-      {#if view.unsure}
+      {#if view.unsure && view.stash}
+        <p class="note warn">{t('stashscan.unknown', view.unsure)}</p>
+      {:else if view.unsure}
         <p class="note warn">{t('invscan.unsure', view.unsure)}</p>
         {#each view.doubts ?? [] as d (`${d.row},${d.col}`)}<p class="note warn doubt">{doubtText(d)}</p>{/each}
       {/if}
@@ -148,6 +183,7 @@
   .sum b { font-size: 1.15em; }
   .note { margin: 0.25em 0 0; font-size: 0.8em; color: var(--ui-muted, #9a9484); }
   .warn { color: #e0a060; }
+  .loss, .map b.loss { color: #e08a7a; }
   .message { margin: 0; }
   .map {
     margin: 0 0 0.5em;

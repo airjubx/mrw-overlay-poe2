@@ -513,6 +513,9 @@ func Run(opt Options) {
 		if s.InventoryScan != overlay.ScanOff && s.InventoryScanHotkey != "" {
 			list = append(list, [2]any{s.InventoryScanHotkey, func() { go svc.captureInventory() }})
 		}
+		if s.StashScan && s.StashScanHotkey != "" {
+			list = append(list, [2]any{s.StashScanHotkey, func() { go svc.captureStash() }})
+		}
 		if s.BuildHotkey != "" {
 			list = append(list, [2]any{s.BuildHotkey, svc.toggleBuildFromHotkey})
 		}

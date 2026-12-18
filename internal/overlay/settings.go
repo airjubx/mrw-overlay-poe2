@@ -92,6 +92,11 @@ type Settings struct {
 	// demand.
 	InventoryScan       string `json:"inventory_scan,omitempty"`
 	InventoryScanHotkey string `json:"inventory_scan_hotkey"`
+	// StashScan lets StashScanHotkey read the open stash tab for its
+	// currency's worth and what changed since that tab's last read; off by
+	// default. The stash is never read without the key.
+	StashScan       bool   `json:"stash_scan"`
+	StashScanHotkey string `json:"stash_scan_hotkey"`
 	// LootExp and LootGold also keep what each map brought in experience
 	// (read off the experience bar's tooltip, moving the pointer onto it for
 	// a moment) and gold (the box under the inventory); both start off.
@@ -192,7 +197,7 @@ const DefaultExpeditionCorner = "top-left"
 // DefaultSettings leaves the overlay off: it registers a global shortcut and
 // sends keys to the game, so players opt in from Settings.
 func DefaultSettings() Settings {
-	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I", SpeedrunHotkey: "Alt+T", BuildHotkey: "Alt+B"}
+	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I", StashScanHotkey: "Alt+U", SpeedrunHotkey: "Alt+T", BuildHotkey: "Alt+B"}
 }
 
 // DefaultLiveSound is a short chime distinct from the loot filter's drops.
@@ -218,7 +223,7 @@ func (s Settings) uses(key string) bool {
 // DistinctHotkeys reports whether every shortcut differs from the others.
 func (s Settings) DistinctHotkeys() error {
 	seen := map[string]bool{}
-	keys := []string{s.Hotkey, s.MarketHotkey, s.CraftHotkey, s.HideHotkey, s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.SpeedrunHotkey, s.BuildHotkey, s.PanelHotkey}
+	keys := []string{s.Hotkey, s.MarketHotkey, s.CraftHotkey, s.HideHotkey, s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.StashScanHotkey, s.SpeedrunHotkey, s.BuildHotkey, s.PanelHotkey}
 	for _, c := range s.Commands {
 		keys = append(keys, c.Hotkey)
 	}
@@ -345,6 +350,12 @@ func (s *Settings) Normalize() {
 		// As with Alt+Q: a player who already gave Alt+B to something else
 		// keeps it.
 		s.BuildHotkey = ""
+	}
+	s.StashScanHotkey = strings.TrimSpace(s.StashScanHotkey)
+	if strings.EqualFold(s.StashScanHotkey, "Alt+U") && (s.uses("Alt+U") || slices.ContainsFunc([]string{s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.SpeedrunHotkey, s.BuildHotkey}, func(k string) bool { return strings.EqualFold(k, "Alt+U") })) {
+		// As with Alt+Q: a player who already gave Alt+U to something else
+		// keeps it.
+		s.StashScanHotkey = ""
 	}
 	if s.Commands == nil {
 		s.Commands = DefaultChatCommands()

@@ -455,6 +455,15 @@ export interface InvScanView {
     "top": number;
     "scale": number;
     "seq": number;
+
+    /**
+     * Stash is set on a read of a stash tab (see StashScanView): Rows and
+     * TotalEx are then the tab's, Unsure the slots whose item could not be
+     * told, and Left the card's left edge, right of the stash panel. Message
+     * may also be "stashNone" (no stash tab with listed items on the screen).
+     */
+    "stash": StashScanView | null;
+    "left": number;
 }
 
 /**
@@ -708,6 +717,23 @@ export interface SpeedrunView {
 export type StartupStatus = platform$0.StartupStatus;
 
 /**
+ * StashChange is one item whose number in a stash tab differs from the
+ * tab's read before: how many more (or fewer), one's worth now and the
+ * difference's. Unsure tells a stack of it was not read for sure in either
+ * read; the difference is then left out of the change's worth.
+ */
+export interface StashChange {
+    "name": string;
+    "delta": number;
+    "eachEx": number;
+    "totalEx": number;
+    "unsure": boolean;
+    "bg": string;
+    "color": string;
+    "border": string;
+}
+
+/**
  * StashLabel is the price label of one stash slot: the slot's square in the
  * game's client area (physical pixels), the item in it and what one of it is
  * worth. Count is the stack as read off the slot, CountSure whether every
@@ -731,6 +757,22 @@ export interface StashLabel {
     "y": number;
     "w": number;
     "h": number;
+}
+
+/**
+ * StashScanView is what a read of a stash tab adds to the worth card: the
+ * tab's name, and against the tab's read before (First: there was none)
+ * when that was made, what changed and what the change is worth at today's
+ * prices, both reads valued alike. Guessed counts the changes left out of
+ * that worth for a stack not read for sure.
+ */
+export interface StashScanView {
+    "tab": string;
+    "first": boolean;
+    "sinceMs": number;
+    "changes": StashChange[] | null;
+    "changeEx": number;
+    "guessed": number;
 }
 
 /**

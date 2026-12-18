@@ -186,3 +186,26 @@ func TestInventoryScanDefaults(t *testing.T) {
 		t.Fatal("scan shortcut equal to the market's was accepted")
 	}
 }
+
+// The stash scan comes off, with Alt+U ready for when it is turned on; a
+// player who already gave Alt+U to something else keeps it.
+func TestStashScanDefaults(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "overlay.json")
+	if err := os.WriteFile(path, []byte(`{"enabled":true,"hotkey":"Alt+E"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := LoadSettings(path); s.StashScan || s.StashScanHotkey != "Alt+U" {
+		t.Fatalf("old file: %v %q", s.StashScan, s.StashScanHotkey)
+	}
+	if err := os.WriteFile(path, []byte(`{"enabled":true,"stash_scan":true,"chat_commands":[{"hotkey":"Alt+U","text":"/hideout"}]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := LoadSettings(path); !s.StashScan || s.StashScanHotkey != "" || s.DistinctHotkeys() != nil {
+		t.Fatalf("taken Alt+U: %v %q %v", s.StashScan, s.StashScanHotkey, s.DistinctHotkeys())
+	}
+	s := DefaultSettings()
+	s.StashScan, s.StashScanHotkey = true, s.InventoryScanHotkey
+	if s.DistinctHotkeys() == nil {
+		t.Fatal("stash scan shortcut equal to the inventory scan's was accepted")
+	}
+}

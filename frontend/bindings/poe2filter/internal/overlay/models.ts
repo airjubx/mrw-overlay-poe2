@@ -379,6 +379,14 @@ export interface Settings {
     "inventory_scan_hotkey": string;
 
     /**
+     * StashScan lets StashScanHotkey read the open stash tab for its
+     * currency's worth and what changed since that tab's last read; off by
+     * default. The stash is never read without the key.
+     */
+    "stash_scan": boolean;
+    "stash_scan_hotkey": string;
+
+    /**
      * LootExp and LootGold also keep what each map brought in experience
      * (read off the experience bar's tooltip, moving the pointer onto it for
      * a moment) and gold (the box under the inventory); both start off.

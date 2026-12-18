@@ -2,11 +2,14 @@ package app
 
 import (
 	"image"
+	"log"
+	"sort"
 	"sync"
 	"time"
 
 	"poe2filter/internal/invscan"
 	"poe2filter/internal/overlay"
+	"poe2filter/internal/stashlog"
 )
 
 // StashLabel is the price label of one stash slot: the slot's square in the
@@ -123,4 +126,210 @@ func (s *AppService) stashView(shot *image.RGBA, height int) (view ExpeditionVie
 		view.Stash = append(view.Stash, label)
 	}
 	return view, true
+}
+
+// StashChange is one item whose number in a stash tab differs from the
+// tab's read before: how many more (or fewer), one's worth now and the
+// difference's. Unsure tells a stack of it was not read for sure in either
+// read; the difference is then left out of the change's worth.
+type StashChange struct {
+	Name    string  `json:"name"`
+	Delta   int     `json:"delta"`
+	EachEx  float64 `json:"eachEx"`
+	TotalEx float64 `json:"totalEx"`
+	Unsure  bool    `json:"unsure"`
+	Bg      string  `json:"bg"`
+	Color   string  `json:"color"`
+	Border  string  `json:"border"`
+}
+
+// StashScanView is what a read of a stash tab adds to the worth card: the
+// tab's name, and against the tab's read before (First: there was none)
+// when that was made, what changed and what the change is worth at today's
+// prices, both reads valued alike. Guessed counts the changes left out of
+// that worth for a stack not read for sure.
+type StashScanView struct {
+	Tab      string        `json:"tab"`
+	First    bool          `json:"first"`
+	SinceMs  int64         `json:"sinceMs"`
+	Changes  []StashChange `json:"changes"`
+	ChangeEx float64       `json:"changeEx"`
+	Guessed  int           `json:"guessed"`
+}
+
+// stashScanOn tells whether the stash scan's shortcut is in use.
+func (s *AppService) stashScanOn() bool {
+	s.overlayMu.RLock()
+	defer s.overlayMu.RUnlock()
+	return s.overlaySettings.Enabled && s.overlaySettings.StashScan
+}
+
+// captureStash reads the open stash tab off the screen once and shows its
+// currency's worth, and what changed since that tab was last read, over
+// the game; pressed again while that shows, it hides it. The inventory is
+// not read.
+func (s *AppService) captureStash() {
+	if !s.stashScanOn() || s.invScanWindow == nil {
+		return
+	}
+	if s.invScanWindow.IsVisible() {
+		s.invScanWindow.Hide()
+		return
+	}
+	if !overlay.IsGameWindow(overlay.ForegroundWindow()) {
+		return
+	}
+	s.invScan.mu.Lock()
+	if s.invScan.busy {
+		s.invScan.mu.Unlock()
+		return
+	}
+	s.invScan.busy = true
+	s.invScan.mu.Unlock()
+	defer func() {
+		s.invScan.mu.Lock()
+		s.invScan.busy = false
+		s.invScan.mu.Unlock()
+	}()
+
+	client, ok := overlay.GameClient()
+	if !ok {
+		return
+	}
+	height := client.Dy()
+	area := invscan.StashArea(height)
+	view := InvScanView{Stash: &StashScanView{}, Left: float64(area.Max.X) + 0.02*float64(height), Top: float64(area.Min.Y), Scale: float64(height) / 2160}
+	if overlay.MouseButtonDown() {
+		view.Message = "button"
+		s.showInvScan(view, client)
+		return
+	}
+	// Price labels left on the slots would be read as part of them.
+	if s.expeditionShowing() {
+		s.hideExpedition()
+		time.Sleep(expeditionClearFor + invScanSettle)
+	}
+	restore := s.clearStash()
+	img, err := overlay.CaptureScreenRect(area.Add(client.Min))
+	restore()
+	if err != nil {
+		log.Printf("stash scan: screen: %v", err)
+		view.Message = "error"
+		s.showInvScan(view, client)
+		return
+	}
+	pic := invscan.FromImage(img, img.Bounds())
+	slots, sure := invscan.StashSlots(pic, height)
+	if len(slots) == 0 {
+		view.Message = "stashNone"
+		s.showInvScan(view, client)
+		return
+	}
+	m := s.invScanMatcher(slots[0].Dx())
+	if m == nil {
+		s.loadScanIcons()
+		view.Message = "loading"
+		s.showInvScan(view, client)
+		return
+	}
+	read := m.ReadSlots(pic, slots, sure)
+	snap := s.eng.Prices()
+	scan := stashlog.Scan{At: time.Now(), Side: float64(slots[0].Dx()) / float64(height)}
+	groups := map[string]int{}
+	for _, slot := range read {
+		e, known := invscan.Pick(slot.Entries, slot.Marks)
+		if !known {
+			e, known = onlyPriced(slot.Entries, snap)
+		}
+		if !known {
+			scan.Unknown++
+			continue
+		}
+		groups[e.Group]++
+		at := slot.Rect.Add(area.Min)
+		scan.Slots = append(scan.Slots, stashlog.Slot{
+			X: float64(at.Min.X+at.Max.X) / 2 / float64(height), Y: float64(at.Min.Y+at.Max.Y) / 2 / float64(height),
+			Name: e.Name, Count: slot.Stack, Unsure: slot.Unsure,
+		})
+	}
+	if len(scan.Slots) == 0 {
+		view.Message = "stashNone"
+		s.showInvScan(view, client)
+		return
+	}
+	tab, before, err := s.stashLog.Record(s.overlayClient.League(), scan, stashTabName(groups, len(scan.Slots)))
+	if err != nil {
+		log.Printf("stash scan: %v", err)
+	}
+	s.priceStash(&view, tab.Name, scan, before)
+	s.showInvScan(view, client)
+}
+
+// stashTabName names a tab first read after the kind of thing most of its
+// slots hold (the trade site's exchange section: "Essences", "Currency");
+// a tab of several kinds is a plain "Stash".
+func stashTabName(groups map[string]int, slots int) string {
+	for group, n := range groups {
+		if group != "" && n*5 >= slots*3 {
+			return group
+		}
+	}
+	return "Stash"
+}
+
+// priceStash fills the card with a tab's read: what it holds, item by item,
+// and against the read before what changed. Both reads are valued at
+// today's prices: the change is what went in and out, not how prices moved.
+func (s *AppService) priceStash(view *InvScanView, name string, scan stashlog.Scan, before *stashlog.Scan) {
+	snap := s.eng.Prices()
+	view.DivineEx = overlay.QuoteCurrency(snap, "Divine Orb").DivineEx
+	style := s.expeditionStyler(snap)
+	each := func(item string) float64 {
+		if q := overlay.QuoteCurrency(snap, item); q.Found {
+			return q.ValueEx
+		}
+		return 0
+	}
+	view.Unsure = scan.Unknown
+	for item, n := range stashlog.Totals(scan) {
+		r := InvScanRow{Name: item, Count: n, EachEx: each(item)}
+		r.TotalEx = r.EachEx * float64(n)
+		if r.EachEx <= 0 {
+			view.Unpriced++
+		}
+		p := ExpeditionPrice{Name: item, ValueEx: r.TotalEx}
+		style(&p)
+		r.Bg, r.Color, r.Border = p.Bg, p.Color, p.Border
+		view.TotalEx += r.TotalEx
+		view.Rows = append(view.Rows, r)
+	}
+	sort.Slice(view.Rows, func(i, j int) bool {
+		if view.Rows[i].TotalEx != view.Rows[j].TotalEx {
+			return view.Rows[i].TotalEx > view.Rows[j].TotalEx
+		}
+		return view.Rows[i].Name < view.Rows[j].Name
+	})
+	st := &StashScanView{Tab: name, First: before == nil}
+	view.Stash = st
+	if before == nil {
+		return
+	}
+	st.SinceMs = before.At.UnixMilli()
+	for _, c := range stashlog.Changes(*before, scan) {
+		ch := StashChange{Name: c.Name, Delta: c.After - c.Before, EachEx: each(c.Name), Unsure: c.Unsure}
+		ch.TotalEx = ch.EachEx * float64(ch.Delta)
+		p := ExpeditionPrice{Name: c.Name, ValueEx: ch.EachEx * float64(max(ch.Delta, -ch.Delta))}
+		style(&p)
+		ch.Bg, ch.Color, ch.Border = p.Bg, p.Color, p.Border
+		if c.Unsure {
+			st.Guessed++
+		} else {
+			st.ChangeEx += ch.TotalEx
+		}
+		st.Changes = append(st.Changes, ch)
+	}
+	sort.SliceStable(st.Changes, func(i, j int) bool {
+		a, b := st.Changes[i].TotalEx, st.Changes[j].TotalEx
+		return max(a, -a) > max(b, -b)
+	})
 }

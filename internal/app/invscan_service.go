@@ -67,6 +67,12 @@ type InvScanView struct {
 	Top   float64     `json:"top"`
 	Scale float64     `json:"scale"`
 	Seq   int         `json:"seq"`
+	// Stash is set on a read of a stash tab (see StashScanView): Rows and
+	// TotalEx are then the tab's, Unsure the slots whose item could not be
+	// told, and Left the card's left edge, right of the stash panel. Message
+	// may also be "stashNone" (no stash tab with listed items on the screen).
+	Stash *StashScanView `json:"stash"`
+	Left  float64        `json:"left"`
 }
 
 type invScanState struct {

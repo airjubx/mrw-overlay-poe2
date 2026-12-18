@@ -517,7 +517,7 @@
   // that open its window, and its shortcuts.
   type HotkeyField =
     | 'hotkey' | 'market_hotkey' | 'craft_hotkey' | 'hide_hotkey' | 'expedition_hotkey'
-    | 'expedition_undo_hotkey' | 'expedition_reset_hotkey' | 'tracker_hotkey' | 'speedrun_hotkey' | 'inventory_scan_hotkey' | 'build_hotkey'
+    | 'expedition_undo_hotkey' | 'expedition_reset_hotkey' | 'tracker_hotkey' | 'speedrun_hotkey' | 'inventory_scan_hotkey' | 'stash_scan_hotkey' | 'build_hotkey'
   const overlayPages: Record<OverlayPage, { points: string[]; images: string[]; open: { label: string; run: () => unknown }[] }> = {
     priceCheck: {
       points: ['ovp.price.1', 'ovp.price.2', 'ovp.price.3', 'ovp.price.4', 'ovp.price.5'],
@@ -543,7 +543,7 @@
       open: [{ label: 'ov.openTracker', run: () => AppService.ShowTracker() }],
     },
     tracker: {
-      points: ['ovp.tracker.1', 'ovp.tracker.2', 'ovp.tracker.3'],
+      points: ['ovp.tracker.1', 'ovp.tracker.2', 'ovp.tracker.stash', 'ovp.tracker.3'],
       images: ['/hotkeys/tracker.jpg', '/hotkeys/loot.jpg'],
       open: [{ label: 'ov.openTracker', run: () => AppService.ShowTracker() }],
     },
@@ -2059,6 +2059,13 @@
                           {@render hkRow('inventory_scan_hotkey', 'invscan.hotkey', 'invscan.hotkeyHint')}
                           <Toggle bind:checked={overlaySettings.loot_exp} label={t('invscan.readExp')} hint={t('invscan.readExpHint')} onchange={queueOverlaySave} />
                           <Toggle bind:checked={overlaySettings.loot_gold} label={t('invscan.readGold')} hint={t('invscan.readGoldHint')} onchange={queueOverlaySave} />
+                        {/if}
+                      </section>
+                      <section class="card">
+                        <h2>{t('stashscan.heading')}</h2>
+                        <Toggle bind:checked={overlaySettings.stash_scan} label={t('stashscan.on')} hint={t('stashscan.onHint')} onchange={queueOverlaySave} />
+                        {#if overlaySettings.stash_scan}
+                          {@render hkRow('stash_scan_hotkey', 'stashscan.hotkey', 'stashscan.hotkeyHint')}
                         {/if}
                       </section>
                     {/if}
