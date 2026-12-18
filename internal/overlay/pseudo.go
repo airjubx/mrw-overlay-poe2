@@ -166,6 +166,14 @@ func addTotals(item *Item) {
 		}
 		stats = append(stats, pseudoStat{id: id, text: strings.Replace(text, "#", formatPseudo(value), 1), covers: covers})
 	}
+	// offer adds a total that starts unselected and folded away.
+	offer := func(id, text string, value float64) {
+		before := len(stats)
+		add(id, text, value)
+		if len(stats) > before {
+			stats[before].hidden = true
+		}
+	}
 	// GGG counts two Life per Strength in the total (measured on the trade
 	// site: +61 Life and +20 Strength meet "total maximum Life" 101), and
 	// likewise two Mana per Intelligence.
@@ -218,10 +226,13 @@ func addTotals(item *Item) {
 			stats[i].hidden = true
 		}
 		add("pseudo.pseudo_total_elemental_resistance", "+#% total Elemental Resistance", elemental, pFire, pCold, pLightning)
+	} else if elements == 1 {
+		// One element is searched by its own total. The elemental total stays
+		// on offer: it also finds the same number in another element.
+		offer("pseudo.pseudo_total_elemental_resistance", "+#% total Elemental Resistance", elemental)
 	}
 	if elements > 0 && seen[pChaos] {
-		add("pseudo.pseudo_total_resistance", "+#% total Resistance", elemental+sum[pChaos])
-		stats[len(stats)-1].hidden = true
+		offer("pseudo.pseudo_total_resistance", "+#% total Resistance", elemental+sum[pChaos])
 	}
 	if seen[pMove] {
 		add("pseudo.pseudo_increased_movement_speed", "#% increased Movement Speed", sum[pMove], pMove)

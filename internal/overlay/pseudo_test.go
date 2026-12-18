@@ -292,3 +292,48 @@ Item Level: 82
 		t.Fatalf("rarity sum = %+v, want 18 + 17 = 35", sum)
 	}
 }
+
+// One element alone: its own total is the one searched, and the elemental
+// total is on offer for a search that takes any of the three elements.
+func TestElementalTotalIsOfferedForOneElement(t *testing.T) {
+	raw := `Item Class: Boots
+Rarity: Rare
+Gale Road
+Sekhema Sandals
+--------
+Energy Shield: 443
+--------
+Item Level: 83
+--------
+{ Suffix Modifier "of the Ice" (Tier: 2) — Elemental, Cold, Resistance }
++37(36-40)% to Cold Resistance
+{ Suffix Modifier "of Exile" (Tier: 5) — Chaos, Resistance }
++12(10-13)% to Chaos Resistance`
+	cat := testCatalog()
+	cat.Stats[0].Entries = append(cat.Stats[0].Entries,
+		StatEntry{ID: "explicit.cold", Text: "#% to Cold Resistance", Type: "explicit"},
+		StatEntry{ID: "explicit.chaos", Text: "#% to Chaos Resistance", Type: "explicit"},
+	)
+	item, err := ParseItem(raw, cat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := pseudoByID(item)
+	for id, want := range map[string]struct {
+		value float64
+		shown bool
+	}{
+		"pseudo.pseudo_total_cold_resistance":      {37, true},
+		"pseudo.pseudo_total_chaos_resistance":     {12, true},
+		"pseudo.pseudo_total_elemental_resistance": {37, false},
+		"pseudo.pseudo_total_resistance":           {49, false},
+	} {
+		mod, ok := got[id]
+		if !ok || len(mod.Values) != 1 || mod.Values[0] != want.value || mod.Selected != want.shown || mod.Hidden == want.shown {
+			t.Errorf("%s = %+v, want %v selected and shown: %v", id, mod, want.value, want.shown)
+		}
+	}
+	if got["pseudo.pseudo_total_elemental_resistance"].Text != "+37% total Elemental Resistance" {
+		t.Errorf("elemental total reads %q", got["pseudo.pseudo_total_elemental_resistance"].Text)
+	}
+}
