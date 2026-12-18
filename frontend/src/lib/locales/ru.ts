@@ -878,6 +878,8 @@ export const ru: Record<string, string> = {
   'mk.tierHybrid': 'гибрид с {0}',
   'mk.notOnBase': 'На этой базе этот мод обычно не выпадает; поиск с ним, скорее всего, ничего не найдёт.',
   'mk.notOnBaseHint': 'Обычно не выпадает на этой базе',
+  'mk.uniqueOnly': 'На редких и волшебных предметах этой базы этот мод обычно не выпадает; он может быть на Unique.',
+  'mk.uniqueOnlyHint': 'Обычно не выпадает на этой базе; может быть на Unique',
   'live.status.idle': 'Неактивен',
   'live.status.connecting': 'Подключение…',
   'live.status.live': 'Активен',

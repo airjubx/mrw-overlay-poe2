@@ -47,3 +47,15 @@ test('clearing survives a tab snapshot and a subsequent draft transfer', () => {
   assert.equal(selected.baseType, '')
   assert.deepEqual(selected.mods, item.mods)
 })
+
+test('a stat the base does not roll is marked by what the search can find', async () => {
+  const { rollNote } = await import('../src/lib/marketIdentity.ts')
+  // Any rarity on a base with a unique: the unique may carry it.
+  assert.equal(rollNote(-1, '', true), 'unique')
+  // No unique on the base, or a rarity that leaves uniques out: nothing can.
+  assert.equal(rollNote(-1, '', false), 'never')
+  for (const rarity of ['normal', 'magic', 'rare', 'nonunique']) assert.equal(rollNote(-1, rarity, true), 'never')
+  // Rolled on the base, or not a rolled modifier at all: no mark.
+  assert.equal(rollNote(1, '', true), '')
+  assert.equal(rollNote(0, 'rare', false), '')
+})

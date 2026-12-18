@@ -10,7 +10,7 @@
   import MarketRegexCopy from './lib/MarketRegexCopy.svelte'
   import SearchSelect from './lib/SearchSelect.svelte'
   import { wordMatcher } from './lib/wordMatch'
-  import { marketItemFromDraft, editMarketIdentity } from './lib/marketIdentity'
+  import { marketItemFromDraft, editMarketIdentity, rollNote } from './lib/marketIdentity'
   import { searchParts, savedDetail, type QueryNames } from './lib/searchName'
   import { buildMarketRegex } from './lib/marketRegex'
   import { t } from './lib/i18n.svelte'
@@ -253,7 +253,8 @@
   function statNumber(id: string) { return id.slice(id.indexOf('.') + 1) }
 
   // A unique rolls its own modifiers, not its base's: no tiers, no marking.
-  const uniqueSearch = $derived(item?.rarity === 'unique' || filters[stateKey('type_filters', 'rarity')]?.option === 'unique')
+  const rarityOption = $derived(filters[stateKey('type_filters', 'rarity')]?.option ?? '')
+  const uniqueSearch = $derived(item?.rarity === 'unique' || rarityOption === 'unique' || rarityOption === 'uniquefoil')
   const rollable = $derived(uniqueSearch ? new Set<string>() : new Set(tierTables.map((table) => statNumber(table.stat))))
 
   // 1: the base rolls this modifier; 0: not a rolled modifier (implicit,
@@ -263,10 +264,15 @@
     return [id, ...alt].some((x) => rollable.has(statNumber(x))) ? 1 : -1
   }
 
+  // A search of any rarity also finds the base's uniques, and those carry
+  // modifiers the base never rolls (Pragmatism's Charm Slots on a body armour).
+  const baseHasUnique = $derived(!item?.baseType || itemEntries.some((entry) => !!entry.name && entry.type === item?.baseType))
+  function rollMark(id: string, alt: string[] = []) { return rollNote(rollRank(id, alt), rarityOption, baseHasUnique) }
+
   // Only stats added by hand are flagged: the copied item's own lines rolled
   // on it, whatever the data says.
-  function cannotRoll(choice: ModChoice) {
-    return !choice.mod.key.startsWith('mod-') && rollRank(choice.mod.statId, choice.mod.altStatIds ?? []) < 0
+  function choiceMark(choice: ModChoice) {
+    return choice.mod.key.startsWith('mod-') ? '' : rollMark(choice.mod.statId, choice.mod.altStatIds ?? [])
   }
 
   function tablesFor(choice: ModChoice): TierTable[] {
@@ -1064,7 +1070,7 @@
                 {#each statGroup.choiceKeys as choiceKey (choiceKey)}
                   {@const choice = choiceForKey(choiceKey)}
                   {#if choice}
-                    <div class="stat-choice" class:off={!choice.selected} class:cannot={cannotRoll(choice)}>
+                    <div class="stat-choice" class:off={!choice.selected} class:cannot={choiceMark(choice) === 'never'}>
                       <label><input type="checkbox" bind:checked={choice.selected} onchange={markDirty} /><i></i><span>{statLabel(choice.mod)}</span></label>
                       {#if statGroup.type === 'weight' || statGroup.type === 'weight2'}
                         <span></span>
@@ -1084,8 +1090,10 @@
                               {/each}
                             </select>
                           </span>
-                        {:else if cannotRoll(choice)}
+                        {:else if choiceMark(choice) === 'never'}
                           <span class="tier-miss" title={t('mk.notOnBase')}>⚠</span>
+                        {:else if choiceMark(choice) === 'unique'}
+                          <span class="tier-miss unique" title={t('mk.uniqueOnly')}>✦</span>
                         {:else}
                           <span></span>
                         {/if}
@@ -1100,7 +1108,7 @@
                   <input value={statTargetGroup === statGroup.key ? statQuery : ''} onfocus={() => focusStatGroup(statGroup.key)} onblur={() => (showStatSuggestions = false)} onkeydown={(event) => { if (event.key === 'Escape') showStatSuggestions = false }} oninput={(event) => { focusStatGroup(statGroup.key); statQuery = event.currentTarget.value }} placeholder={t('mk.addStat')} aria-label={`${t('mk.filterN', statGroups.indexOf(statGroup) + 1)}: ${t('mk.addStat')}`} spellcheck="false" />
                   {#if statTargetGroup === statGroup.key && showStatSuggestions && statSuggestions.length}
                     <div class="stat-suggestions" role="presentation" onmousedown={(event) => event.preventDefault()}>
-                      {#each statSuggestions as stat}<button class:unlikely={rollRank(stat.id) < 0} title={rollRank(stat.id) < 0 ? t('mk.notOnBaseHint') : undefined} onclick={() => addStat(stat, statGroup.key)}><small>{stat.type}</small><span>{stat.text}</span></button>{/each}
+                      {#each statSuggestions as stat}<button class:unlikely={rollMark(stat.id) === 'never'} title={rollMark(stat.id) === 'never' ? t('mk.notOnBaseHint') : rollMark(stat.id) === 'unique' ? t('mk.uniqueOnlyHint') : undefined} onclick={() => addStat(stat, statGroup.key)}><small>{stat.type}</small><span>{stat.text}</span></button>{/each}
                     </div>
                   {/if}
                 </div>
@@ -1161,7 +1169,7 @@
   /* Tier list: a native select laid invisibly over a short label, so the row
      shows "T2" while the open list shows every tier with its range. */
   .tier-pick{position:relative;display:flex;align-items:center;justify-content:space-between;height:100%;min-height:22px;padding:0 4px;border:1px solid var(--ui-line,#3d3a31);background:var(--ui-sunk,#111313);color:#6f6a5a;font-size:9px}.tier-pick.set{border-color:var(--ui-line-strong,#6d5f3e);color:var(--gold-bright)}.tier-pick b{font-weight:bold}.tier-pick i{font-style:normal;font-size:8px;opacity:.7}.tier-pick:hover{border-color:var(--gold-dim)}.tier-pick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-  .tier-miss{display:flex;align-items:center;justify-content:center;color:#d9924a;font-size:12px;cursor:help}.stat-choice.cannot>label span{color:var(--ui-gold-bright,#c9a27a)}
+  .tier-miss{display:flex;align-items:center;justify-content:center;color:#d9924a;font-size:12px;cursor:help}.tier-miss.unique{color:#af6025}.stat-choice.cannot>label span{color:var(--ui-gold-bright,#c9a27a)}
   .stat-suggestions button.unlikely{opacity:.45}.stat-suggestions button.unlikely:hover{opacity:.8}
   /* Collapsible section heads with the number of filters set in them. */
   .filter-group.closed{margin-bottom:4px}.filter-group.closed h2{margin:0}

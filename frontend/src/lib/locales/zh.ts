@@ -841,6 +841,8 @@ export const zh: Record<string, string> = {
   'mk.tierHybrid': '混合：{0}',
   'mk.notOnBase': '此基底通常不會出現此詞綴；使用此條件搜尋很可能找不到結果。',
   'mk.notOnBaseHint': '此基底通常不會出現',
+  'mk.uniqueOnly': '此基底的 rare 與 magic 物品通常不會出現此詞綴；unique 可能會有。',
+  'mk.uniqueOnlyHint': '此基底通常不會出現；unique 可能會有',
   'live.status.idle': '閒置',
   'live.status.connecting': '連線中…',
   'live.status.live': '即時',

@@ -854,6 +854,8 @@ export const tr: Record<string, string> = {
   'mk.tierHybrid': 'hibrit: {0}',
   'mk.notOnBase': 'Bu taban bu affix\'i normalde almıyor; bu satırla arama büyük ihtimalle 0 sonuç verir.',
   'mk.notOnBaseHint': 'Bu tabanda normalde çıkmaz',
+  'mk.uniqueOnly': 'Bu tabanın rare ve magic eşyaları bu affix\'i normalde almıyor; bir unique\'te olabilir.',
+  'mk.uniqueOnlyHint': 'Bu tabanda normalde çıkmaz; unique\'te olabilir',
   'live.status.idle': 'Boşta',
   'live.status.connecting': 'Bağlanıyor…',
   'live.status.live': 'Canlı',

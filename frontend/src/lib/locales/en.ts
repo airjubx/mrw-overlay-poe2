@@ -880,6 +880,8 @@ export const en: Record<string, string> = {
   'mk.tierHybrid': 'hybrid with {0}',
   'mk.notOnBase': 'This base does not normally roll this modifier; a search with it will most likely find nothing.',
   'mk.notOnBaseHint': 'Does not normally roll on this base',
+  'mk.uniqueOnly': 'Rare and magic items of this base do not normally roll this modifier; a unique may have it.',
+  'mk.uniqueOnlyHint': 'Does not normally roll on this base; a unique may have it',
   'live.status.idle': 'Idle',
   'live.status.connecting': 'Connecting…',
   'live.status.live': 'Live',
