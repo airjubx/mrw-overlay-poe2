@@ -324,6 +324,15 @@ func TestAPIErrorRecognisesBotProtectionPage(t *testing.T) {
 	if !page.Blocked() {
 		t.Error("Cloudflare page not seen as a block")
 	}
+	for _, status := range []int{502, 504} {
+		gateway := &APIError{Status: status, Body: `<html> <head><title>502 Bad Gateway</title></head> <body> <center><h1>502 Bad Gateway</h1></center> <hr><center>openresty</center>`}
+		if !gateway.Blocked() {
+			t.Errorf("gateway page with status %d not seen as a block", status)
+		}
+		if (&APIError{Status: status, Body: `{"error":{"code":0,"message":"upstream"}}`}).Blocked() {
+			t.Errorf("a JSON answer with status %d was taken for a block", status)
+		}
+	}
 	if (&APIError{Status: 400, Body: `<html>bad request</html>`}).Blocked() || (&APIError{Status: 403, Body: `{"error":{"code":6,"message":"Forbidden"}}`}).Blocked() {
 		t.Error("a plain refusal was taken for a block")
 	}
