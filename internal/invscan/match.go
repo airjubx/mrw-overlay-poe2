@@ -160,6 +160,12 @@ func Pad(cell float64) int { return int(cell*0.08 + 0.5) }
 // the closest ones near that place at a few scales, with the colour of the
 // matched pixels added.
 func (m *Matcher) Classify(cell Img) Result {
+	return m.classify(cell, minScore, minAround)
+}
+
+// classify is Classify with the least shape match and the least ground
+// around the picture it takes for an answer.
+func (m *Matcher) classify(cell Img, score, ground float64) Result {
 	if len(m.icons) == 0 {
 		return Result{Icon: -1}
 	}
@@ -213,10 +219,66 @@ func (m *Matcher) Classify(cell Img) Result {
 		res.Margin = top.total - all[1].total
 		res.Second = all[1].i
 	}
-	if top.shape < minScore || top.around < minAround {
+	if top.shape < score || top.around < ground {
 		res.Icon, res.Entries = -1, nil
 	}
 	return res
+}
+
+// A guessed slot (see StashSlots) holds an item that hides its ground under
+// a glow: less ground shows around the picture (0.46–0.77 measured on
+// Perfect essences, against 0 around an empty slot's faint picture), so the
+// picture itself must match better.
+const (
+	guessScore  = minScore + 0.1
+	guessAround = 0.3
+)
+
+// Slot is a stash slot holding a listed item.
+type Slot struct {
+	Rect image.Rectangle
+	Result
+	Marks
+}
+
+// ReadSlots reads the slots StashSlots found (the first sure of them by
+// their ground, the rest guessed), in parallel, and returns those holding a
+// listed item with the numbers written on them. The matcher is one made for
+// the slots' side.
+func (m *Matcher) ReadSlots(pic Img, slots []image.Rectangle, sure int) []Slot {
+	read := make([]Slot, len(slots))
+	scans := make([][2]cornerScan, len(slots))
+	parallel(len(slots), func(i int) {
+		r := slots[i]
+		pad := Pad(float64(r.Dx()))
+		cell := pic.crop(r.Inset(-pad))
+		res := Result{Icon: -1}
+		switch {
+		case i >= sure:
+			res = m.classify(cell, guessScore, guessAround)
+		case !Bare(pic, r):
+			res = m.Classify(cell)
+		}
+		read[i] = Slot{Rect: r, Result: res}
+		if res.Icon >= 0 {
+			scans[i][0], scans[i][1] = scanMarks(pic, r)
+		}
+	})
+	var listed [][2]cornerScan
+	for i, s := range read {
+		if s.Icon >= 0 {
+			listed = append(listed, scans[i])
+		}
+	}
+	a := anchorsOf(listed)
+	var out []Slot
+	for i, s := range read {
+		if s.Icon >= 0 {
+			s.Marks = marksOf(scans[i][0], scans[i][1], a)
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // around is the share of win outside the icon t's outline (and outside the

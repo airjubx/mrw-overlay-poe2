@@ -276,7 +276,9 @@ export interface ExpeditionPrice {
  * The same read may find the Well of Souls window instead: Well are then its
  * tier labels, PanelRight where its options' panel ends, WellSpan set when a
  * tier depends on an item kind not known, and Message "wellReveal" before the
- * options are revealed.
+ * options are revealed. With neither on screen it may find the stash: Stash
+ * are then the price labels of its slots, and Message "stashLoading" while
+ * the item pictures they are told by are still being fetched.
  */
 export interface ExpeditionView {
     "rows": ExpeditionPrice[] | null;
@@ -286,6 +288,7 @@ export interface ExpeditionView {
     "seq": number;
     "well": WellLabel[] | null;
     "wellSpan": boolean;
+    "stash": StashLabel[] | null;
 }
 
 /**
@@ -703,6 +706,32 @@ export interface SpeedrunView {
  * StartupStatus is read from Windows rather than saved in the filter config.
  */
 export type StartupStatus = platform$0.StartupStatus;
+
+/**
+ * StashLabel is the price label of one stash slot: the slot's square in the
+ * game's client area (physical pixels), the item in it and what one of it is
+ * worth. Count is the stack as read off the slot, CountSure whether every
+ * figure of it was read, TotalEx the stack's worth then. Known is false for
+ * an item recognised by its picture alone when several share it (an orb's
+ * tiers) and the slot's figures do not tell which. Below, Bg, Color and
+ * Border are as on an Expedition label (see ExpeditionPrice).
+ */
+export interface StashLabel {
+    "name": string;
+    "known": boolean;
+    "eachEx": number;
+    "count": number;
+    "countSure": boolean;
+    "totalEx": number;
+    "below": boolean;
+    "bg": string;
+    "color": string;
+    "border": string;
+    "x": number;
+    "y": number;
+    "w": number;
+    "h": number;
+}
 
 /**
  * StyleOptions are the choices offered in the custom style editor.

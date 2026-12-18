@@ -2,6 +2,7 @@ package overlay
 
 import (
 	"cmp"
+	"image"
 	"slices"
 	"strings"
 	"unicode"
@@ -14,6 +15,10 @@ type GamePanels struct {
 	Runes  []RuneRow
 	Well   WellPanel
 	IsWell bool
+	// Shot is the picture that was read, set when it showed neither panel:
+	// the left of the game's client area, from its top left corner. The
+	// stash is looked for in the same picture rather than in a second read.
+	Shot *image.RGBA
 }
 
 // WellPanel is the Well of Souls window read off the screen. Reveal is set

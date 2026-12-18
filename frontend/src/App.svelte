@@ -538,7 +538,7 @@
       open: [{ label: 'ov.openBuild', run: () => AppService.ShowBuild() }],
     },
     expedition: {
-      points: ['ovp.expedition.1', 'ovp.expedition.2', 'ovp.expedition.3', 'ovp.expedition.4'],
+      points: ['ovp.expedition.1', 'ovp.expedition.2', 'ovp.expedition.3', 'ovp.expedition.stash', 'ovp.expedition.4'],
       images: ['/hotkeys/expedition.jpg', '/hotkeys/well.jpg'],
       open: [{ label: 'ov.openTracker', run: () => AppService.ShowTracker() }],
     },

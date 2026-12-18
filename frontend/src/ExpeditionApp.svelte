@@ -5,7 +5,7 @@
   import { onMount } from 'svelte'
   import { Events } from '@wailsio/runtime'
   import { AppService } from '../bindings/poe2filter/internal/app'
-  import type { ExpeditionPrice, ExpeditionView, WellLabel } from '../bindings/poe2filter/internal/app/models'
+  import type { ExpeditionPrice, ExpeditionView, StashLabel, WellLabel } from '../bindings/poe2filter/internal/app/models'
   import { t } from './lib/i18n.svelte'
   import { followAppLanguage } from './lib/windowLang'
   import { money } from './lib/format'
@@ -63,8 +63,19 @@
     return text
   }
 
+  // A stash slot's label: what one of the item is worth, and beside it the
+  // stack's worth when the stack was read for sure.
+  function worth(ex: number) {
+    return ex < 0.05 ? '<0.1 ex' : money(ex, view?.divineEx ?? 0)
+  }
+  function each(slot: StashLabel) { return slot.known && slot.eachEx > 0 ? worth(slot.eachEx) : '?' }
+  function stack(slot: StashLabel) {
+    return slot.known && slot.eachEx > 0 && slot.countSure && slot.count > 1 ? worth(slot.totalEx) : ''
+  }
+
   const messages: Record<string, string> = {
     notFound: 'expedition.notFound',
+    stashLoading: 'expedition.stashLoading',
     wellReveal: 'expedition.wellReveal',
     wellEmpty: 'expedition.wellEmpty',
   }
@@ -124,6 +135,29 @@
       style:font-size="{Math.max(12, (last.lineH / dpr) * 0.8)}px"
     >{t('expedition.wellSpan')}</div>
   {/if}
+  <!-- A stash slot: the price of one along its bottom, where the game writes
+       nothing but a tier in the right corner; the stack's worth top right,
+       across from the stack's count. -->
+  {#each view.stash ?? [] as slot}
+    <div
+      class="slot"
+      class:below={slot.below}
+      style:left="{slot.x / dpr}px"
+      style:top="{slot.y / dpr}px"
+      style:width="{slot.w / dpr}px"
+      style:height="{slot.h / dpr}px"
+      style:font-size="{Math.max(9, (slot.h / dpr) * 0.2)}px"
+    >
+      {#if stack(slot)}<span class="sum">{stack(slot)}</span>{/if}
+      <span
+        class="each"
+        class:unknown={each(slot) === '?'}
+        style:background={slot.bg || undefined}
+        style:color={slot.color || undefined}
+        style:border-color={slot.border || undefined}
+      >{each(slot)}</span>
+    </div>
+  {/each}
   {#if view.message}
     <div class="label message">{t(messages[view.message] ?? 'expedition.error')}</div>
   {/if}
@@ -143,6 +177,28 @@
     white-space: nowrap;
   }
   .below { opacity: 0.5; }
+  .slot {
+    position: fixed;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .slot span {
+    position: absolute;
+    padding: 0 0.3em;
+    border: 1px solid color-mix(in srgb, var(--ui-line-strong, #555042) 80%, transparent);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ui-sunk, #111310) 90%, transparent);
+    color: var(--ui-gold-bright, #e2d6b8);
+  }
+  .slot .each { left: 0; bottom: 0; }
+  .slot .sum {
+    right: 0;
+    top: 0;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--ui-muted, #b5ad98);
+  }
   .well.best { color: #f2d46b; border-color: #b8963a; }
   .well.good { color: #cfe7a8; }
   .well.low { color: var(--ui-muted, #9a9484); }

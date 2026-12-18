@@ -67,7 +67,9 @@ type ExpeditionPrice struct {
 // The same read may find the Well of Souls window instead: Well are then its
 // tier labels, PanelRight where its options' panel ends, WellSpan set when a
 // tier depends on an item kind not known, and Message "wellReveal" before the
-// options are revealed.
+// options are revealed. With neither on screen it may find the stash: Stash
+// are then the price labels of its slots, and Message "stashLoading" while
+// the item pictures they are told by are still being fetched.
 type ExpeditionView struct {
 	Rows       []ExpeditionPrice `json:"rows"`
 	PanelRight float64           `json:"panelRight"`
@@ -76,6 +78,7 @@ type ExpeditionView struct {
 	Seq        int               `json:"seq"`
 	Well       []WellLabel       `json:"well"`
 	WellSpan   bool              `json:"wellSpan"`
+	Stash      []StashLabel      `json:"stash"`
 }
 
 type expeditionState struct {
@@ -247,9 +250,16 @@ func (s *AppService) readExpedition() (view ExpeditionView, client image.Rectang
 		// Local names, and the English ones the game shows while Alt is held.
 		names = append(loc.NamesFor(names), names...)
 	}
-	panels, client, err := overlay.ReadGamePanels(names)
+	restore := s.clearStash()
+	panels, client, err := overlay.ReadGamePanels(names, restore)
+	restore()
 	if err == nil && panels.IsWell {
 		return s.wellView(panels.Well, loc), client, nil
+	}
+	if err == nil && len(panels.Runes) == 0 && panels.Shot != nil {
+		if stash, ok := s.stashView(panels.Shot, client.Dy()); ok {
+			return stash, client, nil
+		}
 	}
 	rows := panels.Runes
 	// Prices and recipes go by the English names; the label keeps the

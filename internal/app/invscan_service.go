@@ -102,6 +102,12 @@ func (s *AppService) loadInvScanIcons() {
 	if !enabled || mode == overlay.ScanOff {
 		return
 	}
+	s.loadScanIcons()
+}
+
+// loadScanIcons is loadInvScanIcons whatever the inventory scan is set to:
+// the stash's price labels read the same icons.
+func (s *AppService) loadScanIcons() {
 	s.invScan.mu.Lock()
 	if s.invScan.loading || len(s.invScan.icons) > 0 {
 		s.invScan.mu.Unlock()

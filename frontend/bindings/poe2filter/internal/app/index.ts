@@ -39,6 +39,7 @@ export type {
     SpeedrunRunView,
     SpeedrunView,
     StartupStatus,
+    StashLabel,
     StyleOptions,
     TradeHistoryView,
     TradeSale,
