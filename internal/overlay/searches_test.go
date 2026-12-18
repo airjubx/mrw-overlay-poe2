@@ -29,8 +29,40 @@ func TestSearchStoreRejectsIncompleteSearch(t *testing.T) {
 	if _, err := store.Save("", "", trade.EvaluateRequest{BaseType: "Boots"}); err == nil {
 		t.Fatal("empty name should fail")
 	}
-	if _, err := store.Save("Missing base", "", trade.EvaluateRequest{}); err == nil {
-		t.Fatal("empty base type should fail")
+	rarity := trade.SelectedFilter{Group: "type_filters", ID: "rarity", Option: "rare"}
+	for _, query := range []trade.EvaluateRequest{
+		{},
+		{Rarity: "rare", Filters: []trade.SelectedFilter{rarity}},
+		{Groups: []trade.SelectedStatGroup{{Type: "and"}}},
+	} {
+		if _, err := store.Save("Nothing to search", "", query); err == nil {
+			t.Fatalf("a search for nothing should fail: %#v", query)
+		}
+	}
+}
+
+// Most searches name a category or stats, not an item.
+func TestSearchStoreSavesWithoutAnItem(t *testing.T) {
+	store := NewSearchStore(filepath.Join(t.TempDir(), "overlay_searches.json"))
+	category := trade.SelectedFilter{Group: "type_filters", ID: "category", Option: "accessory.ring"}
+	stat := trade.SelectedStat{ID: "explicit.stat_3299347043"}
+	for _, query := range []trade.EvaluateRequest{
+		{Filters: []trade.SelectedFilter{category}},
+		{Stats: []trade.SelectedStat{stat}},
+		{Groups: []trade.SelectedStatGroup{{Type: "and", Stats: []trade.SelectedStat{stat}}}},
+	} {
+		lib, err := store.Save("Ring", "", query)
+		if err != nil {
+			t.Fatalf("save %#v: %v", query, err)
+		}
+		last := lib.Searches[len(lib.Searches)-1]
+		if _, err := store.Update(last.ID, "Life ring", query); err != nil {
+			t.Fatalf("update %#v: %v", query, err)
+		}
+	}
+	lib, err := store.List()
+	if err != nil || len(lib.Searches) != 3 || lib.Searches[0].Query.Filters[0].Option != "accessory.ring" {
+		t.Fatalf("list = %#v, %v", lib, err)
 	}
 }
 

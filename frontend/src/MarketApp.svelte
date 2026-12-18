@@ -11,6 +11,7 @@
   import SearchSelect from './lib/SearchSelect.svelte'
   import { wordMatcher } from './lib/wordMatch'
   import { marketItemFromDraft, editMarketIdentity } from './lib/marketIdentity'
+  import { searchParts, savedDetail, type QueryNames } from './lib/searchName'
   import { buildMarketRegex } from './lib/marketRegex'
   import { t } from './lib/i18n.svelte'
   import { followAppLanguage } from './lib/windowLang'
@@ -86,7 +87,17 @@
     showStatSuggestions = false
   }
 
-  function currentLabel() { return (item && searchLabel(item)) || itemQuery.trim() }
+  const queryNames: QueryNames = {
+    filter: (group, id) => catalog?.filters?.find((entry) => entry.id === group)?.filters?.find((entry) => entry.id === id)?.text ?? '',
+    option: (group, id, option) => catalog?.filters?.find((entry) => entry.id === group)?.filters?.find((entry) => entry.id === id)?.option?.options?.find((entry) => entry.id === option)?.text ?? '',
+    stat: (id) => statEntries.find((entry) => entry.id === id)?.text ?? '',
+  }
+
+  // A search without an item goes by its category, else by its first stat or filter.
+  function currentLabel() {
+    if (!item) return itemQuery.trim()
+    return searchLabel(item) || searchParts({ filters: activeFilters(), groups: requestGroups(), stats: null }, queryNames)[0] || itemQuery.trim()
+  }
 
   function statLabel(mod: ItemMod) {
     // The copied count belongs in the bounds, not in the filter's name.
@@ -657,7 +668,7 @@
       if (await libraryCall(AppService.UpdateOverlaySearch(linked.id, name, currentRequest())) && activeTab === tab?.id) saveName = name
       return
     }
-    const name = freeName(typed || searchLabel(item) || t('mk.searchFallback'))
+    const name = freeName(typed || currentLabel() || t('mk.searchFallback'))
     const before = new Set(searches.map((saved) => saved.id))
     if (!(await libraryCall(AppService.SaveOverlaySearch(name, linked?.folder ?? '', currentRequest())))) return
     // The tab is now that save: its next Save updates it.
@@ -902,7 +913,7 @@
       <!-- svelte-ignore a11y_autofocus -->
       <input class="folder-input saved-input" bind:value={renameValue} autofocus onfocus={(event) => event.currentTarget.select()} onkeydown={(event) => { if (event.key === 'Enter') commitSearchRename(); if (event.key === 'Escape') renamingSearch = '' }} onblur={commitSearchRename} />
     {:else}
-      <button class="saved-load" onclick={() => loadSaved(saved)} ondblclick={(event) => startSearchRename(saved, event)}><span>♥</span><b>{saved.name}</b><i>{saved.query.name || saved.query.baseType}</i></button>
+      <button class="saved-load" title={[saved.name, savedDetail(saved.name, saved.query, queryNames)].filter(Boolean).join('\n')} onclick={() => loadSaved(saved)} ondblclick={(event) => startSearchRename(saved, event)}><span>♥</span><b>{saved.name}</b><i>{savedDetail(saved.name, saved.query, queryNames)}</i></button>
       <button class="saved-rename" title={t('mk.renameSaved')} onclick={(event) => startSearchRename(saved, event)}>✎</button>
     {/if}
     <button class="saved-delete" title={t('mk.deleteSaved')} onclick={(event) => deleteSaved(saved.id, event)}>×</button>

@@ -70,8 +70,8 @@ func (s *SearchStore) Save(name, folder string, query trade.EvaluateRequest) (Se
 	if name == "" {
 		return SearchLibrary{}, errors.New("saved search name is empty")
 	}
-	if strings.TrimSpace(query.BaseType) == "" {
-		return SearchLibrary{}, errors.New("saved search base type is empty")
+	if !narrows(query) {
+		return SearchLibrary{}, errEmptySearch
 	}
 	lib, err := s.load()
 	if err != nil {
@@ -91,6 +91,28 @@ func (s *SearchStore) Save(name, folder string, query trade.EvaluateRequest) (Se
 		CreatedAt: time.Now().UTC(),
 	})
 	return lib, s.write(lib)
+}
+
+var errEmptySearch = errors.New("saved search has no item, stat or filter")
+
+// narrows tells whether a search asks for anything: an item, a stat or a
+// filter. Searching by category needs no item. Rarity alone does not count,
+// as in the market window.
+func narrows(query trade.EvaluateRequest) bool {
+	if strings.TrimSpace(query.BaseType) != "" || strings.TrimSpace(query.Name) != "" || len(query.Stats) > 0 {
+		return true
+	}
+	for _, group := range query.Groups {
+		if len(group.Stats) > 0 {
+			return true
+		}
+	}
+	for _, filter := range query.Filters {
+		if filter.Group != "type_filters" || filter.ID != "rarity" {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *SearchStore) Delete(id string) (SearchLibrary, error) {
@@ -114,8 +136,8 @@ func (s *SearchStore) Update(id, name string, query trade.EvaluateRequest) (Sear
 		if name == "" {
 			return errors.New("saved search name is empty")
 		}
-		if strings.TrimSpace(query.BaseType) == "" {
-			return errors.New("saved search base type is empty")
+		if !narrows(query) {
+			return errEmptySearch
 		}
 		for i := range lib.Searches {
 			if lib.Searches[i].ID == id {
