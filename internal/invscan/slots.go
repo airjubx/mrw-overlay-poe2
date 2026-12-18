@@ -5,13 +5,15 @@ import (
 	"sort"
 )
 
-// Slots finds the filled item slots of a stash tab in area of pic: the game
-// draws an item's cell on a dark blue ground, in every kind of tab, and an
-// empty slot (a special tab's dimmed picture included) has none of it. A
-// slot is a patch of that ground about as wide as it is high, between
-// minSide and maxSide pixels; larger patches hold gear, which is not read.
-// The slots come row by row.
-func Slots(pic Img, area image.Rectangle, minSide, maxSide int) []image.Rectangle {
+// patch is a connected patch of the blue ground: the box around it and how
+// many of the box's pixels are ground.
+type patch struct {
+	box image.Rectangle
+	n   int
+}
+
+// patches finds the connected patches of the blue ground in area of pic.
+func patches(pic Img, area image.Rectangle) []patch {
 	area = area.Intersect(image.Rect(0, 0, pic.W, pic.H))
 	w, h := area.Dx(), area.Dy()
 	if w <= 0 || h <= 0 {
@@ -24,7 +26,7 @@ func Slots(pic Img, area image.Rectangle, minSide, maxSide int) []image.Rectangl
 			blue[y*w+x] = ground(pic.Pix[i], pic.Pix[i+1], pic.Pix[i+2])
 		}
 	}
-	var out []image.Rectangle
+	var out []patch
 	var stack []int
 	for start := range blue {
 		if !blue[start] {
@@ -51,24 +53,8 @@ func Slots(pic Img, area image.Rectangle, minSide, maxSide int) []image.Rectangl
 				stack = append(stack, q)
 			}
 		}
-		bw, bh := x1-x0+1, y1-y0+1
-		if bw < minSide || bh < minSide || bw > maxSide || bh > maxSide {
-			continue
-		}
-		if d := bw - bh; d*8 > bw || -d*8 > bw {
-			continue
-		}
-		if float64(n) < minGroundShare*float64(bw*bh) {
-			continue
-		}
-		out = append(out, image.Rect(x0, y0, x1+1, y1+1).Add(area.Min))
+		out = append(out, patch{box: image.Rect(x0, y0, x1+1, y1+1).Add(area.Min), n: n})
 	}
-	sort.Slice(out, func(a, b int) bool {
-		if d := out[a].Min.Y - out[b].Min.Y; d > out[a].Dy()/2 || -d > out[a].Dy()/2 {
-			return d < 0
-		}
-		return out[a].Min.X < out[b].Min.X
-	})
 	return out
 }
 
@@ -91,63 +77,132 @@ func StashRest(h int) image.Point {
 	return image.Pt(int(0.30*H), int(0.062*H))
 }
 
+// Kind is the kind of stash tab looked for, by the size of its slots.
+type Kind int
+
+const (
+	// Plain tabs have slots about a twentieth of the game's height: the
+	// plain tab's grid and every special tab's slots (96 to 107 pixels of
+	// ground at 2160).
+	Plain Kind = iota
+	// Quad tabs have slots half that size.
+	Quad
+)
+
+// sides is the range of slot sides of a kind of tab, in pixels, in a game
+// client area height pixels high.
+func (k Kind) sides(height int) (lo, hi int) {
+	h := float64(height)
+	if k == Quad {
+		return int(0.020 * h), int(0.029 * h)
+	}
+	return int(0.040 * h), int(0.058 * h)
+}
+
 // StashSlots finds the slots of the stash tab shown in pic (the StashArea
 // of a game client area height pixels high) that may hold a listed item, as
-// squares of one size. The first sure of them were found by
-// their blue ground (Slots). The rest are guesses: an item that glows (a
-// Perfect essence) covers its ground, so the places the found slots' rows
-// and columns point at, one step past them included, come along when they
-// are lit like a filled slot. What a slot holds is the matcher's to say.
-func StashSlots(pic Img, height int) (slots []image.Rectangle, sure int) {
+// squares of one size, taking the tab for one of the given kind. The first
+// sure of them were found by their blue ground. The rest are guesses: an
+// item that glows (a Perfect essence) covers its ground, so the places the
+// found slots' rows and columns point at, one step past them included, come
+// along when they are lit like a filled slot. What a slot holds is the
+// matcher's to say; a tab of the other kind gives slots that hold nothing.
+func StashSlots(pic Img, height int, kind Kind) (slots []image.Rectangle, sure int) {
 	area := image.Rect(0, 0, pic.W, pic.H)
-	raw := Slots(pic, area, minSlotSide, max(minSlotSide, height/14))
-	if len(raw) == 0 {
-		return nil, 0
+	lo, hi := kind.sides(height)
+	lo = max(lo, minSlotSide)
+	// A slot is a patch about as wide as it is high. Slots side by side or
+	// one above the other may run together where the line between them is
+	// as blue as their ground: such a patch is a whole number of slots long.
+	var found []patch
+	for _, p := range patches(pic, area) {
+		if min(p.box.Dx(), p.box.Dy()) >= lo && float64(p.n) >= minGroundShare*float64(p.box.Dx()*p.box.Dy()) {
+			found = append(found, p)
+		}
 	}
-	// The tab's slots are of one size; patches of another are the panel's
-	// stone or the world behind it.
-	side := func(r image.Rectangle) int { return max(r.Dx(), r.Dy()) }
+	whole := func(length, side int) (int, bool) {
+		k := (length + side/2) / side
+		return k, k >= 1 && abs(length-k*side)*50 <= 6*side+length
+	}
+	// The tab's slots are of one size: the one most patches are as narrow
+	// as, each a slot or a line of them. Only sizes a tab of this kind has
+	// are counted: the panel's stone is flecked with patches of the ground's
+	// blue, smaller ones mostly, which would outnumber a tab's one item.
 	best, bestN := 0, 0
-	for _, r := range raw {
+	for _, p := range found {
+		side := min(p.box.Dx(), p.box.Dy())
+		if side > hi {
+			continue
+		}
 		n := 0
-		for _, o := range raw {
-			if d := side(o) - side(r); d*12 <= side(r) && -d*12 <= side(r) {
+		for _, o := range found {
+			short, long := min(o.box.Dx(), o.box.Dy()), max(o.box.Dx(), o.box.Dy())
+			if _, ok := whole(long, short); ok && abs(short-side)*12 <= side {
 				n++
 			}
 		}
-		if n > bestN || (n == bestN && side(r) > best) {
-			best, bestN = side(r), n
+		if n > bestN || (n == bestN && side > best) {
+			best, bestN = side, n
 		}
 	}
+	if bestN == 0 {
+		// Nothing but blocks of slots run together in both directions: a
+		// plain tab's slots are a set share of the height, a quad tab's half.
+		side := int(plainSlot*float64(height) + 0.5)
+		if kind == Quad {
+			side = int(plainSlot*float64(height)/2 + 0.5)
+		}
+		for _, o := range found {
+			_, okW := whole(o.box.Dx(), side)
+			_, okH := whole(o.box.Dy(), side)
+			if okW && okH && side >= minSlotSide {
+				best, bestN = side, bestN+1
+			}
+		}
+	}
+	if bestN == 0 {
+		return nil, 0
+	}
+	// Every patch a whole number of slots wide and high is cut into them: a
+	// slot, a line of slots, or a block (an item of several slots too, whose
+	// cells then show no listed item). Each slot stays where its own ground
+	// is: a tab may hold several grids, a little off one another.
 	var sides, xs, ys []int
-	var kept []image.Rectangle
-	for _, r := range raw {
-		if d := side(r) - best; d*12 <= best && -d*12 <= best {
-			kept = append(kept, r)
-			sides = append(sides, side(r))
-			xs = append(xs, (r.Min.X+r.Max.X)/2)
-			ys = append(ys, (r.Min.Y+r.Max.Y)/2)
+	for _, p := range found {
+		cols, okW := whole(p.box.Dx(), best)
+		rows, okH := whole(p.box.Dy(), best)
+		if !okW || !okH || cols*rows > maxCells {
+			continue
+		}
+		// A slot alone may have lost an edge to its picture: its longer
+		// side is the slot's. A run is as wide as one slot.
+		side := max(p.box.Dx(), p.box.Dy())
+		if cols*rows > 1 {
+			side = min(p.box.Dx()/cols, p.box.Dy()/rows)
+		}
+		for r := 0; r < rows; r++ {
+			for c := 0; c < cols; c++ {
+				sides = append(sides, side)
+				xs = append(xs, p.box.Min.X+(2*c+1)*p.box.Dx()/(2*cols))
+				ys = append(ys, p.box.Min.Y+(2*r+1)*p.box.Dy()/(2*rows))
+			}
 		}
 	}
 	sort.Ints(sides)
 	s := sides[len(sides)/2]
-	cols, rows := lines(xs, s), lines(ys, s)
 	square := func(cx, cy int) image.Rectangle {
 		return image.Rect(cx-s/2, cy-s/2, cx-s/2+s, cy-s/2+s)
 	}
-	taken := map[[2]int]bool{}
 	dimmest := 255.0
-	for i := range kept {
-		c, r := nearest(cols, xs[i]), nearest(rows, ys[i])
-		if taken[[2]int{c, r}] {
-			continue
-		}
-		taken[[2]int{c, r}] = true
-		sq := square(cols[c], rows[r])
+	for i := range xs {
+		sq := square(xs[i], ys[i])
 		slots = append(slots, sq)
 		dimmest = min(dimmest, light(pic, sq))
 	}
 	sure = len(slots)
+	// The guesses go by the grids' own rows and columns: lines a few pixels
+	// apart are one grid's, lines further apart another's.
+	cols, rows := lines(xs, s/4), lines(ys, s/4)
 	colStep, rowStep := stepOf(cols, s), stepOf(rows, s)
 	allCols := stepped(cols, s, wholeStep(colStep, rowStep), area.Min.X, area.Max.X)
 	allRows := stepped(rows, s, wholeStep(rowStep, colStep), area.Min.Y, area.Max.Y)
@@ -168,6 +223,14 @@ func StashSlots(pic Img, height int) (slots []image.Rectangle, sure int) {
 	}
 	return slots, sure
 }
+
+// maxCells is how many slots one patch may be cut into: a quad tab filled
+// from edge to edge.
+const maxCells = 24 * 24
+
+// plainSlot is the side of a plain stash tab's slot, in heights of the
+// game's client area (104 pixels at 2160).
+const plainSlot = 0.0481
 
 // litShare is how bright a guessed slot is at the least, against the dimmest
 // slot found: an empty slot is dark, a special tab's with its faint picture
@@ -191,31 +254,21 @@ func light(pic Img, r image.Rectangle) float64 {
 	return sum / float64(n)
 }
 
-// lines groups positions closer than a third of a slot into lines (a row's
-// or a column's middle), each at its members' median, in order.
-func lines(at []int, side int) []int {
+// lines groups positions closer than reach into lines (a row's or a
+// column's middle), each at its members' median, in order.
+func lines(at []int, reach int) []int {
 	v := append([]int(nil), at...)
 	sort.Ints(v)
 	var out []int
 	for i := 0; i < len(v); {
 		j := i + 1
-		for j < len(v) && v[j]-v[j-1] <= side/3 {
+		for j < len(v) && v[j]-v[j-1] <= reach {
 			j++
 		}
 		out = append(out, v[(i+j)/2])
 		i = j
 	}
 	return out
-}
-
-func nearest(lines []int, at int) int {
-	best := 0
-	for i, l := range lines {
-		if abs(l-at) < abs(lines[best]-at) {
-			best = i
-		}
-	}
-	return best
 }
 
 func abs(v int) int {

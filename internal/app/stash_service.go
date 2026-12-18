@@ -70,18 +70,39 @@ func (s *AppService) clearStash() func() {
 	}
 }
 
+// readStash finds the listed items of the stash tab in pic (the stash
+// panel's part of a game client area height pixels high): the tab is taken
+// for a plain one first, then for a quad tab, whose slots are half the
+// size. side is the side of the slots read, sure how many slots were found
+// by their ground; noIcons tells slots were found but the item pictures
+// they are told by are not loaded yet.
+func (s *AppService) readStash(pic invscan.Img, height int) (read []invscan.Slot, side, sure int, noIcons bool) {
+	for _, kind := range []invscan.Kind{invscan.Plain, invscan.Quad} {
+		slots, found := invscan.StashSlots(pic, height, kind)
+		if len(slots) == 0 {
+			continue
+		}
+		sure = max(sure, found)
+		m := s.invScanMatcher(slots[0].Dx())
+		if m == nil {
+			noIcons = true
+			continue
+		}
+		if read = m.ReadSlots(pic, slots, found); len(read) > 0 {
+			return read, slots[0].Dx(), found, false
+		}
+	}
+	return nil, 0, sure, noIcons
+}
+
 // stashView looks for a stash tab in shot (the left of the game's client
 // area, height pixels high) and prices the listed items in its slots; ok is
 // false when shot shows no stash.
 func (s *AppService) stashView(shot *image.RGBA, height int) (view ExpeditionView, ok bool) {
 	area := invscan.StashArea(height).Intersect(shot.Bounds())
 	pic := invscan.FromImage(shot, area)
-	slots, sure := invscan.StashSlots(pic, height)
-	if len(slots) == 0 {
-		return view, false
-	}
-	m := s.invScanMatcher(slots[0].Dx())
-	if m == nil {
+	read, _, sure, noIcons := s.readStash(pic, height)
+	if noIcons {
 		if sure < stashLikely {
 			return view, false
 		}
@@ -89,7 +110,6 @@ func (s *AppService) stashView(shot *image.RGBA, height int) (view ExpeditionVie
 		view.Message = "stashLoading"
 		return view, true
 	}
-	read := m.ReadSlots(pic, slots, sure)
 	if len(read) == 0 {
 		return view, false
 	}
@@ -219,22 +239,20 @@ func (s *AppService) captureStash() {
 		return
 	}
 	pic := invscan.FromImage(img, img.Bounds())
-	slots, sure := invscan.StashSlots(pic, height)
-	if len(slots) == 0 {
-		view.Message = "stashNone"
-		s.showInvScan(view, client)
-		return
-	}
-	m := s.invScanMatcher(slots[0].Dx())
-	if m == nil {
+	read, side, _, noIcons := s.readStash(pic, height)
+	if noIcons {
 		s.loadScanIcons()
 		view.Message = "loading"
 		s.showInvScan(view, client)
 		return
 	}
-	read := m.ReadSlots(pic, slots, sure)
+	if len(read) == 0 {
+		view.Message = "stashNone"
+		s.showInvScan(view, client)
+		return
+	}
 	snap := s.eng.Prices()
-	scan := stashlog.Scan{At: time.Now(), Side: float64(slots[0].Dx()) / float64(height)}
+	scan := stashlog.Scan{At: time.Now(), Side: float64(side) / float64(height)}
 	groups := map[string]int{}
 	for _, slot := range read {
 		e, known := invscan.Pick(slot.Entries, slot.Marks)

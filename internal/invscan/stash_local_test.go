@@ -3,6 +3,7 @@ package invscan
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"image"
 	"os"
 	"testing"
@@ -55,8 +56,23 @@ func TestLocalStash(t *testing.T) {
 	start := time.Now()
 	// The shot is the left of a game client area 2160 pixels high.
 	area := StashArea(2160).Intersect(b)
+	// INVSCAN_AREA: the part of the shot to read instead, "x0,y0,x1,y1".
+	if at := os.Getenv("INVSCAN_AREA"); at != "" {
+		var x0, y0, x1, y1 int
+		if _, err := fmt.Sscanf(at, "%d,%d,%d,%d", &x0, &y0, &x1, &y1); err != nil {
+			t.Fatal(err)
+		}
+		area = image.Rect(x0, y0, x1, y1).Intersect(b)
+	}
 	pic = pic.crop(area)
-	slots, sure := StashSlots(pic, 2160)
+	kind := Plain
+	if os.Getenv("INVSCAN_QUAD") != "" {
+		kind = Quad
+	}
+	slots, sure := StashSlots(pic, 2160, kind)
+	for i, r := range slots {
+		t.Logf("slot %2d sure %v %4d,%4d light %.0f", i, i < sure, r.Min.X+area.Min.X, r.Min.Y+area.Min.Y, light(pic, r))
+	}
 	t.Logf("%d slots (%d by their ground) in %v", len(slots), sure, time.Since(start))
 	if len(slots) == 0 {
 		t.Fatal("no slots")

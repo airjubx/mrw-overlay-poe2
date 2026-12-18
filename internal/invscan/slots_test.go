@@ -50,7 +50,7 @@ func TestStashSlots(t *testing.T) {
 			pic.Pix[i], pic.Pix[i+1], pic.Pix[i+2] = 5, 5, 32
 		}
 	}
-	slots, sure := StashSlots(pic, 14*side)
+	slots, sure := StashSlots(pic, 20*side, Plain)
 	if sure != 5 {
 		t.Fatalf("%d slots found by their ground, want 5: %v", sure, slots)
 	}
@@ -79,7 +79,104 @@ func TestStashSlots(t *testing.T) {
 
 func TestStashSlotsWithoutATab(t *testing.T) {
 	pic := stashPicture([]string{"....", "...."}, 48, 54)
-	if slots, _ := StashSlots(pic, 14*48); len(slots) != 0 {
+	if slots, _ := StashSlots(pic, 20*48, Plain); len(slots) != 0 {
 		t.Errorf("slots in an empty tab: %v", slots)
+	}
+}
+
+// Slots one above the other may share their ground across the line between
+// them: the patch they make together is cut back into slots, however long
+// the run and whether or not a slot stands alone anywhere.
+func TestStashSlotsRunTogether(t *testing.T) {
+	// The line between two slots is a pixel or two wide.
+	const side, step = 48, 50
+	join := func(pic Img, col, row int, down bool) {
+		r := image.Rect(20+col*step+10, 20+row*step+side, 20+col*step+30, 20+(row+1)*step)
+		if !down {
+			r = image.Rect(20+col*step+side, 20+row*step+10, 20+(col+1)*step, 20+row*step+30)
+		}
+		for y := r.Min.Y; y < r.Max.Y; y++ {
+			for x := r.Min.X; x < r.Max.X; x++ {
+				i := (y*pic.W + x) * 3
+				pic.Pix[i], pic.Pix[i+1], pic.Pix[i+2] = 5, 5, 32
+			}
+		}
+	}
+	count := func(pic Img) int {
+		slots, sure := StashSlots(pic, 20*side, Plain)
+		for _, s := range slots {
+			off := func(at int) bool { m := (at - 20 + step) % step; return m > 3 && m < step-3 }
+			if s.Dx() != side || s.Dy() != side || off(s.Min.X) || off(s.Min.Y) {
+				t.Errorf("slot %v is off the grid", s)
+			}
+		}
+		return sure
+	}
+	// A column of five: the first two and the last two run together.
+	column := stashPicture([]string{"#..", "#..", "#..", "#..", "#.."}, side, step)
+	join(column, 0, 0, true)
+	join(column, 0, 3, true)
+	if got := count(column); got != 5 {
+		t.Errorf("a column with two pairs run together: %d slots, want 5", got)
+	}
+	// Nothing stands alone: a run of three down, a pair across.
+	runs := stashPicture([]string{"#.##", "#...", "#..."}, side, step)
+	join(runs, 0, 0, true)
+	join(runs, 0, 1, true)
+	join(runs, 2, 0, false)
+	if got := count(runs); got != 5 {
+		t.Errorf("runs only: %d slots, want 5", got)
+	}
+	// A block run together both ways, and nothing else on the tab: the
+	// height (998 pixels) tells a plain tab's slots are 48 pixels.
+	block := stashPicture([]string{"##..", "##.."}, side, step)
+	join(block, 0, 0, true)
+	join(block, 1, 0, true)
+	join(block, 0, 0, false)
+	join(block, 0, 1, false)
+	if slots, sure := StashSlots(block, 998, Plain); sure != 4 {
+		t.Errorf("a block alone: %d slots, want 4: %v", sure, slots)
+	}
+}
+
+// The panel's stone is flecked with the ground's blue: a tab's one item is
+// still found, and a slot keeps its own place though another grid's column
+// stands a few pixels beside it.
+func TestStashSlotsAmongFlecks(t *testing.T) {
+	const side, step = 48, 54
+	pic := stashPicture([]string{"....", "....", "..#."}, side, step)
+	fill := func(r image.Rectangle) {
+		for y := r.Min.Y; y < r.Max.Y; y++ {
+			for x := r.Min.X; x < r.Max.X; x++ {
+				i := (y*pic.W + x) * 3
+				pic.Pix[i], pic.Pix[i+1], pic.Pix[i+2] = 5, 5, 32
+			}
+		}
+	}
+	for i := 0; i < 5; i++ {
+		fill(image.Rect(22+i*40, 24, 22+i*40+34, 24+34))
+	}
+	slots, sure := StashSlots(pic, 20*side, Plain)
+	want := image.Rect(20+2*step, 20+2*step, 20+2*step+side, 20+2*step+side)
+	if sure != 1 || len(slots) != 1 || slots[0] != want {
+		t.Fatalf("one item among flecks: %v (%d by their ground), want %v", slots, sure, want)
+	}
+	// A second grid, its column 11 pixels off the first one's.
+	pic = stashPicture([]string{"#...", "#...", "...."}, side, step)
+	off := image.Rect(20+11, 20+2*step+6, 20+11+side, 20+2*step+6+side)
+	fill(off)
+	for y := off.Min.Y + 12; y < off.Max.Y-12; y++ {
+		for x := off.Min.X + 12; x < off.Max.X-12; x++ {
+			i := (y*pic.W + x) * 3
+			pic.Pix[i], pic.Pix[i+1], pic.Pix[i+2] = 200, 120, 60
+		}
+	}
+	slots, sure = StashSlots(pic, 20*side, Plain)
+	kept := false
+	for _, s := range slots[:sure] {
+		kept = kept || s == off
+	}
+	if sure != 3 || !kept {
+		t.Errorf("a slot of another grid moved: %v, want %v among them", slots[:sure], off)
 	}
 }
