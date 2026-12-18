@@ -49,7 +49,8 @@ function valuesOf(lines) {
 }
 
 function match(block, data) {
-  const rows = data.mods.filter(m => m.affix === block.side && pools.includes(m.pool));
+  // extra: a pool that came with the craft data (pools.mjs).
+  const rows = data.mods.filter(m => m.affix === block.side && (pools.includes(m.pool) || m.extra));
   const text = block.lines.join('\n');
   const want = shape(text);
   const sameShape = m => shape(m.text) === want;

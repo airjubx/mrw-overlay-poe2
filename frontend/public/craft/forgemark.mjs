@@ -40,9 +40,10 @@ export const vialRows = (data, vial) => data.mods.filter(m => m.pool === 'bloodm
 
 // Where a modifier's tier stands, the game shows the league's tag on a
 // Forgemark and on every modifier the Reforging Bench opened (forged), a
-// Bloodmark's or not.
+// Bloodmark's or not. A pool that came with the data can name its own
+// (tierLabel).
 export const leagueTag = 'CoW';
-export const tierTag = mod => mod.forgemark || mod.forged || mod.pool === 'bloodmark' ? leagueTag : `T${mod.tier}`;
+export const tierTag = mod => mod.forgemark || mod.forged || mod.pool === 'bloodmark' ? leagueTag : mod.tierLabel || `T${mod.tier}`;
 
 // The next tier of a modifier's line: same pool, side and family, one tier up.
 export function nextTier(mod, data) {

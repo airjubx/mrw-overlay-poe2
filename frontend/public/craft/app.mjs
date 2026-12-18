@@ -15,6 +15,7 @@ import { lineKey, targetOf, hasTarget, targetReason, fastRunner, stats, histogra
 import { corrupt, corruptReason, corruptOutcomes } from './corrupt.mjs';
 import { parseLibrary, entryFor, sameCraft, addEntry, removeEntry } from './library.mjs';
 import { orbOdds, desecrateOdds, revealOdds, forgeOdds } from './odds.mjs';
+import { withPools, dataPoolIds, poolText } from './pools.mjs';
 import { markName, forgemarks, withBloodmarks, vialRows, forgeReason, markable, applyMark, reforge, tierTag } from './forgemark.mjs';
 import { modChanges, anyChange } from './changes.mjs';
 
@@ -34,7 +35,7 @@ let mode = 'basic', omens = {}, activeOmens = {basic:[],desecrate:[],essence:[],
 let keepOmens = false;
 const specialRemember = {desecrate:'preserved-rib',essence:'greater-essence-of-the-mind',liquid:'potent-liquid-contempt',forge:''};
 // The Bloodmark modifiers (craft-rules.json), added to each class's rows as it loads.
-let bloodmarkList = [];
+let bloodmarkList = [], dataPools = {};
 // Item classes and their defence variants; item.base is the data page
 // ("Gloves_str", "Rings"), so drafts saved before other classes still load.
 let classes = [], pages = {}, bases = {}, manifest = null;
@@ -150,7 +151,7 @@ async function readJSON(path) {
 }
 // A class's modifiers load the first time it is picked.
 async function load(page) {
-  if (!datasets[page]) datasets[page] = withBloodmarks(await readJSON(`data/${page}.mods.json`), bloodmarkList);
+  if (!datasets[page]) datasets[page] = withPools(withBloodmarks(await readJSON(`data/${page}.mods.json`), bloodmarkList), dataPools);
   return datasets[page];
 }
 
@@ -818,13 +819,17 @@ function replaceText(rule) {
 function renderPools() {
   const present = new Set(data().mods.map(m => m.pool));
   const options = [...basePools.filter(p => present.has(p)).map(p => [p, p === 'normal' ? t('pool.normal') : p === 'perfect_essence' ? 'Perfect Essence' : p[0].toUpperCase() + p.slice(1)]),
+    ...dataPoolIds(dataPools).filter(p => present.has(p)).map(p => [p, poolText(dataPools[p], 'label', currentLang()) || p]),
     ...pageRunes().filter(([, r]) => present.has(r.pool)).map(([, r]) => [r.pool, `${r.name} · ${r.label}`])];
   if (!options.some(([p]) => p === pool)) pool = 'normal';
   $('pool').replaceChildren(...options.map(([value, label]) => new Option(label, value)));
   $('pool').value = pool;
   const rune = pageRunes().find(([, r]) => r.pool === pool)?.[1];
-  $('pool-hint').hidden = !rune;
+  // A pool that came with the data brings its own note.
+  const note = dataPoolIds(dataPools).includes(pool) ? poolText(dataPools[pool], 'hint', currentLang()) : '';
+  $('pool-hint').hidden = !rune && !note;
   if (rune) $('pool-hint').textContent = rollPools(item).includes(pool) ? t('pool.runeActive', rune.name) : t('pool.runeInactive', rune.name);
+  else if (note) $('pool-hint').textContent = note;
 }
 
 // What the list's percentages say: with an orb or bone that adds a modifier
@@ -899,9 +904,10 @@ function renderMods() {
     (!['essence','perfect_essence'].includes(pool) || Object.values(specials).some(r => r.operation === 'essence' &&
       essenceRows(data(),r).some(row => row.source_id === m.source_id && row.pool === m.pool)))),listEffects);
   // The base pool and a socketed rune's pool roll together, so their odds
-  // are shares of the combined weight; a rune pool without its rune cannot roll.
+  // are shares of the combined weight; a rune pool without its rune cannot roll,
+  // and nothing rolls a pool that came with the data (pools.mjs).
   const pools = rollPools(item).includes(pool) ? rollPools(item) : [pool];
-  let potential = Object.values(runes).some(r => r.pool === pool) && !rollPools(item).includes(pool) ? []
+  let potential = dataPoolIds(dataPools).includes(pool) || (Object.values(runes).some(r => r.pool === pool) && !rollPools(item).includes(pool)) ? []
     : filterOmenRows(candidates(item, data(), { pool: pools, rarity: 'Rare' }),listEffects);
   if (listEffects.catalyse) potential = catalystBoost(item, potential);
   for (const side of ['Prefix', 'Suffix']) {
@@ -1578,7 +1584,7 @@ try {
     readOptionalJSON('data/craft-rules.json'),
   ]);
   baseData = loadedBases;
-  setCraftRules(craftRules); bloodmarkList = craftRules.bloodmarks || [];
+  setCraftRules(craftRules); bloodmarkList = craftRules.bloodmarks || []; dataPools = craftRules.pools || {};
   rules = mergeRules({ ...loadedRules, ...catalystRules(), ...infuserRules() }, craftRules.currencies); manifest = loadedManifest; classes = classData.classes; bases = classData.bases || {};
   for (const cls of classes) for (const v of cls.variants) pages[v.page] = { cls, attr: v.attr };
   if (rules['greater-orb-of-augmentation']) rules['greater-orb-of-augmentation'].name = 'Greater Orb of Augmentation';
