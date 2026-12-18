@@ -100,7 +100,7 @@ Kod yoksa hiçbir şey çalışmaz. Kod varsa Path of Building kullandığında 
 <p align="center"><img src="docs/market-build.png" alt="Pazar penceresinde bir trade ilanının Build'e etkisi" width="560"></p>
 
 ### Teorik Craft, Alt+F
-Oyunun kendi craft sistemi gibi çalışsın diye yapılmış bir craft simülatörü. Gerçek tabanlar, gerçek mod ağırlıkları ve tier'lar; orb'lar, omen'ler, essence'lar, Desecrate, Fracturing, catalyst'ler, Vaal ve Sanctify, jewel'lar, alloy'lar ve liquid'ler. Orb'u al, eşyaya tıkla, aynı oyundaki gibi. Tıklamadan önce her modun gelme ihtimalini görürsün. Craft'ın sana bugünkü fiyatlarla kaça patladığını hesaplar ve çıkan eşyanın fiyatına bakar. Oyunda bir eşyanın üstündeyken Alt+F'ye basarsan o eşya craft penceresinde açılır, sonraki adımını oradan planlarsın; başka bir yerde basarsan pencere bıraktığın gibi açılır.
+Oyunun kendi craft sistemi gibi çalışsın diye yapılmış bir craft simülatörü. Gerçek tabanlar, gerçek mod ağırlıkları ve tier'lar; orb'lar, omen'ler, essence'lar, Desecrate, Fracturing, catalyst'ler, Vaal ve Sanctify, jewel'lar, alloy'lar ve liquid'ler, bir de ligin Forgemark ve Bloodmark'ları: değişmesini istediğin modları işaretlersin, Reforging Bench'te Reforge ile Fractured modlara dönerler. Orb'u al, eşyaya tıkla, aynı oyundaki gibi. Tıklamadan önce her modun gelme ihtimalini görürsün. Craft'ın sana bugünkü fiyatlarla kaça patladığını hesaplar ve çıkan eşyanın fiyatına bakar. Oyunda bir eşyanın üstündeyken Alt+F'ye basarsan o eşya craft penceresinde açılır, sonraki adımını oradan planlarsın; başka bir yerde basarsan pencere bıraktığın gibi açılır.
 
 <p align="center"><img src="docs/craft.png" alt="Teorik Craft" width="900"></p>
 

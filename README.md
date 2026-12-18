@@ -100,7 +100,7 @@ Without a code nothing runs. With one, Path of Building starts when you use it a
 <p align="center"><img src="docs/market-build.png" alt="Effect on the build on a trade listing in the market window" width="560"></p>
 
 ### Theoretical Craft, Alt+F
-A crafting sim built to behave like the game's own crafting: real bases, real mod weights and tiers, orbs, omens, essences, Desecrate, Fracturing, catalysts, Vaal and Sanctify, jewels, alloys and liquids. Pick up an orb and click the item, just like in game. The window shows the odds of each mod before you click, tracks what the craft has cost you at today's prices, and price-checks the result. Press Alt+F over an item in game and that item opens in the craft window, ready for your next step; anywhere else the window opens as you left it.
+A crafting sim built to behave like the game's own crafting: real bases, real mod weights and tiers, orbs, omens, essences, Desecrate, Fracturing, catalysts, Vaal and Sanctify, jewels, alloys and liquids, and the league's Forgemarks and Bloodmarks: mark the mods you want replaced, then Reforge them into Fractured ones at the Reforging Bench. Pick up an orb and click the item, just like in game. The window shows the odds of each mod before you click, tracks what the craft has cost you at today's prices, and price-checks the result. Press Alt+F over an item in game and that item opens in the craft window, ready for your next step; anywhere else the window opens as you left it.
 
 <p align="center"><img src="docs/craft.png" alt="Theoretical Craft" width="900"></p>
 
