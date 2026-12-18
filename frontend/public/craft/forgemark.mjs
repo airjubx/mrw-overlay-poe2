@@ -38,6 +38,12 @@ export function withBloodmarks(dataset, list) {
 }
 export const vialRows = (data, vial) => data.mods.filter(m => m.pool === 'bloodmark' && m.vials.includes(vial));
 
+// Where a modifier's tier stands, the game shows the league's tag on a
+// Forgemark and on every modifier the Reforging Bench opened (forged), a
+// Bloodmark's or not.
+export const leagueTag = 'CoW';
+export const tierTag = mod => mod.forgemark || mod.forged || mod.pool === 'bloodmark' ? leagueTag : `T${mod.tier}`;
+
 // The next tier of a modifier's line: same pool, side and family, one tier up.
 export function nextTier(mod, data) {
   const shape = statShape(mod.text);
@@ -120,7 +126,7 @@ export function reforge(item, data, random = Math.random) {
     const rows = forgeRows(next, data, index);
     if (!rows.length) throw new Error(t('err.forgeNoPool'));
     const was = next.mods[index].forgemark.was;
-    next.mods[index] = { ...roll(chooseWeighted(rows, random), random), fractured: true,
+    next.mods[index] = { ...roll(chooseWeighted(rows, random), random), fractured: true, forged: true,
       ...(was?.desecrated ? { desecrated: true } : {}), ...(was?.crafted ? { crafted: true } : {}) };
   }
   return next;

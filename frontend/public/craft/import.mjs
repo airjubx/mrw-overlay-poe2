@@ -94,7 +94,9 @@ export function importItem(item, page, data) {
     if (!row) { unmatched.push(block.name || block.lines.join(' / ')); continue; }
     const mod = withValues(row, valuesOf(block.lines));
     if (block.kind === 'desecrated') mod.desecrated = true;
-    if (block.fractured) mod.fractured = true;
+    // The copied text does not say what fractured a modifier. It is read as
+    // the Reforging Bench's, which shows the league's tag for its tier.
+    if (block.fractured) { mod.fractured = true; mod.forged = true; }
     // The game marks crafted affixes; some share their wording with the base pool.
     if (block.kind === 'crafted') mod.crafted = true;
     mods.push(mod);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createItem, manualAdd, currencyReason, applyCurrency, setCraftRules, count } from '../public/craft/engine.mjs';
 import { applicable, unrevealedIndex } from '../public/craft/special.mjs';
-import { markName, forgemarks, withBloodmarks, vialRows, forgeReason, markReason, markable, applyMark, forgeRows, reforge, reforgeReason, nextTier } from '../public/craft/forgemark.mjs';
+import { markName, forgemarks, withBloodmarks, vialRows, forgeReason, markReason, markable, applyMark, forgeRows, reforge, reforgeReason, nextTier, tierTag } from '../public/craft/forgemark.mjs';
 import { forgeOdds } from '../public/craft/odds.mjs';
 import { importItem } from '../public/craft/import.mjs';
 
@@ -270,5 +270,26 @@ Item Level: 81
 Fractured Item` };
   const read = importItem(robe, 'Body_Armours_int', robes);
   assert.deepEqual(read.unmatched, []);
-  assert.equal(read.item.mods.find(m => m.name === "Pope's").fractured, true);
+  const popes = read.item.mods.find(m => m.name === "Pope's");
+  assert.equal(popes.fractured, true);
+  assert.equal(tierTag(popes), 'CoW');
+  assert.equal(tierTag(read.item.mods.find(m => m.name === 'Resplendent')), 'T1');
+});
+
+test('the tier tag: the league tag on a Forgemark and on a Bloodmark modifier', () => {
+  const item = rare(amulets);
+  const marked = applyMark(item, amulets, forge['bloodvial-of-rithva'], indexOf(item, 'Suffix'));
+  assert.equal(tierTag(marked.mods[forgemarks(marked)[0]]), 'CoW');
+  assert.equal(tierTag(vialRows(amulets, 'rithva')[0]), 'CoW');
+  const plain = item.mods.find(m => m.affix === 'Prefix');
+  assert.equal(tierTag(plain), `T${plain.tier}`);
+  const opened = reforge(marked, amulets, zero);
+  assert.equal(tierTag(opened.mods.find(m => m.pool === 'bloodmark')), 'CoW');
+  // What a plain Forgemark opens into keeps its tier, but shows the tag.
+  const robe = rare(robes), at = indexOf(robe, 'Prefix');
+  const forged = reforge(applyMark(robe, robes, forge['undying-hide'], at), robes, zero).mods[at];
+  assert.ok(forged.forged && forged.fractured && Number.isFinite(forged.tier));
+  assert.equal(tierTag(forged), 'CoW');
+  // A Fracturing Orb's modifier is not the bench's.
+  assert.equal(tierTag({ ...plain, fractured: true }), `T${plain.tier}`);
 });

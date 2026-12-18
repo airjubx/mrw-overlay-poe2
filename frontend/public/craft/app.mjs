@@ -15,7 +15,7 @@ import { lineKey, targetOf, hasTarget, targetReason, fastRunner, stats, histogra
 import { corrupt, corruptReason, corruptOutcomes } from './corrupt.mjs';
 import { parseLibrary, entryFor, sameCraft, addEntry, removeEntry } from './library.mjs';
 import { orbOdds, desecrateOdds, revealOdds, forgeOdds } from './odds.mjs';
-import { markName, forgemarks, withBloodmarks, vialRows, forgeReason, markable, applyMark, reforge } from './forgemark.mjs';
+import { markName, forgemarks, withBloodmarks, vialRows, forgeReason, markable, applyMark, reforge, tierTag } from './forgemark.mjs';
 import { modChanges, anyChange } from './changes.mjs';
 
 const $ = id => document.getElementById(id);
@@ -286,10 +286,10 @@ function renderItem() {
     // Like the game's tooltip, the raised value stands alone; the roll and
     // its range go to the hover text.
     const text = element('p', mod.forgemark ? forgeLabel(mod) : mod.unrevealed ? t('mod.unrevealed') : raised ? rolledText(raised) : rolledWithRange(mod), `mod-value${raised ? ' augmented' : ''}`);
-    text.title = mod.forgemark ? t('forge.markHint') : `${mod.name} · ${mod.desecrated ? 'Desecrated' : mod.pool}${mod.fractured && isCrafted(mod) ? ' · Crafted' : ''}${mod.fractured ? ' · Fractured' : ''}${raised ? ` · ${rolledWithRange(mod)} + ${item.catalyst.quality}%` : ''}` +
+    text.title = mod.forgemark ? t('forge.markHint') : `${mod.name}${mod.forged && Number.isFinite(mod.tier) && mod.pool !== 'bloodmark' ? ` · T${mod.tier}` : ''} · ${mod.desecrated ? 'Desecrated' : mod.pool}${mod.fractured && isCrafted(mod) ? ' · Crafted' : ''}${mod.fractured ? ' · Fractured' : ''}${raised ? ` · ${rolledWithRange(mod)} + ${item.catalyst.quality}%` : ''}` +
       (legacy ? `
 ${t('mod.retired')}` : '');
-    const tier = element('span', mod.forgemark ? 'CoW' : isCrafted(mod) ? 'C' : `T${mod.tier}`, 'mod-tier');
+    const tier = element('span', !mod.forgemark && isCrafted(mod) ? 'C' : tierTag(mod), 'mod-tier');
     if (legacy) {
       const mark = element('span', '!', 'retired-tag');
       mark.title = t('mod.retired');
@@ -339,7 +339,7 @@ ${t('mod.retired')}` : '');
     const row = element('div', undefined, 'item-gone');
     const side = element('span', mod.affix, 'mod-side');
     side.append(element('span', t('mod.flag.removed'), 'mod-flag'));
-    row.append(side, element('p', rolledWithRange(mod), 'mod-value'), element('span', isCrafted(mod) ? 'C' : `T${mod.tier}`, 'mod-tier'));
+    row.append(side, element('p', rolledWithRange(mod), 'mod-value'), element('span', isCrafted(mod) ? 'C' : tierTag(mod), 'mod-tier'));
     row.title = `${mod.name} · ${t('mod.flag.removedHint')}`;
     mods.append(row);
   }
@@ -926,10 +926,10 @@ function renderMods() {
       details.open = open.has(details.dataset.family) || Boolean(search);
       const summary = element('summary');
       const title = mods.at(-1).text.replace(/\((-?\d+(?:\.\d+)?)[—–](-?\d+(?:\.\d+)?)\)/g, '#');
-      const visibleTier = existing && mods.find(m => m.source_id === existing.source_id || m.text === existing.text)?.tier;
+      const visibleRow = existing && mods.find(m => m.source_id === existing.source_id || m.text === existing.text);
       const familyChance = chance?.odds && mods.reduce((sum, m) => sum + (chance.odds.get(m.source_id) || 0), 0);
       summary.append(element('span', title, 'family-name'), element('span', (existing ?
-        t('family.onItem', visibleTier ? `T${visibleTier}` : existing.name) : t('family.tiers', mods.length)) +
+        t('family.onItem', visibleRow?.tier ? tierTag(visibleRow) : existing.name) : t('family.tiers', mods.length)) +
         (familyChance ? ` · ${pct(familyChance)}` : ''), 'family-count'));
       if (existing) details.classList.add('has-selected');
       const familyList = element('div', undefined, 'family-list');
@@ -951,10 +951,10 @@ function renderMods() {
         const reason = manualReason(existing ? removeMod(item, existingIndex) : item, row);
         button.disabled = active || Boolean(reason);
         button.title = active ? t('tier.onItem') : reason || (existing ? t('tier.replace') : t('tier.add'));
-        button.setAttribute('aria-label', t('tier.aria', row.name, row.tier, t(active ? 'tier.aria.on' : existing ? 'tier.aria.replace' : 'tier.aria.add')));
+        button.setAttribute('aria-label', t('tier.aria', row.name, tierTag(row), t(active ? 'tier.aria.on' : existing ? 'tier.aria.replace' : 'tier.aria.add')));
         button.onclick = () => attempt(() => commit(existing ? replaceTier(item, existingIndex, row) : addByHand(row),
-          existing ? t('tier.replaced', existing.name, existing.tier, row.name, row.tier) : t('tier.added', row.name, row.tier)));
-        entry.append(element('span', `T${row.tier}`, 'tier-id'), description, button);
+          existing ? t('tier.replaced', existing.name, tierTag(existing), row.name, tierTag(row)) : t('tier.added', row.name, tierTag(row))));
+        entry.append(element('span', tierTag(row), 'tier-id'), description, button);
         // ◎ makes this line and tier the Chaos simulation's target; only rows a
         // Chaos Orb can roll (the base pool and socketed rune pools) have it.
         if (rollPools(item).includes(row.pool)) {

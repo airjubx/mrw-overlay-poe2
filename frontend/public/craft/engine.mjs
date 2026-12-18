@@ -190,7 +190,7 @@ export function replaceTier(item, index, row, random = Math.random) {
   if (reason) throw new Error(reason);
   return { ...item, mods: item.mods.map((mod, i) => i === index ?
     { ...roll(row, random), ...((previous.desecrated || previous.pool === 'desecrated') ? {desecrated:true} : {}),
-      ...(previous.fractured ? {fractured:true} : {}) } : mod) };
+      ...(previous.fractured ? {fractured:true} : {}), ...(previous.forged ? {forged:true} : {}) } : mod) };
 }
 
 // Fracturing locks one random affix. Which affixes it may pick and how many
