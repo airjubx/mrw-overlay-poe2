@@ -70,6 +70,8 @@ Nasıl okuyacağını **Ayarlar → Takip ve map kazancı → Envanter taraması
 
 <p align="center"><img src="docs/map-loot-tracker.png" alt="Takip penceresinde map kazancı" width="560"> <img src="docs/inventory-scan-settings.png" alt="Envanter taraması ayarları" width="300"></p>
 
+**Stash taraması, Alt+U.** Loot'unu envanterde değil stash'te sayıyorsan (örneğin party'de), aynı ayarlardan **Stash scan**'i aç. Alt+U açık olan stash tab'ını okur, içindeki currency'nin değerini ve bir tab'ın ikinci okumasından itibaren önceki okumadan beri neyin girip çıktığını bugünkü fiyatlarla gösterir. Tab, içinde neyin nerede durduğundan tanınır. Stash tuşa basılmadan asla okunmaz; Alt+U da envanteri hiç okumaz.
+
 ### Fiyat sorgulama, Alt+E
 Oyunda eşyanın üstüne gel ve Alt+E'ye bas. Küçük bir pencere eşyayı okur, fiyatını belirleyen birkaç affix'i işaretler ve resmi trade sitesinde arar. Affix'leri, DPS'i ve özellikleri aramaya ekleyip çıkarabilir ya da Hızlı fiyat, Birebir ve Geniş (-%10) arasında geçebilirsin; her eşya türünün neyle başlayacağını Ayarlar → Fiyat sorgulama'dan seçersin. Skills panelindeki gem'leri ve Expedition ödüllerini doğrudan ekrandan da okuyabilir.
 
@@ -102,7 +104,7 @@ Oyunun kendi craft sistemi gibi çalışsın diye yapılmış bir craft simülat
 
 <p align="center"><img src="docs/craft.png" alt="Teorik Craft" width="900"></p>
 
-### Expedition fiyatları ve Well of Souls tier'ları, Alt+Q
+### Expedition fiyatları, Well of Souls tier'ları ve stash fiyatları, Alt+Q
 Runeshape Combinations panelini aç ve Alt+Q'ya bas. Her ödülün yanına, değer gruplarının renginde bir fiyat etiketi gelir. Bir tuşa basmak tek bir okuma demektir; Alt+Q ekranını sürekli izlemez.
 
 <p align="center"><img src="docs/expedition.jpg" alt="Expedition ödül fiyatları" width="800"></p>
@@ -114,6 +116,10 @@ Runeshape Combinations panelini aç ve Alt+Q'ya bas. Her ödülün yanına, değ
 <p align="center"><img src="docs/expedition-box.png" alt="Oyunun üstünde Expedition seçimleri" width="400"> <img src="docs/expedition-history.png" alt="Takip penceresinde Expedition geçmişi" width="480"></p>
 
 **Well of Souls tier'ları.** Aynı tuş Well of Souls'ta da çalışır. Reveal'dan sonra Alt+Q'ya bas: sunulan her modun yanına tier'ı ve değer aralığı gelir; bir Abyss lord'unun modunda lord'un adı yazar. Tier eşyaya göre değişiyorsa önce eşyanın üstünde Alt+E'ye bas. Oyun İngilizce, Almanca, Fransızca, İspanyolca, Portekizce, Rusça, Japonca, Korece ya da Geleneksel Çince'yken çalışır.
+
+**Stash fiyatları.** Ekranda bu ikisi de yoksa Alt+Q açık olan stash tab'ına bakar: içindeki her currency eşyasının (orb, essence, rune, omen, splinter ve benzerleri) altına tane fiyatı, adedi okunan yığınlarda köşesine yığının değeri yazılır. Normal ve özel tab'larda çalışır. Ekipman, unique, waystone ve gem'lere etiket gelmez.
+
+<p align="center"><img src="docs/stash-prices.jpg" alt="Stash tab'ında Alt+Q: her rune'un üstünde fiyatı" width="640"></p>
 
 <p align="center"><img src="docs/well-of-souls.jpg" alt="Well of Souls'ta Alt+Q: sunulan her modun yanında tier'ı ve aralığı, Abyss lord'unun modunda lord'un adı" width="560"></p>
 
@@ -158,9 +164,9 @@ Uygulamanın görünümü de sana kalmış: MrW Default, Dark ya da Light'tan bi
 
 Bir özellik, oyunda gerçekten çalışana ve kurallara uyana kadar yayınlanmaz.
 
-- **Bellek okuma yok, otomatik tuş basma yok.** Uygulama oyunun belleğine dokunmaz, senin yerine tuşa basmaz, tıklamaz. Bir kısayol bir işlem demektir. Hareket ettirdiği tek şey bir anlığına fare imlecidir: Alt+I envanteri okurken ve Otomatik'te XP okumayı açtıysan her map'ten sonra bir kez.
+- **Bellek okuma yok, otomatik tuş basma yok.** Uygulama oyunun belleğine dokunmaz, senin yerine tuşa basmaz, tıklamaz. Bir kısayol bir işlem demektir. Hareket ettirdiği tek şey bir anlığına fare imlecidir: Alt+I envanteri okurken, Alt+Q ya da Alt+U stash'i okurken imleç stash'in üstündeyse ve Otomatik'te XP okumayı açtıysan her map'ten sonra bir kez.
 - **Trade sitesine nazik.** Her istek, trade sitesinin bildirdiği hız sınırlarına uyar. Exceptional tabanlar MrW Overlay'in kendi sunucularında taranır; senin trade kotan sana kalır.
-- **Ekran yalnız sen isteyince okunur.** Expedition, Well of Souls ve gem okuma, her tuşa basışta ekranı bir kez yakalar ve Windows'un kendi OCR'ıyla, oyununun dilinde, senin bilgisayarında okur. Envanter taraması sen Manuel ya da Otomatik seçene kadar kapalıdır. Hiçbir şey yüklenmez.
+- **Ekran yalnız sen isteyince okunur.** Expedition, Well of Souls, stash fiyatları ve gem okuma, her tuşa basışta ekranı bir kez yakalar ve Windows'un kendi OCR'ıyla, oyununun dilinde, senin bilgisayarında okur. Envanter taraması sen Manuel ya da Otomatik seçene kadar kapalıdır. Hiçbir şey yüklenmez.
 - **Oturumun bilgisayarında kalır.** pathofexile.com hesabını bağlarsan oturum Windows DPAPI ile şifrelenir ve yalnız pathofexile.com'a gider.
 - **Zayıf veriyle drop gizlenmez.** Tek ilanı olan bir unique ya da birkaç ilanlı bir exceptional asla gizlenmez.
 - **Açıkta derlenir.** GitHub'daki her sürümün exe'si bu depodan [GitHub Actions](.github/workflows/release.yml) ile derlenir, hiçbir geliştiricinin bilgisayarında değil; indirdiğin şey burada okuyabildiğin koddur.
@@ -231,6 +237,7 @@ Herkese açık veriyi okur: fiyatları MrW Overlay'in GitHub'daki ortak fiyat do
 - **Satış takibi:** varsayılan olarak kapalıdır. Açınca uygulama bağlı oturumla kendi satıcı satışlarını `www.pathofexile.com`'dan okur ve yalnız senin bilgisayarında saklar. Takip penceresindeki **Saklanan satışları sil** onları siler.
 - **Herkese açık profiller:** isteğe bağlıdır. Yalnız yayınlarken ya da takip ederken MrW Overlay profil sunucusuyla (`profiles.mrwproject.com`) konuşulur. Yayınlarsan profilin filtre ayarları, adı, açıklaması ve etiketleri herkese açık olur; hesap adın da yazar olarak görünür. Lig, dil, dosya yolları, ses dosyaları, oturumun ve fiyat ayarların asla gönderilmez. Takip ettiğinde rastgele bir kurulum anahtarının özeti saklanır. Kötüye kullanımı sınırlamak için IP'nin kendisi değil, tuzlanmış özeti tutulur. Yayından kaldırınca profil ve takipçileri silinir.
 - **Envanter taraması:** varsayılan olarak kapalıdır. Açıksa uygulama oyun penceresinin envanter bölümünü yakalar (Manuel: her Alt+I'de; Otomatik: hideout ya da kasabada envanter açıkken saniyede bir kadar) ve bilgisayarında okur. Anahtarları açıksa envanterin altındaki gold'u ve XP çubuğunun tooltip'ini de aynı şekilde okur. Görüntüler saklanmaz; yalnız kesin okunamayan hücrelerin küçük görüntüleri okuma hatalarını bulmak için `%APPDATA%\PoE2Filtre\debug\invscan` altında tutulur (en yeni 60). Karşılaştırdığı eşya görselleri GGG'nin görsel sunucusundan (`web.poecdn.com`) bir kez indirilir. Map kazancı ve süreler bilgisayarında kalır.
+- **Stash taraması:** varsayılan olarak kapalıdır. Açıksa Alt+U oyun penceresinin stash bölümünü yakalar ve bilgisayarında okur. Görüntü saklanmaz. Her tab'dan okunanlar (eşya adları, adetleri ve nerede durdukları) bir sonraki okumayla karşılaştırmak için yalnız bilgisayarında, `%APPDATA%\PoE2Filtre\data\stash_scans.json` dosyasında tutulur. Alt+Q'nun stash fiyatları ekranın aynı bölümünü okur ve hiçbir şey saklamaz.
 - **Fiyat sorgulama:** varsayılan olarak kapalıdır. Kısayola bastığında uygulama eşyanın metnini oyunun kopyalama komutuyla alır ve resmi trade API'sine bir arama gönderir.
 - **Build kıyası:** bir Path of Building kodu yapıştırana kadar kapalıdır. Kod yalnız senin bilgisayarında durur (`%APPDATA%\PoE2Filtre\build.json`; build penceresindeki **Kaldır** onu siler). Path of Building uygulamanın parçası olarak, penceresiz, senin bilgisayarında çalışır ve ağa bağlanmaz.
 

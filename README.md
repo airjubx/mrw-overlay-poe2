@@ -70,6 +70,8 @@ Pick how it reads in **Settings → Tracker and map loot → Inventory scan**. I
 
 <p align="center"><img src="docs/map-loot-tracker.png" alt="Map loot in the Tracker" width="560"> <img src="docs/inventory-scan-settings.png" alt="Inventory scan settings" width="300"></p>
 
+**Stash scan, Alt+U.** If you count your loot in the stash rather than in the inventory (in a party, say), turn on **Stash scan** in the same settings. Alt+U reads the stash tab you have open, shows what its currency is worth and, from the second read of a tab on, what came in and went out since the read before, at today's prices. A tab is recognised by what lies where in it. The stash is never read without the key, and Alt+U never reads the inventory.
+
 ### Price check, Alt+E
 Hover an item in game and press Alt+E. A small window reads the item, ticks the few modifiers that set its price and searches the official trade site. Toggle affixes, DPS and properties in or out, or switch between Quick price, Exact match and Broad (-10%); Settings → Price check sets what each kind of item starts with. It can also read skill gems from the Skills panel and Expedition rewards straight off your screen.
 
@@ -102,7 +104,7 @@ A crafting sim built to behave like the game's own crafting: real bases, real mo
 
 <p align="center"><img src="docs/craft.png" alt="Theoretical Craft" width="900"></p>
 
-### Expedition prices and Well of Souls tiers, Alt+Q
+### Expedition prices, Well of Souls tiers and stash prices, Alt+Q
 Open the Runeshape Combinations panel and press Alt+Q. Every reward gets a price label, coloured by your value groups. One key press is one read: Alt+Q never watches your screen.
 
 <p align="center"><img src="docs/expedition.jpg" alt="Expedition reward prices" width="800"></p>
@@ -116,6 +118,10 @@ Open the Runeshape Combinations panel and press Alt+Q. Every reward gets a price
 **Well of Souls tiers.** The same key works at the Well of Souls. After Reveal, press Alt+Q and each offered modifier gets its tier and value range beside it; an Abyss lord's modifier shows the lord's name. When the tier depends on the item, press Alt+E on the item first. It works with the game in English, German, French, Spanish, Portuguese, Russian, Japanese, Korean and Traditional Chinese.
 
 <p align="center"><img src="docs/well-of-souls.jpg" alt="Alt+Q at the Well of Souls: tier and range beside each offered modifier, the lord's name on an Abyss lord's modifier" width="560"></p>
+
+**Stash prices.** With neither of those on screen, Alt+Q looks at the stash tab you have open: every currency item in it (orbs, essences, runes, omens, splinters and the like) gets the price of one along its bottom, and the worth of its stack in the corner where the count is read. It works in plain and special tabs. Gear, uniques, waystones and gems get no label.
+
+<p align="center"><img src="docs/stash-prices.jpg" alt="Alt+Q on a stash tab: a price on every rune" width="640"></p>
 
 ### Sales tracker, Alt+K
 Your merchant (Ange) sales, day by day, with totals for this game session, today and the league at today's rates, and a search over everything you sold. The app reads your own sales history from pathofexile.com through the browser link, shortly after Ange speaks in game, and keeps it on your PC, so the history keeps growing past the trade site's last 100 sales. An optional small strip over the game shows this session's and the league's earnings: clicks go through to the game, and you can drag it anywhere on the screen. Both stay off until you turn them on.
@@ -158,9 +164,9 @@ The app's own look is up to you: pick MrW Default, Dark or Light, or copy one an
 
 A feature doesn't ship until it really works in game and plays by the rules.
 
-- **No memory reading, no input automation.** The app never touches the game's memory and never presses keys or clicks for you. One hotkey is one action. The only thing it moves is the mouse pointer, for a moment: when Alt+I reads the inventory and, if you turn on experience reading in Automatic, once after each map.
+- **No memory reading, no input automation.** The app never touches the game's memory and never presses keys or clicks for you. One hotkey is one action. The only thing it moves is the mouse pointer, for a moment: when Alt+I reads the inventory, when Alt+Q or Alt+U reads the stash with the pointer over it, and, if you turn on experience reading in Automatic, once after each map.
 - **Gentle with the trade site.** Every request follows the rate limits the trade site announces. Exceptional bases are scanned on MrW Overlay's own servers, so your trade quota stays yours.
-- **Screen reading only when you ask.** Expedition, Well of Souls and gem reading capture the screen once per key press and read it on your PC with Windows' built-in OCR, in your game's language. The inventory scan is off until you pick Manual or Automatic. Nothing is uploaded.
+- **Screen reading only when you ask.** Expedition, Well of Souls, stash prices and gem reading capture the screen once per key press and read it on your PC with Windows' built-in OCR, in your game's language. The inventory scan is off until you pick Manual or Automatic. Nothing is uploaded.
 - **Your session stays on your PC.** If you connect your pathofexile.com account, the session is encrypted with Windows DPAPI and only ever sent to pathofexile.com.
 - **Weak data never hides loot.** A unique with a single listing, or an exceptional with only a few, is never a reason to hide it.
 - **Built in the open.** Every GitHub release exe is built from this repository by [GitHub Actions](.github/workflows/release.yml), never on a developer's machine, so what you download is the code you can read here.
@@ -231,6 +237,7 @@ It reads public data: prices from MrW Overlay's shared price file on GitHub, or,
 - **Sales tracker:** this is off by default. When on, the app reads your own merchant sales from `www.pathofexile.com` with the linked session and keeps them only on your PC. **Delete kept sales** in the Tracker window removes them.
 - **Public profiles:** these are optional. Only publishing or following talks to the MrW Overlay profile server (`profiles.mrwproject.com`). Publishing makes the profile's filter settings, its name, description and tags, and your account name (as the author) public. League, language, file paths, sound files, your session and price settings are never sent. Following stores a hash of a random install key, plus a salted hash of the IP (not the IP itself) to limit abuse. Unpublishing deletes the profile and its followers.
 - **Inventory scan:** this is off by default. When on, the app captures the inventory part of the game window (Manual: at each Alt+I; Automatic: about once a second while you are in a hideout or town with the inventory open) and reads it on your PC. With their switches on, it also reads the gold under the inventory and the experience bar's tooltip the same way. The pictures are not kept, except small pictures of cells it could not read for sure, in `%APPDATA%\PoE2Filtre\debug\invscan` (the newest 60), for finding reading mistakes. The item images it compares against are downloaded once from GGG's image server (`web.poecdn.com`). Map loot and times stay on your PC.
+- **Stash scan:** this is off by default. When on, Alt+U captures the stash part of the game window and reads it on your PC. The picture is not kept. What it read of each tab (item names, counts and where they lie) is kept only on your PC, in `%APPDATA%\PoE2Filtre\data\stash_scans.json`, to compare with the next read. Alt+Q's stash prices read the same part of the screen and keep nothing.
 - **Price check:** this is off by default. When you press the hotkey, the app copies that item's text with the game's copy command and sends a search to the official trade API.
 - **Build comparison:** this is off until you paste a Path of Building code. The code stays on your PC (`%APPDATA%\PoE2Filtre\build.json`; **Remove** in the build window deletes it). Path of Building runs on your PC as part of the app, without a window, and makes no network connection.
 
