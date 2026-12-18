@@ -1,7 +1,8 @@
 import { candidates, rollPools, removable, removeMod, isFull, overlaps } from './engine.mjs';
 import { filterOmenRows } from './omens.mjs';
 import { catalystBoost } from './catalyst.mjs';
-import { boneRows } from './special.mjs';
+import { boneRows, unrevealedIndex } from './special.mjs';
+import { forgemarks, forgeRows } from './forgemark.mjs';
 
 // The chance that one use of the selected currency puts each modifier on the
 // item, by source_id, worked out with the same rules the engine rolls with:
@@ -119,8 +120,36 @@ export function desecrateOdds(item, data, rule, effects) {
 
 // The options an unrevealed Desecrated modifier will offer.
 export function revealOdds(item, data) {
-  const index = item.mods.findIndex(m => m.unrevealed);
+  const index = unrevealedIndex(item);
   if (index < 0) return null;
   const mod = item.mods[index], ctx = mod.revealWith || { effects: { side: null, tags: [], quantity: 1 }, minimum: 1 };
   return offerOdds(boneRows(removeMod(item, index), data, { minimum: ctx.minimum }, ctx.effects).filter(m => m.affix === mod.affix));
+}
+
+// Reforging: the chance each row is on the item once every Forgemark has
+// opened. One Forgemark: P(row) = w(row) / Σw over the rows it can become
+// (its side, its minimum modifier level; a Bloodmark's rows weigh the same).
+// Forgemarks open one after the other and a family comes out once, so with
+// more of them on a side
+//   P(row) = Σ over the marks j of P(mark j becomes row)
+//   P(mark j becomes row) = Σ over what the earlier marks became (families
+//                           f1…) of P(f1…) · w(row) / Σw(rows of j without f1…)
+// The two sides share no family, so each side is worked out on its own.
+export function forgeOdds(item, data) {
+  const out = new Map();
+  for (const side of ['Prefix', 'Suffix']) {
+    const lists = forgemarks(item).filter(i => item.mods[i].affix === side).map(i => families(forgeRows(item, data, i)));
+    const walk = (j, taken, reach) => {
+      const list = lists[j].filter(group => !taken.some(sample => overlaps(sample, group.sample)));
+      const total = list.reduce((sum, group) => sum + group.weight, 0);
+      if (!total) return;
+      for (const group of list) {
+        const p = reach * group.weight / total;
+        spread(out, group, p);
+        if (j + 1 < lists.length) walk(j + 1, [...taken, group.sample], p);
+      }
+    };
+    if (lists.length) walk(0, [], 1);
+  }
+  return out;
 }

@@ -14,14 +14,15 @@ import { baseStats, requirementLine } from './stats.mjs';
 import { lineKey, targetOf, hasTarget, targetReason, fastRunner, stats, histogram } from './simulate.mjs';
 import { corrupt, corruptReason, corruptOutcomes } from './corrupt.mjs';
 import { parseLibrary, entryFor, sameCraft, addEntry, removeEntry } from './library.mjs';
-import { orbOdds, desecrateOdds, revealOdds } from './odds.mjs';
+import { orbOdds, desecrateOdds, revealOdds, forgeOdds } from './odds.mjs';
+import { markName, forgemarks, withBloodmarks, vialRows, forgeReason, markable, applyMark, reforge } from './forgemark.mjs';
 import { modChanges, anyChange } from './changes.mjs';
 
 const $ = id => document.getElementById(id);
 const clone = object => structuredClone(object);
 const shortNames = { transmute: 'Transmutation', aug: 'Augmentation', regal: 'Regal', exalted: 'Exalted', chaos: 'Chaos', annu: 'Annulment', divine: 'Divine', fracture: 'Fracturing', vaal: 'Vaal' };
 const order = ['transmute', 'aug', 'regal', 'exalted', 'chaos', 'annu', 'divine', 'fracture', 'vaal'];
-const basePools = ['normal', 'desecrated', 'essence', 'perfect_essence'];
+const basePools = ['normal', 'desecrated', 'essence', 'perfect_essence', 'bloodmark'];
 let item = createItem(), datasets = {}, rules = {}, selected = 'transmute', tier = '', pool = 'normal';
 let history = [], undo = [], ready = false;
 let runes = {}, specials = {}, specialSelected = 'preserved-rib', prices = {currency:[]}, priceOverrides = {}, archives = [], sessionStart = new Date().toISOString();
@@ -31,7 +32,9 @@ let mode = 'basic', omens = {}, activeOmens = {basic:[],desecrate:[],essence:[],
 // In the game an omen is used up with the currency; keepOmens leaves it
 // ticked for the next press (each press still pays for one).
 let keepOmens = false;
-const specialRemember = {desecrate:'preserved-rib',essence:'greater-essence-of-the-mind',liquid:'potent-liquid-contempt'};
+const specialRemember = {desecrate:'preserved-rib',essence:'greater-essence-of-the-mind',liquid:'potent-liquid-contempt',forge:''};
+// The Bloodmark modifiers (craft-rules.json), added to each class's rows as it loads.
+let bloodmarkList = [];
 // Item classes and their defence variants; item.base is the data page
 // ("Gloves_str", "Rings"), so drafts saved before other classes still load.
 let classes = [], pages = {}, bases = {}, manifest = null;
@@ -147,7 +150,7 @@ async function readJSON(path) {
 }
 // A class's modifiers load the first time it is picked.
 async function load(page) {
-  if (!datasets[page]) datasets[page] = await readJSON(`data/${page}.mods.json`);
+  if (!datasets[page]) datasets[page] = withBloodmarks(await readJSON(`data/${page}.mods.json`), bloodmarkList);
   return datasets[page];
 }
 
@@ -255,13 +258,23 @@ function renderItem() {
     if (change?.enchant) flag(row, row.firstChild);
     mods.append(row);
   }
+  // A Forgemark currency was used on the item: the affix is picked here, as
+  // in the game's own window.
+  if (picking) {
+    const banner = element('div', undefined, 'pick-banner');
+    const cancel = element('button', '×', 'pick-cancel');
+    cancel.title = t('forge.pickCancel'); cancel.setAttribute('aria-label', t('forge.pickCancel'));
+    cancel.onclick = () => { stopPick(); status(t('forge.pickCancelled')); };
+    banner.append(element('strong', t(specials[picking]?.mark === 'upgrade' ? 'forge.pickUpgrade' : 'forge.pickReplace')), cancel);
+    mods.append(banner);
+  }
   if (!item.mods.length) mods.append(element('p', item.rarity === 'Rare' ? t('empty.rare') : t('empty.other'), 'empty-item'));
   // Laid out like the game's tooltip: prefixes then suffixes, the side named
   // once on the left, the tier on the right (C for crafted), the roll with its
   // range. A click on a line opens its roll editor and remove button.
   let lastSide = '';
   sortedMods(item).forEach(({ mod, index }) => {
-    const kind = mod.unrevealed ? 'unrevealed' : mod.fractured ? 'fractured' : isCrafted(mod) ? 'crafted' : isDesecrated(mod) ? 'desecrated' : 'explicit';
+    const kind = mod.forgemark ? 'forgemark' : mod.unrevealed ? 'unrevealed' : mod.fractured ? 'fractured' : isCrafted(mod) ? 'crafted' : isDesecrated(mod) ? 'desecrated' : 'explicit';
     const legacy = isRetired(mod, data());
     const row = element('div', undefined, `item-mod ${kind}${isDesecrated(mod) && kind !== 'desecrated' ? ' desecrated-bg' : ''}${legacy ? ' retired' : ''}`);
     row.dataset.index = String(index);
@@ -272,11 +285,11 @@ function renderItem() {
     const raised = mod.unrevealed ? null : augmentedMod(mod, item);
     // Like the game's tooltip, the raised value stands alone; the roll and
     // its range go to the hover text.
-    const text = element('p', mod.unrevealed ? t('mod.unrevealed') : raised ? rolledText(raised) : rolledWithRange(mod), `mod-value${raised ? ' augmented' : ''}`);
-    text.title = `${mod.name} · ${mod.desecrated ? 'Desecrated' : mod.pool}${mod.fractured && isCrafted(mod) ? ' · Crafted' : ''}${mod.fractured ? ' · Fractured' : ''}${raised ? ` · ${rolledWithRange(mod)} + ${item.catalyst.quality}%` : ''}` +
+    const text = element('p', mod.forgemark ? forgeLabel(mod) : mod.unrevealed ? t('mod.unrevealed') : raised ? rolledText(raised) : rolledWithRange(mod), `mod-value${raised ? ' augmented' : ''}`);
+    text.title = mod.forgemark ? t('forge.markHint') : `${mod.name} · ${mod.desecrated ? 'Desecrated' : mod.pool}${mod.fractured && isCrafted(mod) ? ' · Crafted' : ''}${mod.fractured ? ' · Fractured' : ''}${raised ? ` · ${rolledWithRange(mod)} + ${item.catalyst.quality}%` : ''}` +
       (legacy ? `
 ${t('mod.retired')}` : '');
-    const tier = element('span', isCrafted(mod) ? 'C' : `T${mod.tier}`, 'mod-tier');
+    const tier = element('span', mod.forgemark ? 'CoW' : isCrafted(mod) ? 'C' : `T${mod.tier}`, 'mod-tier');
     if (legacy) {
       const mark = element('span', '!', 'retired-tag');
       mark.title = t('mod.retired');
@@ -415,6 +428,14 @@ const rolledWithRange = mod => {
   }).replace(/<br\s*\/?\s*>/gi, '\n');
 };
 let openMod = '';
+// A Forgemark's line on the item: its kind, and what it holds until it opens.
+const vialName = vial => vial ? vial[0].toUpperCase() + vial.slice(1) : '';
+function forgeLabel(mod) {
+  const mark = mod.forgemark;
+  if (mark.mark === 'upgrade') return `${mod.name} · ${rolledWithRange(mark.was)}`;
+  if (mark.mark === 'bloodmark') return `${mod.name} · ${vialName(mark.vial)}`;
+  return mod.name + (mark.minimum ? t('forge.minShort', mark.minimum) : '');
+}
 
 function payment(id,rule) {
   const usage = usageEntry(id,rule.name,prices);
@@ -474,7 +495,28 @@ const usableOmens = (context,id,rule) => {
 };
 const effectsFor = (context,id,rule) => omenEffects(omens,usableOmens(context,id,rule),id,rule,data());
 const operationPayments = (context,id,rule) => [payment(id,rule),...usableOmens(context,id,rule).map(id => payment(id,omens[id]))];
+// A Forgemark currency is used on one affix of the item: with it in hand, a
+// click on the affix marks it, so the panel has no apply button.
+const forgeDetail = rule => t(`forge.detail.${['greater', 'perfect'].includes(rule.mark) ? 'forgemark' : rule.mark}`) +
+  (rule.minimum ? t('effect.minLevel', rule.minimum) : '') +
+  (rule.mark === 'bloodmark' ? t('forge.bloodCount', vialRows(data(), rule.vial).length) : '');
+function renderForge() {
+  const rule = specials[specialSelected];
+  $('special-field').hidden = true; $('essence-grid').hidden = true; $('desecrate-note').hidden = true;
+  $('special-omens').replaceChildren(); $('special-apply').hidden = true;
+  if (!rule) { $('special-name').textContent = ''; $('special-detail').textContent = t('err.notForClass'); return; }
+  const usage = payment(specialSelected, rule);
+  $('special-price').disabled = Boolean(item.reveal);
+  $('special-price').value = usage.unit_ex == null ? '' : Math.round(usage.unit_ex * 100) / 100;
+  $('special-price').placeholder = t('special.priceUnknown');
+  $('special-name').textContent = `${rule.name} · ${markName(rule)}`;
+  setIcon($('special-icon'), rule.icon);
+  $('special-detail').textContent = forgeReason(item, data(), rule) || forgeDetail(rule);
+}
+
 function renderSpecials() {
+  if (mode === 'forge') { renderForge(); return; }
+  $('special-apply').hidden = false;
   const context = mode === 'essence' || mode === 'liquid' ? mode : 'desecrate';
   const visible = Object.entries(specials).filter(([id,r]) => applicable(r,data()) &&
     r.operation === context && (r.operation !== 'essence' || (essenceTier(id,r) && essenceRows(data(),r).length)));
@@ -593,7 +635,18 @@ function renderBones(visible) {
 // reveal and allows one reroll of the three options.
 const echoId = 'omen-of-abyssal-echoes';
 let echoChosen = false;
-function renderReveal() {
+function renderReveal() { renderWell(); renderBench(); }
+// The Reforging Bench: every Forgemark on the item opens at once.
+function renderBench() {
+  const marks = forgemarks(item);
+  if (!marks.length || item.reveal) return;
+  const box = $('reveal-choices');
+  box.append(element('h3', t('forge.waiting', marks.length)), element('p', t('forge.waitingHint'), 'hint'));
+  const open = element('button', t('forge.reforge'), 'primary');
+  open.onclick = () => attempt(() => commit(reforge(item, data()), t('forge.done', marks.length)));
+  box.append(open);
+}
+function renderWell() {
   const box = $('reveal-choices'); box.replaceChildren();
   const index = unrevealedIndex(item);
   if (item.reveal) {
@@ -708,6 +761,24 @@ function renderCurrencies() {
     essenceButton.onclick = () => { drop(); selectMode('essence'); status(t('essence.pickHint')); };
     other.append(essenceButton);
   }
+  // Forgemarks: what fits this item class, in one row.
+  const forges = Object.entries(specials).filter(([,r]) => r.operation === 'forge' && applicable(r,data()));
+  if (forges.length) {
+    const row = currencyRow('Forgemark');
+    for (const [id,rule] of forges) {
+      const reason = forgeReason(item,data(),rule);
+      const button = element('button',undefined,`currency${reason ? ' unavailable' : ''}`);
+      button.setAttribute('aria-label',rule.name);
+      button.setAttribute('aria-pressed',String(mode === 'forge' && specialSelected === id));
+      button.title = reason ? `${rule.name}: ${reason}` : `${rule.name} · ${markName(rule)}`;
+      button.append(iconElement(rule.icon, true),element('span',rule.name));
+      button.onclick = () => {
+        if (held?.id === id) { drop(); return; }
+        selectMode('forge',id); hold(id, rule.icon); status(reason || t('forge.holdHint'));
+      };
+      row.append(button);
+    }
+  }
   const rule = rules[selected];
   renderOmens('basic',selected,rule);
   const omenEffect = effectsFor('basic',selected,rule);
@@ -778,6 +849,8 @@ function listOdds() {
       if (reason) return { name: rule.name, reason };
       return { name: rule.name, odds: desecrateOdds(item, data(), rule, effects), kind: 'offer', minimum: rule.minimum };
     }
+    // Forgemarks on the item: what the Reforging Bench will make of them.
+    if (mode === 'forge' && forgemarks(item).length) return { odds: forgeOdds(item, data()), kind: 'forge' };
   } catch { /* conflicting omens: the plain shares */ }
   return null;
 }
@@ -787,8 +860,9 @@ const pct = p => `${num(p * 100, p < 0.001 ? 4 : 3)}%`;
 // result gives (Essence of the Breach's quality, Contempt's extra affix)
 // comes fractured, as it does when crafted.
 function addByHand(row) {
+  if (row.pool === 'bloodmark' && item.mods.some(m => m.pool === 'bloodmark' || m.forgemark?.mark === 'bloodmark')) throw new Error(t('err.oneBloodmark'));
   const next = manualAdd(item, row);
-  if (!comesFractured(row, specials)) return next;
+  if (row.pool !== 'bloodmark' && !comesFractured(row, specials)) return next;
   return { ...next, mods: next.mods.map((m, i) => i === next.mods.length - 1 ? { ...m, fractured: true } : m) };
 }
 
@@ -1041,12 +1115,13 @@ $('undo').onclick = () => {
 };
 $('special').onchange = () => { specialSelected = $('special').value; specialRemember[mode] = specialSelected; render(); persist(); };
 function selectMode(context,id) {
+  picking = null;
   mode = context;
   if (mode !== 'basic') {
     specialSelected = id || specialRemember[mode];
     specialRemember[mode] = specialSelected;
   }
-  pool = mode === 'desecrate' ? 'desecrated' : mode === 'essence' ? 'essence' : 'normal';
+  pool = mode === 'desecrate' ? 'desecrated' : mode === 'essence' ? 'essence' : mode === 'forge' && specials[specialSelected]?.mark === 'bloodmark' ? 'bloodmark' : 'normal';
   $('pool').value = pool; render(); persist();
 }
 $('special-price').onchange = () => attempt(() => {
@@ -1090,19 +1165,44 @@ function hold(id, icon) {
 }
 function drop() {
   if (!held) return;
-  held = null; ghost.hidden = true;
+  const picked = picking;
+  held = null; picking = null; ghost.hidden = true;
   document.body.classList.remove('holding');
+  if (picked) renderItem();
   markTarget();
+}
+// Picking the affix for a Forgemark currency. The held orb hides the pointer
+// and covers more than one affix line, so the currency is first used on the
+// item, like in the game; it is then set aside, the pointer comes back, and
+// the affix is picked from the item card. It returns to the hand afterwards.
+let picking = null;
+function startPick() {
+  picking = specialSelected;
+  ghost.hidden = true; document.body.classList.remove('holding');
+  renderItem(); markTarget();
+  status(t(specials[picking]?.mark === 'upgrade' ? 'forge.pickUpgrade' : 'forge.pickReplace'));
+}
+function stopPick() {
+  if (!picking) return;
+  picking = null;
+  if (held) { ghost.hidden = false; document.body.classList.add('holding'); }
+  renderItem(); markTarget();
 }
 // The button the held currency would press, and whether it can now.
 function heldAction() {
   if (!held) return null;
+  // A Forgemark currency waits for a click on an affix (markClicked).
+  if (mode === 'forge') {
+    const rule = specials[specialSelected], reason = rule ? forgeReason(item, data(), rule) : t('err.notForClass');
+    return { forge: rule, ok: !reason, reason };
+  }
   const button = mode === 'basic' ? $('apply') : $('special-apply');
   const detail = mode === 'basic' ? $('selected-detail') : $('special-detail');
   return { button, ok: !button.disabled && !item.reveal, reason: item.reveal ? t('err.pendingReveal') : detail.textContent };
 }
 function markTarget() {
   const action = heldAction();
+  $('item-card').classList.toggle('picking', Boolean(picking));
   $('item-card').classList.toggle('target-ok', Boolean(action?.ok));
   $('item-card').classList.toggle('target-bad', Boolean(action && !action.ok));
   $('item-card').title = action && !action.ok ? action.reason : '';
@@ -1116,8 +1216,14 @@ let overCard = false;
 function markRemoval(action) {
   const rows = [...$('item-mods').querySelectorAll('.item-mod')];
   for (const row of rows) {
-    row.classList.remove('may-remove', 'kept');
+    row.classList.remove('may-remove', 'may-mark', 'kept');
     row.querySelector('.remove-odds')?.remove();
+  }
+  // A Forgemark currency: the affixes it can be used on.
+  if ((overCard || picking) && action?.ok && action.forge) {
+    const options = markable(item, data(), action.forge);
+    for (const row of rows) row.classList.add(options.includes(Number(row.dataset.index)) ? 'may-mark' : 'kept');
+    return;
   }
   const rule = rules[selected];
   if (!overCard || !action?.ok || mode !== 'basic' || !rule || !['del', 'del_add'].includes(rule.afterTrigger)) return;
@@ -1141,16 +1247,34 @@ $('item-card').addEventListener('mouseleave', () => { overCard = false; markTarg
 document.addEventListener('mousemove', event => {
   if (held) ghost.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`;
 });
-document.addEventListener('contextmenu', event => { if (held) { event.preventDefault(); drop(); status(t('currency.dropped')); } });
-document.addEventListener('keydown', event => { if (event.key === 'Escape' && held && $('base-pop').hidden) { drop(); status(t('currency.dropped')); } });
+// Right click or Esc: out of the affix pick first, then the currency goes down.
+function putDown() {
+  if (picking) { stopPick(); status(t('forge.pickCancelled')); } else { drop(); status(t('currency.dropped')); }
+}
+document.addEventListener('contextmenu', event => { if (held) { event.preventDefault(); putDown(); } });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && held && $('base-pop').hidden) putDown(); });
 // F11 inside the craft page sizes the app window (the host page owns it).
 document.addEventListener('keydown', event => { if (event.key === 'F11') { event.preventDefault(); parent.postMessage({ type: 'craft-size' }, location.origin); } });
 $('item-card').addEventListener('click', event => {
   const action = heldAction();
   if (!action || event.target.closest('button, input, select, label')) return;
   if (!action.ok) { status(action.reason, 'error'); return; }
+  if (action.forge) {
+    if (!picking) startPick(); else markClicked(event.target.closest('.item-mod'), action.forge);
+    return;
+  }
   action.button.click();
 });
+function markClicked(row, rule) {
+  if (!row) { status(t('forge.pickMod'), 'error'); return; }
+  attempt(() => {
+    const index = Number(row.dataset.index), was = item.mods[index];
+    const next = applyMark(item, data(), rule, index);
+    // Marked: the currency is back in the hand for the next affix.
+    picking = null; ghost.hidden = false; document.body.classList.add('holding');
+    commit(next, t('forge.marked', markName(rule), was ? rolledText(was) : ''), [payment(specialSelected, rule)]);
+  });
+}
 // The price check's ⚒ button sends the item the player copied in game.
 async function importCopied(copied) {
   const where = pageFor(copied, { classes, bases });
@@ -1454,7 +1578,7 @@ try {
     readOptionalJSON('data/craft-rules.json'),
   ]);
   baseData = loadedBases;
-  setCraftRules(craftRules);
+  setCraftRules(craftRules); bloodmarkList = craftRules.bloodmarks || [];
   rules = mergeRules({ ...loadedRules, ...catalystRules(), ...infuserRules() }, craftRules.currencies); manifest = loadedManifest; classes = classData.classes; bases = classData.bases || {};
   for (const cls of classes) for (const v of cls.variants) pages[v.page] = { cls, attr: v.attr };
   if (rules['greater-orb-of-augmentation']) rules['greater-orb-of-augmentation'].name = 'Greater Orb of Augmentation';
@@ -1469,9 +1593,10 @@ try {
     if (saved?.format === 2 && pages[saved.item?.base] && Array.isArray(saved.history) && Array.isArray(saved.item.mods)) {
       item = saved.item; history = saved.history; archives = saved.archives || []; sessionStart = saved.sessionStart;
       priceOverrides = saved.priceOverrides || {}; restored = true;
-      mode = ['basic','desecrate','essence'].includes(saved.mode) ? saved.mode : 'basic';
+      mode = ['basic','desecrate','essence','forge'].includes(saved.mode) ? saved.mode : 'basic';
       if (saved.selected && supported(saved.selected) && rules[saved.selected]) { selected = saved.selected; tier = rules[selected].tier || ''; }
-      for (const context of ['desecrate','essence']) if (specials[saved.specialRemember?.[context]]?.operation === context) specialRemember[context] = saved.specialRemember[context];
+      for (const context of ['desecrate','essence','forge']) if (specials[saved.specialRemember?.[context]]?.operation === context) specialRemember[context] = saved.specialRemember[context];
+      if (mode === 'forge' && !specialRemember.forge) mode = 'basic';
       if (saved.activeOmens && ['basic','desecrate','essence'].every(k=>Array.isArray(saved.activeOmens[k]))) activeOmens = saved.activeOmens;
       keepOmens = saved.keepOmens === true;
       if (mode !== 'basic') specialSelected = specialRemember[mode];

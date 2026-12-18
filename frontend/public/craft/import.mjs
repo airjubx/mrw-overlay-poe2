@@ -11,7 +11,9 @@ const header = /^\{\s*((?:(?:Desecrated|Crafted|Fractured)\s+)*)(Prefix|Suffix|I
 const range = /\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g;
 const note = /(?:\s+\((?:fractured|crafted|desecrated|augmented|implicit|rune|enchant)\))+$/i;
 const number = /-?\d+(?:\.\d+)?/g;
-const pools = ['normal', 'desecrated', 'essence', 'perfect_essence', 'liquid', 'marksman', 'decay', 'berserking', 'chronomancy', 'soul', 'destruction'];
+// A value the game does not scale is marked on its line ("Grants Skill: Impurity — Unscalable Value").
+const unscalable = /\s+[—–-]\s+Unscalable Value$/i;
+const pools = ['normal', 'desecrated', 'essence', 'perfect_essence', 'liquid', 'marksman', 'decay', 'berserking', 'chronomancy', 'soul', 'destruction', 'bloodmark'];
 
 // "41(39-42)% increased Energy Shield" and "(39—42)% increased Energy
 // Shield" both become "#% increased Energy Shield".
@@ -37,7 +39,7 @@ export function affixBlocks(raw) {
     }
     if (!current) continue;
     if (!line || line.startsWith('---')) { current = null; continue; }
-    current.lines.push(line.replace(note, ''));
+    current.lines.push(line.replace(note, '').replace(unscalable, ''));
   }
   return blocks;
 }

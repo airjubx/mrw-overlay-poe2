@@ -300,3 +300,14 @@ a { color: var(--gold); white-space: nowrap; }
 .mod-editor .remove { min-height: 30px; padding: .2rem .6rem; font-size: .78rem; background: transparent; border-color: var(--line); color: var(--muted); }
 .mod-editor .remove:hover { color: var(--bad); border-color: var(--bad); }
 .slot-summary .full b { color: var(--gold); }
+/* Forgemarks: an unfinished modifier until the item is reforged; with a
+   Forgemark currency in hand, the affixes it can be used on. */
+.item-mod.forgemark { background: linear-gradient(90deg, oklch(48% .15 25 / .30), transparent 75%); }
+.item-mod.forgemark .mod-value { color: oklch(78% .11 25); font-style: italic; }
+.item-mod.may-mark { box-shadow: inset 3px 0 var(--gold); background: linear-gradient(90deg, oklch(70% .12 85 / .16), transparent 70%); }
+/* Picking the affix a Forgemark currency replaces: the affixes it can take
+   stand out, the one under the pointer most. */
+.pick-banner { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); padding: .3rem .4rem; margin-bottom: .2rem; border-bottom: 1px solid var(--gold-dim); color: var(--gold); font-size: .9rem; font-style: italic; }
+.pick-banner .pick-cancel { min-height: 0; padding: 0 .45rem; line-height: 1.4; }
+.item-card.picking .item-mod.may-mark:hover { box-shadow: inset 0 0 0 1px var(--gold), inset 3px 0 var(--gold); background: oklch(70% .12 85 / .28); }
+.item-card.picking .item-mod.kept { cursor: not-allowed; }

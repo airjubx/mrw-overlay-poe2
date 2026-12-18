@@ -123,7 +123,8 @@ const asResult = (mod, rule) => rule.fracturedResult ? { ...mod, fractured: true
 export const comesFractured = (row, specials) => Object.values(specials || {}).some(rule => rule.fracturedResult &&
   row.name === rule.name && (rule.operation === 'liquid' ? row.pool === 'liquid' : row.pool === rule.pool));
 
-export const unrevealedIndex = item => item.mods.findIndex(m => m.unrevealed);
+// A Forgemark is unfinished too, but opens at the Reforging Bench (forgemark.mjs).
+export const unrevealedIndex = item => item.mods.findIndex(m => m.unrevealed && !m.forgemark);
 
 // Up to three options from distinct families on the unrevealed modifier's
 // side, weighted again on every roll.
