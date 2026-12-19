@@ -61,6 +61,53 @@ test('an armour piece is searched by its largest defence in place of the lines b
   assert.deepEqual(quickPicks(robe, [{ id: 'es', base: 412 }, { id: 'ev', base: 0 }]).map((p) => p.key), ['prop:es', 'cold'])
 })
 
+test('elemental resistances are searched by their total, whichever element they are', () => {
+  const total = (key, text, statId) => mod(key, text, 0, { type: 'pseudo', statId })
+  const ring = item({
+    class: 'Rings',
+    mods: [
+      mod('implicit', '+25% to Cold Resistance', 0, { type: 'implicit' }),
+      mod('fire', '+40(36-40)% to Fire Resistance', 2),
+      mod('cold', '+31(31-35)% to Cold Resistance', 3),
+      mod('chaos', '+19(18-21)% to Chaos Resistance', 2),
+      mod('life', '+120(110-124) to maximum Life', 2),
+      mod('rarity', '18(15-18)% increased Rarity of Items found', 2),
+      mod('mana', '+90(85-99) to maximum Mana', 3),
+      total('fireTotal', '+40% total to Fire Resistance', 'pseudo.pseudo_total_fire_resistance'),
+      total('elemental', '+96% total Elemental Resistance', 'pseudo.pseudo_total_elemental_resistance'),
+      total('all', '+115% total Resistance', 'pseudo.pseudo_total_resistance'),
+    ],
+  })
+  // Two resistance modifiers are one pick; the place they leave goes to the next.
+  assert.deepEqual(quickPicks(ring, []).map((p) => p.key), ['rarity', 'life', 'elemental', 'chaos'])
+  const list = choices(ring)
+  applyPreset('quick', ring, list, [])
+  assert.deepEqual(ticked(list), ['chaos', 'life', 'rarity', 'elemental'])
+  const folded = Object.fromEntries(list.map((c) => [c.mod.key, c.folded]))
+  assert.equal(folded.elemental, false)
+  assert.equal(folded.fireTotal, true)
+  assert.equal(folded.fire, false)
+  applyPreset('exact', ring, list, [])
+  assert.deepEqual(ticked(list), ['implicit', 'fire', 'cold', 'chaos', 'life', 'rarity', 'mana'])
+
+  // One element, and a modifier of all three.
+  const boots = item({
+    class: 'Boots',
+    mods: [mod('light', '+38(36-40)% to Lightning Resistance', 2), total('elemental', '+38% total Elemental Resistance', 'pseudo.pseudo_total_elemental_resistance')],
+  })
+  assert.deepEqual(quickPicks(boots, []).map((p) => p.key), ['elemental'])
+  const amulet = item({
+    class: 'Amulets',
+    mods: [mod('all', '+16(13-16)% to all Elemental Resistances', 2), total('elemental', '+48% total Elemental Resistance', 'pseudo.pseudo_total_elemental_resistance')],
+  })
+  assert.deepEqual(quickPicks(amulet, []).map((p) => p.key), ['elemental'])
+  // A modifier with a line of another kind stays its own.
+  const hybrid = item({
+    mods: [mod('mix', '+30% to Fire Resistance\n+40 to maximum Life', 2), total('elemental', '+30% total Elemental Resistance', 'pseudo.pseudo_total_elemental_resistance')],
+  })
+  assert.deepEqual(quickPicks(hybrid, []).map((p) => p.key), ['mix'])
+})
+
 test('a poor item is still searched by its best modifier', () => {
   const ring = item({ class: 'Rings', mods: [mod('fire', 'Adds 5 to 9 Fire damage to Attacks', 7), mod('int', '+8 to Intelligence', 7)] })
   assert.deepEqual(quickPicks(ring, []).map((p) => p.key), ['fire'])

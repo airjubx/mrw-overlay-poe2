@@ -180,6 +180,11 @@ function rollShare(mod: ItemMod): number {
 const damageLine = /^#% increased Physical Damage$|^Adds # to # (?:Physical|Fire|Cold|Lightning|Chaos) Damage$|^#% increased Attack Speed$/i
 const defenceLine = /^#% increased (?:Armour|Evasion Rating|Evasion|Energy Shield)(?:(?:,| and) ?(?:Armour|Evasion Rating|Evasion|Energy Shield))*$|^\+?# to (?:Armour|Evasion Rating|maximum Energy Shield)$/i
 
+// Elemental resistance is bought as one number, whichever element a line
+// gives: the lines are searched by the item's total of them.
+const elementalTotal = 'pseudo.pseudo_total_elemental_resistance'
+const resistanceLine = /^\+?#% to (?:all Elemental Resistances|(?:Fire|Cold|Lightning)(?: and (?:Fire|Cold|Lightning))? Resistances?)$/i
+
 export type QuickPick = { key: string; worth: number }
 
 // quickPicks ranks the item's affixes and totals and returns the ones quick
@@ -199,9 +204,16 @@ export function quickPicks(item: Item, properties: Pick<PropertyFilter, 'id' | '
   const defences = armourClasses.has(item.class) ? ['ar', 'ev', 'es'].map((id) => ({ id, value: value(id) })).sort((a, b) => b.value - a.value) : []
   const defence = defences[0]?.value ? defences[0].id : ''
   let defenceWorth = 0
+  const resistances = (item.mods ?? []).find((mod) => mod.type === 'pseudo' && mod.statId === elementalTotal)
+  let resistanceWorth = 0
   for (const mod of item.mods ?? []) {
     if (!isAffix(mod)) continue
     const share = rollShare(mod)
+    if (resistances && mod.text.split('\n').every((line) => resistanceLine.test(wording(line)))) {
+      const best = Math.max(...mod.text.split('\n').map((line) => lineWorth(line, item.class) * share))
+      resistanceWorth = Math.max(resistanceWorth, best) + (resistanceWorth ? 0.5 : 0)
+      continue
+    }
     let worth = 0
     for (const line of mod.text.split('\n')) {
       const text = wording(line)
@@ -216,6 +228,7 @@ export function quickPicks(item: Item, properties: Pick<PropertyFilter, 'id' | '
     if (worth > 0) picks.push({ key: mod.key, worth })
   }
   if (defenceWorth) picks.push({ key: `prop:${defence}`, worth: defenceWorth })
+  if (resistances && resistanceWorth) picks.push({ key: resistances.key, worth: resistanceWorth })
   // The order of equals is the item's own.
   const ranked = picks.map((p, i) => ({ ...p, worth: Math.round(p.worth * 100) / 100, i })).sort((a, b) => b.worth - a.worth || a.i - b.i)
   const good = ranked.filter((p) => p.worth >= quickFloor).slice(0, quickLimit)
@@ -236,7 +249,7 @@ export function applyPreset(preset: PricePreset, item: Item, choices: ModChoice[
     const { mod } = choice
     const own = mod.type !== 'pseudo'
     // Open affix slots are of interest on a crafting base.
-    choice.folded = !own && !(preset === 'base' && mod.statId.includes('number_of_empty_'))
+    choice.folded = !own && !picks.has(mod.key) && !(preset === 'base' && mod.statId.includes('number_of_empty_'))
     if (!mod.statId) choice.selected = false
     else if (affixCountStat.test(mod.statId) && own) choice.selected = true
     else if (preset === 'exact') choice.selected = own && mod.type !== 'rune'
