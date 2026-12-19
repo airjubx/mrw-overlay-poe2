@@ -875,9 +875,11 @@ func valuesOf(s string) []float64 {
 var damageRangeRE = regexp.MustCompile(`(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)`)
 
 // weaponDamageKind returns the damage type of a weapon property line such as
-// "Lightning Damage: 4-233 (lightning)", or "" for any other line.
+// "Lightning Damage: 4-233 (lightning)", or "" for any other line. A weapon
+// of two or three elements has them on one line: "Elemental Damage: 46-74
+// (cold), 6-190 (lightning)".
 func weaponDamageKind(line string) string {
-	for _, kind := range []string{"Physical", "Fire", "Cold", "Lightning", "Chaos"} {
+	for _, kind := range []string{"Physical", "Elemental", "Fire", "Cold", "Lightning", "Chaos"} {
 		if strings.HasPrefix(line, kind+" Damage:") {
 			return kind
 		}

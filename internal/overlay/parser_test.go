@@ -520,6 +520,23 @@ Attacks per Second: 2.69 (augmented)
 Item Level: 81
 --------
 Twice Corrupted`, pdps: "221.93", edps: "59.18", dps: "281.11", twice: true},
+		// Two elements share one line.
+		{raw: `Item Class: One Hand Maces
+Rarity: Rare
+Beast Smasher
+Fortified Hammer
+--------
+Physical Damage: 86-119 (augmented)
+Elemental Damage: 46-74 (cold), 6-190 (lightning)
+Critical Hit Chance: 7.50% (augmented)
+Attacks per Second: 1.30
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Polar" (Tier: 3) — Damage, Elemental, Cold, Attack }
+Adds 46(40-53) to 74(62-80) Cold Damage
+{ Desecrated Prefix Modifier "Electrocuting" (Tier: 2) — Damage, Elemental, Lightning, Attack }
+Adds 6(1-10) to 190(157-196) Lightning Damage`, pdps: "133.25", edps: "205.4", dps: "338.65"},
 	}
 	for _, c := range cases {
 		item, err := ParseItem(c.raw, Catalog{})
