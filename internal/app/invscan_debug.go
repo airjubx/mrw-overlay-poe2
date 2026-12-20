@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"image"
 	"image/png"
 	"log"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"poe2filter/internal/invscan"
 	"poe2filter/internal/lootlog"
+	"poe2filter/internal/overlay"
 )
 
 // The cells a read could not read for sure are kept as pictures in
@@ -60,6 +62,38 @@ func (s *AppService) keepDoubtPictures(pic invscan.Img, g invscan.Grid, doubts [
 		}
 	}
 	pruneDir(dir, doubtPictures)
+}
+
+// The pictures the experience bar's tooltip was read from are kept in
+// <data>/debug/readout, named by when and what was read ("unread": nothing
+// that holds), to look into a wrong read later; only the newest expPictures
+// stay.
+const expPictures = 20
+
+func (s *AppService) keepExpPicture(pic *image.RGBA, read *overlay.Experience) {
+	if s.meta.DataDir == "" || pic == nil {
+		return
+	}
+	dir := filepath.Join(s.meta.DataDir, "debug", "readout")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		log.Printf("inventory scan: debug pictures: %v", err)
+		return
+	}
+	what := "unread"
+	if read != nil {
+		what = fmt.Sprintf("%d_of_%d", read.Current, read.Next)
+	}
+	f, err := os.Create(filepath.Join(dir, fmt.Sprintf("%s_exp_%s.png", time.Now().Format("20060102-150405.000"), what)))
+	if err != nil {
+		log.Printf("inventory scan: debug pictures: %v", err)
+		return
+	}
+	err = png.Encode(f, pic)
+	f.Close()
+	if err != nil {
+		log.Printf("inventory scan: debug pictures: %v", err)
+	}
+	pruneDir(dir, expPictures)
 }
 
 func fileSafe(name string) string {

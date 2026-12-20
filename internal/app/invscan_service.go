@@ -240,7 +240,7 @@ func (s *AppService) captureInventory() {
 	s.keepDoubtPictures(pic, g, view.Doubts)
 	var read readout
 	if readExp {
-		read = expOf(img, client.Dx(), client.Dy())
+		read = s.expOf(img, client.Dx(), client.Dy())
 	}
 	if readGold {
 		read.gold = goldOf(img, invscan.GoldRect(g), client.Dy())
@@ -264,11 +264,15 @@ func (s *AppService) readoutsOn() (exp, gold bool) {
 
 // expOf reads the experience off a picture of the game's client area, w×h
 // pixels, with the bar's tooltip showing.
-func expOf(img *image.RGBA, w, h int) readout {
-	if e, ok := overlay.ReadExperience(img, invscan.ExpRect(w, h), h); ok {
+func (s *AppService) expOf(img *image.RGBA, w, h int) readout {
+	r := invscan.ExpRect(w, h)
+	part, _ := img.SubImage(r).(*image.RGBA)
+	if e, ok := overlay.ReadExperience(img, r, h); ok {
+		go s.keepExpPicture(part, &e)
 		return readout{exp: &e.Current, next: &e.Next}
 	}
 	log.Print("inventory scan: experience not read")
+	go s.keepExpPicture(part, nil)
 	return readout{}
 }
 
@@ -298,6 +302,9 @@ func (s *AppService) grabInventory(client image.Rectangle, onBar bool) (*image.R
 			overlay.MoveCursor(client.Max.X-int(0.32*h), client.Min.Y+int(0.065*h))
 		}
 	}
+	if ok && onBar {
+		awaitTooltip(invscan.ExpRect(client.Dx(), client.Dy()).Add(client.Min))
+	}
 	time.Sleep(invScanSettle)
 	img, _, err := overlay.CaptureGameClient()
 	if ok {
@@ -305,6 +312,20 @@ func (s *AppService) grabInventory(client image.Rectangle, onBar bool) (*image.R
 	}
 	back()
 	return img, err
+}
+
+// awaitTooltip waits until the part r of the screen shows what it did not
+// when the pointer got there, the tooltip of what lies under the pointer,
+// for expComesUp at most.
+func awaitTooltip(r image.Rectangle) {
+	first, err := overlay.CaptureScreenRect(r)
+	for start := time.Now(); err == nil && time.Since(start) < expComesUp; {
+		time.Sleep(expLook)
+		img, e := overlay.CaptureScreenRect(r)
+		if e != nil || overlay.PictureChanged(first, img) {
+			return
+		}
+	}
 }
 
 // priceInventory adds up the read cells by item: an icon shared by several

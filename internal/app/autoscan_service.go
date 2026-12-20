@@ -52,10 +52,16 @@ const (
 	// goldEvery is how often gold is read with the inventory open at home.
 	goldEvery = 2 * time.Second
 	// expReadFor is how long the pointer stays on the experience bar at most,
-	// waiting for its tooltip; expMaxTries how many times it goes there
-	// between one map and the next.
-	expReadFor  = 300 * time.Millisecond
+	// waiting for its tooltip and two reads of it; expMaxTries how many times
+	// it goes there between one map and the next.
+	expReadFor  = 700 * time.Millisecond
 	expMaxTries = 3
+	// expComesUp is how long the bar is watched for its tooltip before it is
+	// read whatever it shows (the tooltip takes a quarter of a second, and a
+	// read of the bar without it costs half of that), expLook the pause
+	// between two looks.
+	expComesUp = 350 * time.Millisecond
+	expLook    = 15 * time.Millisecond
 )
 
 type autoScanState struct {
@@ -278,17 +284,41 @@ func (s *AppService) readExpBar(client image.Rectangle) readout {
 		overlay.MoveCursor(x, y)
 		back()
 	}()
+	// The tooltip is taken once two pictures of it read the same, each at
+	// another size: one caught while it comes up may read wrong. The bar is
+	// not read before the tooltip shows on it.
+	var first, last *image.RGBA
+	var seen *overlay.Experience
+	turn := 0
 	for start := time.Now(); time.Since(start) < expReadFor; {
 		img, err := overlay.CaptureScreenRect(r)
 		if err != nil {
 			return readout{}
 		}
-		if e, ok := overlay.ReadExperience(img, img.Bounds(), h); ok {
+		if first == nil {
+			first = img
+		}
+		last = img
+		if time.Since(start) < expComesUp && !overlay.PictureChanged(first, img) {
+			time.Sleep(expLook)
+			continue
+		}
+		e, ok := overlay.ReadExperienceOnce(img, img.Bounds(), h, turn)
+		turn++
+		if !ok {
+			continue
+		}
+		if seen != nil && *seen == e {
 			st.expTries.Store(0)
+			go s.keepExpPicture(img, &e)
 			return readout{exp: &e.Current, next: &e.Next}
 		}
+		seen = &e
 	}
 	log.Print("inventory scan: experience not read")
+	if last != nil {
+		go s.keepExpPicture(last, nil)
+	}
 	return readout{}
 }
 

@@ -67,27 +67,64 @@ func readoutRows(lines []OcrLine) []string {
 }
 
 // ParseExperience finds the experience figures in the lines read off the
-// bar's tooltip: its lowest row with two numbers, the first and the last of
-// them ("Current Exp: A / Next Level: B", in any of the game's languages).
-// The row above it ("Level 99 (1%)", the one with a percent sign) is never
-// taken.
+// bar's tooltip ("Current Exp: A / Next Level: B", in any of the game's
+// languages): B is what a level takes in the game's table and A lies within
+// the level below it. Nothing else on the row counts: the slash read as a
+// lone 1, the key written on a skill beside the tooltip, a number in the chat
+// behind it. The row above ("Level 99 (1%)", the one with a percent sign)
+// is never taken for them, and the level it names must be the one the
+// figures belong to. A row whose figures fail this is a misread (a figure cut
+// short, a group of digits read wrong) and gives nothing.
 func ParseExperience(lines []OcrLine) (Experience, bool) {
 	rows := readoutRows(lines)
+	shown := 0
+	for _, row := range rows {
+		if !strings.Contains(row, "%") {
+			continue
+		}
+		if nums := readoutNumbers(row); len(nums) > 0 && nums[0] >= 1 && nums[0] <= int64(len(expLevels)) {
+			shown = int(nums[0])
+		}
+	}
 	for i := len(rows) - 1; i >= 0; i-- {
 		if strings.Contains(rows[i], "%") {
 			continue
 		}
-		nums := readoutNumbers(rows[i])
-		if len(nums) < 2 {
-			continue
+		if e, level, ok := experienceIn(readoutNumbers(rows[i])); ok {
+			if shown != 0 && shown != level {
+				return Experience{}, false
+			}
+			return e, true
 		}
-		cur, next := nums[0], nums[len(nums)-1]
-		if cur < next {
-			return Experience{Current: cur, Next: next}, true
-		}
-		return Experience{}, false
 	}
 	return Experience{}, false
+}
+
+// experienceIn picks the two experience figures out of a row's numbers: the
+// first that a level takes, and the one number before it that lies within
+// the level below. Two different numbers that do leave it unsaid.
+func experienceIn(nums []int64) (Experience, int, bool) {
+	for j := 1; j < len(nums); j++ {
+		level, from := levelBelow(nums[j])
+		if level == 0 {
+			continue
+		}
+		var cur int64 = -1
+		for _, n := range nums[:j] {
+			if n < from || n >= nums[j] {
+				continue
+			}
+			if cur >= 0 && cur != n {
+				return Experience{}, 0, false
+			}
+			cur = n
+		}
+		if cur < 0 {
+			return Experience{}, 0, false
+		}
+		return Experience{Current: cur, Next: nums[j]}, level, true
+	}
+	return Experience{}, 0, false
 }
 
 // ParseGold finds the gold figure in the lines read off the box under the
@@ -173,10 +210,76 @@ func readoutOf[T comparable](img *image.RGBA, r image.Rectangle, height int, par
 	return found, seen
 }
 
+// A tooltip lets what is behind it show through at about a quarter of its
+// brightness, and its own text is far brighter than that: inkFloor is above
+// anything behind it (white comes out near 70), inkFull below its text
+// (labels near 200, figures near 210).
+const (
+	inkFloor = 90
+	inkFull  = 190
+)
+
+// tooltipInk is the part r of img with only a tooltip's own text left, light
+// on black: the labels of a panel under the tooltip show through its text
+// and the recognizer reads them into the figures (a 7 with a stroke behind
+// it reads as a 9).
+func tooltipInk(img *image.RGBA, r image.Rectangle) *image.RGBA {
+	r = r.Intersect(img.Bounds())
+	out := image.NewRGBA(image.Rect(0, 0, r.Dx(), r.Dy()))
+	for y := 0; y < r.Dy(); y++ {
+		from := img.PixOffset(r.Min.X, r.Min.Y+y)
+		to := out.PixOffset(0, y)
+		for x := 0; x < r.Dx(); x++ {
+			p := img.Pix[from+x*4 : from+x*4+3]
+			v := (int(max(p[0], p[1], p[2])) - inkFloor) * 255 / (inkFull - inkFloor)
+			c := uint8(min(max(v, 0), 255))
+			o := out.Pix[to+x*4 : to+x*4+4]
+			o[0], o[1], o[2], o[3] = c, c, c, 255
+		}
+	}
+	return out
+}
+
 // ReadExperience reads the experience figures off the part r of img, a
 // picture of a game client height pixels high.
 func ReadExperience(img *image.RGBA, r image.Rectangle, height int) (Experience, bool) {
-	return readoutOf(img, r, height, ParseExperience)
+	ink := tooltipInk(img, r)
+	return readoutOf(ink, ink.Bounds(), height, ParseExperience)
+}
+
+// ReadExperienceOnce reads them at one of the sizes ReadExperience reads at
+// (turn picks which), for a caller that holds the reads of several pictures
+// against each other itself.
+func ReadExperienceOnce(img *image.RGBA, r image.Rectangle, height, turn int) (Experience, bool) {
+	scales := readoutScales(height)
+	ink := tooltipInk(img, r)
+	lines, err := recognizeRGBA(enlarge(ink, ink.Bounds(), scales[turn%len(scales)]))
+	if err != nil {
+		return Experience{}, false
+	}
+	return ParseExperience(lines)
+}
+
+// PictureChanged tells whether b differs from a, a picture of the same size,
+// by more than a flicker: a tooltip coming up over it does.
+func PictureChanged(a, b *image.RGBA) bool {
+	if a == nil || b == nil || a.Rect.Dx() != b.Rect.Dx() || a.Rect.Dy() != b.Rect.Dy() {
+		return true
+	}
+	changed, enough := 0, a.Rect.Dx()*a.Rect.Dy()/200
+	for y := 0; y < a.Rect.Dy(); y++ {
+		pa := a.Pix[a.PixOffset(a.Rect.Min.X, a.Rect.Min.Y+y):]
+		pb := b.Pix[b.PixOffset(b.Rect.Min.X, b.Rect.Min.Y+y):]
+		for x := 0; x < a.Rect.Dx(); x++ {
+			if d := int(pa[x*4+1]) - int(pb[x*4+1]); d > 40 || d < -40 {
+				changed++
+			}
+		}
+		if changed > enough {
+			return true
+		}
+	}
+	return false
 }
 
 // ReadGold reads the gold figure off the part r of img, a picture of a game
