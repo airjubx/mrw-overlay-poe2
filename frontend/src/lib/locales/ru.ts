@@ -844,6 +844,8 @@ export const ru: Record<string, string> = {
   'ov.q.min': '{0} мин',
   'ov.q.s': '{0} сек',
   'mk.advancedSearch': 'Расширенный поиск',
+  'mk.rates.title': 'Курсы валют',
+  'mk.rates.pin': 'Нажмите, чтобы курсы остались открытыми',
   'mk.toggleFilters': 'Показать или скрыть фильтры',
   'mk.filters': 'Фильтры',
   'mk.openSaved': 'Открыть сохранённые поиски',

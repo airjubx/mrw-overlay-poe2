@@ -846,6 +846,8 @@ export const en: Record<string, string> = {
   'ov.q.min': '{0} min',
   'ov.q.s': '{0} s',
   'mk.advancedSearch': 'Advanced search',
+  'mk.rates.title': 'Currency rates',
+  'mk.rates.pin': 'Click to keep the rates open',
   'mk.toggleFilters': 'Show or hide the filters',
   'mk.filters': 'Filters',
   'mk.openSaved': 'Open saved searches',

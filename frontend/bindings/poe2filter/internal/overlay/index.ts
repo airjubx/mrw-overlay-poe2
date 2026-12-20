@@ -13,6 +13,8 @@ export type {
     ItemGroup,
     ItemMod,
     ItemProperty,
+    RateRow,
+    RateSheet,
     SavedSearch,
     SearchFolder,
     SearchLibrary,

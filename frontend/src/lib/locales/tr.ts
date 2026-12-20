@@ -820,6 +820,8 @@ export const tr: Record<string, string> = {
   'ov.q.min': '{0} dk',
   'ov.q.s': '{0} sn',
   'mk.advancedSearch': 'Gelişmiş arama',
+  'mk.rates.title': 'Currency kurları',
+  'mk.rates.pin': 'Kurlar açık kalsın diye tıkla',
   'mk.toggleFilters': 'Filtreleri göster/gizle',
   'mk.filters': 'Filtreler',
   'mk.openSaved': 'Kayıtlı aramaları aç',

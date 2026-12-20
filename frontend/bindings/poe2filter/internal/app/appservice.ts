@@ -189,6 +189,14 @@ export function CreateUITheme(sourceID: string, name: string): $CancellablePromi
 }
 
 /**
+ * CurrencyRates lists the basic currencies of the filter's price snapshot and
+ * the rates between the three that listings are priced in.
+ */
+export function CurrencyRates(): $CancellablePromise<overlay$0.RateSheet> {
+    return $Call.ByID(2116415877);
+}
+
+/**
  * CurrentBuild is the kept build as it stands (the engine starts for it when
  * stopped), nil without one.
  */

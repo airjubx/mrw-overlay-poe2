@@ -49,19 +49,7 @@ func QuoteCurrency(snap *prices.Snapshot, name string) CurrencyQuote {
 	if snap == nil || name == "" {
 		return q
 	}
-	// Convert with the list's own Divine/Chaos prices when it has them: the
-	// listed values come from the same source, while Rates may come from
-	// another one and would mix two markets in one figure.
-	q.DivineEx, q.ChaosEx = snap.Rates.DivineEx, snap.Rates.ChaosEx
-	for _, c := range snap.Currency {
-		switch {
-		case c.ValueEx <= 0:
-		case strings.EqualFold(c.Name, "Divine Orb"):
-			q.DivineEx = c.ValueEx
-		case strings.EqualFold(c.Name, "Chaos Orb"):
-			q.ChaosEx = c.ValueEx
-		}
-	}
+	q.DivineEx, q.ChaosEx = listRates(snap)
 	q.League, q.GeneratedAt = snap.League, snap.GeneratedAt
 	for _, c := range snap.Currency {
 		if strings.EqualFold(c.Name, name) && c.ValueEx > 0 {

@@ -807,6 +807,8 @@ export const zh: Record<string, string> = {
   'ov.q.min': '{0} 分',
   'ov.q.s': '{0} 秒',
   'mk.advancedSearch': '進階搜尋',
+  'mk.rates.title': '通貨匯率',
+  'mk.rates.pin': '點擊可讓匯率保持開啟',
   'mk.toggleFilters': '顯示或隱藏篩選',
   'mk.filters': '篩選',
   'mk.openSaved': '開啟已儲存的搜尋',

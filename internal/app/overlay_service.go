@@ -109,6 +109,16 @@ func (s *AppService) QuoteCurrency(name string) overlay.CurrencyQuote {
 	return overlay.QuoteCurrency(s.eng.Prices(), name)
 }
 
+// CurrencyRates lists the basic currencies of the filter's price snapshot and
+// the rates between the three that listings are priced in.
+func (s *AppService) CurrencyRates() overlay.RateSheet {
+	var icons []overlay.CurrencyEntry
+	if catalog, err := s.overlayCatalog.Load(context.Background()); err == nil {
+		icons = catalog.Currencies
+	}
+	return overlay.Rates(s.eng.Prices(), icons)
+}
+
 // UniqueIcons maps unique names to their art, from the last price snapshot
 // (poe.ninja sends an icon with each unique). An unidentified unique shows
 // these so the player can tell the candidates apart by their look.

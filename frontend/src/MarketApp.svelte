@@ -7,6 +7,7 @@
   import TradeResults from './lib/TradeResults.svelte'
   import LiveSearch from './lib/LiveSearch.svelte'
   import QuotaBadge from './lib/QuotaBadge.svelte'
+  import RateSheet from './lib/RateSheet.svelte'
   import MarketRegexCopy from './lib/MarketRegexCopy.svelte'
   import SearchSelect from './lib/SearchSelect.svelte'
   import { wordMatcher } from './lib/wordMatch'
@@ -930,6 +931,7 @@
   <header>
     <img class="mark" src="/emblem.png" alt="" /><strong>MrW Overlay · Market</strong>
     <span class="league">{currentLabel() || t('mk.advancedSearch')}</span>
+    <RateSheet />
     <QuotaBadge />
     <button title={t('window.close')} onclick={() => AppService.HideMarket()}>×</button>
   </header>
