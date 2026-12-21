@@ -36,6 +36,7 @@ var ru = map[string]string{
 	"log.sharedFailed":      "Не удалось получить общие цены exceptional (%v); продолжаем с имеющимися данными.",
 	"log.customBaseMissing": "[Внимание] Свой базовый фильтр не найден, используется NeverSink.",
 	"log.basesFailed":       "[Внимание] Не удалось получить список exceptional-баз: %v",
+	"log.exchangeFailed":    "[Внимание] Не удалось получить список предметов биржи: %v",
 	"log.soundMissing":      "[Внимание] Звуковой файл не найден в папке фильтра, вместо него используется стандартный звук: %s",
 	"log.written":           "Фильтр записан: ценная валюта — %d, базы с ценными unique — %d, exceptional — %d",
 
