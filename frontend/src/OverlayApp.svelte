@@ -18,6 +18,7 @@
   import TradeResults from './lib/TradeResults.svelte'
   import { t } from './lib/i18n.svelte'
   import { followAppLanguage } from './lib/windowLang'
+  import { needsUniqueSelection, onlyUnique, uniquesOnBase } from './lib/unidentifiedUnique'
   import { aboveNormalQuality, applyPreset, isCraftBase, presetsFor, startFor, searchesBase, searchesRequirement, type PricePreset } from './lib/pricePreset'
   import { searchedStats, allOn, modifiableFilters, buildRequest, categoryFor, choicesFor, isGem, propertyFiltersFor, resetChoiceRanges, resetPropertyRanges, type ItemToggles, type ModChoice, type PropertyFilter } from './lib/overlayQuery'
 
@@ -95,15 +96,7 @@
   type MetaFilterField = 'enabled' | 'min' | 'max'
   type StateFilterID = 'fractured' | 'corrupted' | 'twiceCorrupted' | 'mirrored' | 'sanctified' | 'unidentified'
 
-  const unidentifiedCandidates = $derived.by(() => {
-    if (!item || !needsUniqueSelection(item)) return []
-    const seen = new Set<string>()
-    return (catalog?.items ?? []).flatMap((group) => group.entries ?? []).filter((entry) => {
-      if (!entry.name || entry.type !== item?.baseType || seen.has(entry.name)) return false
-      seen.add(entry.name)
-      return true
-    })
-  })
+  const unidentifiedCandidates = $derived(item && needsUniqueSelection(item) ? uniquesOnBase(catalog, item.baseType) : [])
 
   // Unique art by name (from the price snapshot), so the candidates of an
   // unidentified unique can be told apart by their look, as in game.
@@ -112,10 +105,6 @@
     if (!unidentifiedCandidates.length) return
     AppService.UniqueIcons().then((icons) => { uniqueIcons = icons ?? {} }).catch(() => {})
   })
-
-  function needsUniqueSelection(value: Item): boolean {
-    return value.unidentified && value.rarity === 'unique' && !value.name
-  }
 
   // Boss keys, splinters, omens and other bulk items trade only on the
   // in-game currency exchange (Ange), which no API shows; the few trade site
@@ -204,7 +193,11 @@
     requiredLevelMin = undefined
     requiredLevelMax = snap.item.requiredLevel || undefined
     // The hide window only needs the filter's answer, not a trade search.
-    if (!needsUniqueSelection(snap.item) && mode !== 'hide') queueEvaluate(40)
+    if (mode === 'hide') return
+    // A base with a single unique leaves nothing to ask.
+    const only = onlyUnique(catalog, snap.item)?.name
+    if (only) item = { ...snap.item, name: only }
+    if (!needsUniqueSelection(snap.item) || only) queueEvaluate(40)
   }
 
 
