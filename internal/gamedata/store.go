@@ -21,6 +21,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"poe2filter/internal/anoint"
 	"poe2filter/internal/campaign"
 	"poe2filter/internal/useragent"
 )
@@ -263,6 +264,11 @@ func (s *Store) use(p *Pack) {
 		guide = p.Guide()
 	}
 	campaign.Use(guide)
+	var anoints *anoint.Table
+	if p != nil && p.Anoints() != nil && p.Anoints().Built.After(anoint.EmbeddedBuilt()) {
+		anoints = p.Anoints()
+	}
+	anoint.Use(anoints)
 	s.mu.Lock()
 	s.pack, s.craftOn, s.guideOn = p, craftOn, guide != nil
 	s.gen++

@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"poe2filter/internal/anoint"
 	"poe2filter/internal/campaign"
 )
 
@@ -367,6 +368,42 @@ func TestParseTakesExpeditionAndLanguageTables(t *testing.T) {
 		if _, err := Parse(packOf(t, bad, nil), "2.27.0"); err == nil {
 			t.Errorf("%s %s accepted", name, body)
 		}
+	}
+}
+
+// An anoint table comes into use only when it is newer than the app's own,
+// and a table that cannot be priced makes the whole pack refused.
+func TestPackCarriesTheAnointTable(t *testing.T) {
+	t.Cleanup(func() { anoint.Use(nil) })
+	table := func(built time.Time) []byte {
+		return []byte(fmt.Sprintf(`{"version":1,"game":"9.9","built":%q,"emotions":[{"key":"Ire","item":"Diluted Liquid Ire"}],`+
+			`"notables":[{"id":42,"name":"Pack Notable","stats":["A"],"recipe":["Ire","Ire","Ire"]}]}`, built.Format(time.RFC3339)))
+	}
+	newer := map[string][]byte{"anoint/anoints.json": table(anoint.EmbeddedBuilt().Add(time.Hour))}
+	p, err := Parse(packOf(t, newer, nil), "dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Anoints() == nil || p.HasCraft() || p.Guide() != nil {
+		t.Fatal("anoint-only pack read wrong")
+	}
+	s := &Store{}
+	s.use(p)
+	if _, ok := anoint.Load().ByID(42); !ok {
+		t.Error("the pack's newer table is not in use")
+	}
+	older := map[string][]byte{"anoint/anoints.json": table(anoint.EmbeddedBuilt().Add(-time.Hour))}
+	p, err = Parse(packOf(t, older, nil), "dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.use(p)
+	if _, ok := anoint.Load().ByID(42); ok {
+		t.Error("an older table replaced the app's own")
+	}
+	bad := map[string][]byte{"anoint/anoints.json": []byte(`{"version":1,"built":"2030-01-01T00:00:00Z","emotions":[],"notables":[]}`)}
+	if _, err := Parse(packOf(t, bad, nil), "dev"); err == nil {
+		t.Error("a table with no passives was accepted")
 	}
 }
 

@@ -3,6 +3,9 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as anoint$0 from "../anoint/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as campaign$0 from "../campaign/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -37,6 +40,36 @@ import * as trade$0 from "../trade/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as tradehistory$0 from "../tradehistory/models.js";
+
+/**
+ * AnointQuote is the anoint of one amulet with its cost, and the Divine
+ * rate to show it with.
+ */
+export interface AnointQuote {
+    "id": number;
+    "name": string;
+    "stats": string[] | null;
+    "recipe": string[] | null;
+    "totalEx": number;
+    "complete": boolean;
+    "emotions": anoint$0.EmotionPrice[] | null;
+    "divineEx": number;
+}
+
+/**
+ * AnointSheet is the anoint lookup's list: every passive an amulet can be
+ * anointed with and what its three emotions cost at the filter's prices.
+ * Emotions are the thirteen emotions with their prices; a passive names its
+ * three by their keys. Game is the game version the recipes were read from.
+ */
+export interface AnointSheet {
+    "notables": anoint$0.Cost[] | null;
+    "emotions": anoint$0.EmotionPrice[] | null;
+    "divineEx": number;
+    "league": string;
+    "generatedAt": string;
+    "game": string;
+}
 
 export interface BrowserLinkStatus {
     "state": string;

@@ -1,9 +1,9 @@
 // Package gamedata loads game data that can change without a new version of
 // the app: the craft window's modifier tables and rules, the campaign guide,
-// the Runeshape recipe table (Expedition) and the game-language tables. They
-// come as one zip from a release of the data repository; the files built into
-// the app stay as the fallback whenever no pack is there, a pack is broken or
-// it is older than the app's own data.
+// the Runeshape recipe table (Expedition), the game-language tables and the
+// anoint table. They come as one zip from a release of the data repository;
+// the files built into the app stay as the fallback whenever no pack is
+// there, a pack is broken or it is older than the app's own data.
 //
 // A pack holds only data (JSON), never code: what the craft engine does with
 // a modifier, an omen or a currency stays in the app.
@@ -25,6 +25,7 @@ import (
 	"strings"
 	"time"
 
+	"poe2filter/internal/anoint"
 	"poe2filter/internal/campaign"
 )
 
@@ -42,13 +43,14 @@ const (
 	campaignFile   = "campaign/guide.json"
 	expeditionFile = "expedition/runeshape.json"
 	localeDir      = "locale/"
+	anointFile     = "anoint/anoints.json"
 )
 
 // craftCore are the craft files a pack with craft data must hold; the
 // modifier pages classes.json names must be there too.
 var craftCore = []string{"manifest.json", "classes.json", "bases.json", "currency-rules.source.json", "special-currencies.json"}
 
-var fileRE = regexp.MustCompile(`^(craft/data/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,95}\.(json|txt)|campaign/guide\.json|expedition/runeshape\.json|locale/[a-z]{2,3}(-[A-Za-z]{2,4})?\.json)$`)
+var fileRE = regexp.MustCompile(`^(craft/data/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,95}\.(json|txt)|campaign/guide\.json|expedition/runeshape\.json|anoint/anoints\.json|locale/[a-z]{2,3}(-[A-Za-z]{2,4})?\.json)$`)
 
 // Manifest is gamedata.json, the first thing a pack is checked against.
 type Manifest struct {
@@ -70,6 +72,7 @@ type Pack struct {
 	files      map[string][]byte
 	craftBuilt time.Time       // the newer of the craft tables' and rules' build times; zero without craft data
 	guide      *campaign.Guide // nil without a campaign guide
+	anoints    *anoint.Table   // nil without an anoint table
 }
 
 // Expedition is the pack's Runeshape table, or nil.
@@ -94,6 +97,9 @@ func (p *Pack) CraftBuilt() time.Time { return p.craftBuilt }
 
 // Guide is the pack's campaign guide, or nil.
 func (p *Pack) Guide() *campaign.Guide { return p.guide }
+
+// Anoints is the pack's anoint table, or nil.
+func (p *Pack) Anoints() *anoint.Table { return p.anoints }
 
 // CraftFile returns a file of the craft tables by its name in craft/data.
 func (p *Pack) CraftFile(name string) ([]byte, bool) {
@@ -199,6 +205,13 @@ func Parse(raw []byte, appVersion string) (*Pack, error) {
 		}
 		p.guide = g
 	}
+	if raw, ok := files[anointFile]; ok {
+		t, err := anoint.Parse(raw)
+		if err != nil {
+			return nil, fmt.Errorf("anoint: %w", err)
+		}
+		p.anoints = t
+	}
 	if raw, ok := files[expeditionFile]; ok {
 		var t struct {
 			Built   string            `json:"built"`
@@ -224,7 +237,7 @@ func Parse(raw []byte, appVersion string) (*Pack, error) {
 		}
 		locales++
 	}
-	if !p.HasCraft() && p.guide == nil && files[expeditionFile] == nil && locales == 0 {
+	if !p.HasCraft() && p.guide == nil && p.anoints == nil && files[expeditionFile] == nil && locales == 0 {
 		return nil, errors.New("pack holds no game data")
 	}
 	return p, nil

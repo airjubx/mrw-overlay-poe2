@@ -8,10 +8,11 @@
   import FilterVerdict from './lib/FilterVerdict.svelte'
   import HidePanel from './lib/HidePanel.svelte'
   import ExoticAdd from './lib/ExoticAdd.svelte'
-  import type { ExoticCandidate, FilterExplanation } from '../bindings/poe2filter/internal/app/models'
+  import type { AnointQuote, ExoticCandidate, FilterExplanation } from '../bindings/poe2filter/internal/app/models'
   import QuotaBadge from './lib/QuotaBadge.svelte'
   import OverlayItemCard from './lib/OverlayItemCard.svelte'
   import BuildImpact from './lib/BuildImpact.svelte'
+  import AnointCard from './lib/AnointCard.svelte'
   import { followBuildStatus } from './lib/buildStatus.svelte'
   import { isGear } from './lib/buildFormat'
   import TradeResults from './lib/TradeResults.svelte'
@@ -33,6 +34,8 @@
   let result = $state<Evaluation | null>(null)
   // What the written loot filter does with the item (null while unknown).
   let explain = $state<FilterExplanation | null>(null)
+  // The anoint of a price-checked amulet with what it costs now.
+  let anoint = $state<AnointQuote | null>(null)
   // What of the item can go to the Exotic group (base, named modifiers).
   let exoticCandidates = $state<ExoticCandidate[]>([])
   // "hide" when the item came with the hide shortcut (Alt+H).
@@ -172,6 +175,7 @@
     item = snap.item
     loadQuote(snap.item)
     loadExplain(snap.item)
+    loadAnoint(snap.item)
     choices = choicesFor(snap.item, false)
     propertyFilters = propertyFiltersFor(snap.item)
     applyPreset(preset, snap.item, choices, propertyFilters)
@@ -203,6 +207,18 @@
     if (!needsUniqueSelection(snap.item) && mode !== 'hide') queueEvaluate(40)
   }
 
+
+  // An amulet's anoint is its "Allocates #" enchant; the stat's option names
+  // the passive whatever language the game runs in.
+  function loadAnoint(value: Item) {
+    anoint = null
+    const stat = (value.mods ?? []).find((mod) => mod.type === 'enchant' && mod.statId.startsWith('enchant.stat_2954116742|'))
+    if (!stat) return
+    const raw = value.raw
+    AppService.AnointOf(stat.statId).then((quote) => {
+      if (item?.raw === raw) anoint = quote
+    }).catch(() => {})
+  }
 
   function loadExplain(value: Item) {
     explain = null
@@ -468,6 +484,7 @@
           footer={isGear(item.class) ? buildImpact : undefined}
         />
         {/if}
+        {#if anoint && !exchangeId}<AnointCard {anoint} />{/if}
         {#if explain && !exchangeId}<FilterVerdict {explain} {worthEx} />{/if}
         {#if exoticCandidates.length && !exchangeId}<ExoticAdd candidates={exoticCandidates} />{/if}
       {#if !exchangeId}

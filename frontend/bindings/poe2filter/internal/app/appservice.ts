@@ -73,6 +73,23 @@ export function AddSound(): $CancellablePromise<string> {
 }
 
 /**
+ * AnointOf prices the anoint a trade stat names (the "Allocates #" enchant
+ * of a price-checked amulet, whatever language the game runs in); nil when
+ * the stat is no anoint the table knows.
+ */
+export function AnointOf(statID: string): $CancellablePromise<$models.AnointQuote | null> {
+    return $Call.ByID(3952219893, statID);
+}
+
+/**
+ * Anoints lists every anoint with its cost. Nothing goes online: the recipes
+ * are the app's own table and the prices the filter's.
+ */
+export function Anoints(): $CancellablePromise<$models.AnointSheet> {
+    return $Call.ByID(299424437);
+}
+
+/**
  * BrowserLinkState is polled by Settings while a connection is in progress.
  */
 export function BrowserLinkState(): $CancellablePromise<$models.BrowserLinkStatus> {
