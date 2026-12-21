@@ -711,7 +711,7 @@ func readRunePanelWith(pixels []byte, captured, w, h int, currencyNames []string
 				continue
 			}
 			if lines, err := recognizeLines(cropPixels(pixels, captured, x0, y0, x1, y1), x1-x0, y1-y0); err == nil {
-				if recountFrom(&rows[i], lines, names); rows[i].CountRead && rows[i].Name != "" {
+				if recountFrom(&rows[i], ownLines(lines, float64(y0), i, rows), names); rows[i].CountRead && rows[i].Name != "" {
 					break
 				}
 			}

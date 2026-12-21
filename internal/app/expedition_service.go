@@ -63,6 +63,8 @@ type ExpeditionPrice struct {
 // ends on the right (physical pixels of the game's client area) and the
 // Divine rate for the amounts. Message is "notFound" when no panel was read,
 // "error" when the screen could not be read. Seq changes with every read.
+// GameW and GameH are the size of the game's client area in physical pixels:
+// the game draws its panels to that size, and the labels are sized by it.
 //
 // The same read may find the Well of Souls window instead: Well are then its
 // tier labels, PanelRight where its options' panel ends, WellSpan set when a
@@ -82,6 +84,8 @@ type ExpeditionView struct {
 	// Ritual is set when the read found a Ritual's Favours window instead:
 	// the list of the favours looked at (see RitualView).
 	Ritual *RitualView `json:"ritual"`
+	GameW  float64     `json:"gameW"`
+	GameH  float64     `json:"gameH"`
 }
 
 type expeditionState struct {
@@ -142,6 +146,7 @@ func (s *AppService) captureExpedition() {
 		return
 	}
 	view, client, gems := s.readExpedition()
+	view.GameW, view.GameH = float64(client.Dx()), float64(client.Dy())
 	var area overlay.Area
 	if path, _ := s.gameLog.Load().(string); path != "" {
 		area = overlay.LastMap(path)
