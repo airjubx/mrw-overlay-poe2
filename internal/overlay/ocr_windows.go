@@ -585,7 +585,7 @@ func readGamePanels(pixels []byte, captured, w, h int, currencyNames []string) (
 		return GamePanels{Well: well, IsWell: true}, nil
 	}
 	rows, err := readRunePanelWith(pixels, captured, w, h, currencyNames, widest)
-	return GamePanels{Runes: rows}, err
+	return GamePanels{Runes: rows, Lines: widest}, err
 }
 
 // wellWindowDown is how far the window's button is below its title, in

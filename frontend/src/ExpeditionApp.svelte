@@ -9,6 +9,7 @@
   import { t } from './lib/i18n.svelte'
   import { followAppLanguage } from './lib/windowLang'
   import { money } from './lib/format'
+  import RitualBoard from './lib/RitualBoard.svelte'
 
   let view = $state<ExpeditionView | null>(null)
   let dpr = $state(window.devicePixelRatio || 1)
@@ -158,6 +159,9 @@
       >{each(slot)}</span>
     </div>
   {/each}
+  {#if view.ritual}
+    <RitualBoard ritual={view.ritual} divineEx={view.divineEx} />
+  {/if}
   {#if view.message}
     <div class="label message">{t(messages[view.message] ?? 'expedition.error')}</div>
   {/if}

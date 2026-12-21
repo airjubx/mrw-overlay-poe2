@@ -33,6 +33,9 @@ import * as prices$0 from "../prices/models.js";
 import * as publicprofile$0 from "../publicprofile/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as ritual$0 from "../ritual/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as speedrun$0 from "../speedrun/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -322,6 +325,12 @@ export interface ExpeditionView {
     "well": WellLabel[] | null;
     "wellSpan": boolean;
     "stash": StashLabel[] | null;
+
+    /**
+     * Ritual is set when the read found a Ritual's Favours window instead:
+     * the list of the favours looked at (see RitualView).
+     */
+    "ritual": RitualView | null;
 }
 
 /**
@@ -664,6 +673,24 @@ export interface PublishInfo {
      * Followed is true for a followed profile, which cannot be published.
      */
     "followed": boolean;
+}
+
+/**
+ * RitualView is the list of a Ritual's favours: each favour looked at with
+ * the shortcut, the best worth per 1,000 Tribute first, and the Tribute the
+ * player has. Last names the favour just looked at. Note is "hover" when the
+ * window is open but no favour was under the cursor, "unread" when a favour
+ * was but its name could not be read. ClearKey is the shortcut that empties
+ * the list.
+ */
+export interface RitualView {
+    "entries": ritual$0.Entry[] | null;
+    "available": number;
+    "basketEx": number;
+    "basketCost": number;
+    "last": string;
+    "note": string;
+    "clearKey": string;
 }
 
 /**

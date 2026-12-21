@@ -53,7 +53,7 @@ func (s *AppService) clearStash() func() {
 	area := invscan.StashArea(client.Dy()).Add(client.Min)
 	boxes := s.boxesOutOfRead(area)
 	x, y, moved := overlay.CursorPosition()
-	moved = moved && image.Pt(x, y).In(area) && !overlay.MouseButtonDown()
+	moved = moved && image.Pt(x, y).In(area) && !overlay.MouseButtonDown() && s.stashMayBeOpen()
 	if moved {
 		rest := invscan.StashRest(client.Dy()).Add(client.Min)
 		overlay.MoveCursor(rest.X, rest.Y)
@@ -68,6 +68,19 @@ func (s *AppService) clearStash() func() {
 			boxes()
 		})
 	}
+}
+
+// stashMayBeOpen tells whether the player may be at a stash: in a hideout
+// or a town, or where the game's log does not say. In a map there is none,
+// and the pointer stays where it is: the tooltip under it may be the favour
+// of a Ritual that the same read is for.
+func (s *AppService) stashMayBeOpen() bool {
+	path, _ := s.gameLog.Load().(string)
+	if path == "" {
+		return true
+	}
+	area, ok := overlay.CurrentArea(path)
+	return !ok || area.Rest()
 }
 
 // readStash finds the listed items of the stash tab in pic (the stash

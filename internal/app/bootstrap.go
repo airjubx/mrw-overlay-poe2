@@ -502,7 +502,12 @@ func Run(opt Options) {
 			list = append(list, [2]any{s.TrackerHotkey, svc.toggleTracker})
 		}
 		if s.ExpeditionUndoHotkey != "" {
-			list = append(list, [2]any{s.ExpeditionUndoHotkey, func() { svc.UndoExpeditionChoice() }})
+			list = append(list, [2]any{s.ExpeditionUndoHotkey, func() {
+				// With the list of a Ritual's favours up, the key clears it.
+				if !svc.clearRitual() {
+					svc.UndoExpeditionChoice()
+				}
+			}})
 		}
 		if s.ExpeditionResetHotkey != "" {
 			list = append(list, [2]any{s.ExpeditionResetHotkey, func() { svc.ResetExpeditionMap() }})

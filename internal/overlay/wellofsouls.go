@@ -19,6 +19,11 @@ type GamePanels struct {
 	// the left of the game's client area, from its top left corner. The
 	// stash is looked for in the same picture rather than in a second read.
 	Shot *image.RGBA
+	// Lines is every line of text read in that part of the client area,
+	// set when it did not show the Well of Souls: the Favours window of a
+	// Ritual is read out of them, before they are taken for the Runeshape
+	// panel (a favour's title may be a currency's name too).
+	Lines []OcrLine
 }
 
 // WellPanel is the Well of Souls window read off the screen. Reveal is set

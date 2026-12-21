@@ -79,6 +79,9 @@ type ExpeditionView struct {
 	Well       []WellLabel       `json:"well"`
 	WellSpan   bool              `json:"wellSpan"`
 	Stash      []StashLabel      `json:"stash"`
+	// Ritual is set when the read found a Ritual's Favours window instead:
+	// the list of the favours looked at (see RitualView).
+	Ritual *RitualView `json:"ritual"`
 }
 
 type expeditionState struct {
@@ -133,7 +136,8 @@ func (s *AppService) captureExpedition() {
 	if !enabled || s.expeditionWindow == nil {
 		return
 	}
-	if s.expeditionShowing() {
+	// A Ritual's list stays up for the next favour: the press reads again.
+	if s.expeditionShowing() && !s.ritualShowing() {
 		s.hideExpedition()
 		return
 	}
@@ -153,6 +157,8 @@ func (s *AppService) captureExpedition() {
 	showFor := expeditionShowFor
 	if view.Message != "" {
 		showFor = expeditionNoticeFor
+	} else if view.Ritual != nil {
+		showFor = ritualShowFor
 	}
 	s.expedition.timer = time.AfterFunc(showFor, s.hideExpedition)
 	s.expedition.mu.Unlock()
@@ -175,7 +181,13 @@ func (s *AppService) captureExpedition() {
 // when the labels appear counts only once released. A left click on a row
 // is that reward chosen (expeditionClicked).
 func (s *AppService) hideExpeditionOnClick(seq int) {
-	held := overlay.ClickOrEscape()
+	// A Ritual's list stays through clicks (a favour is bought with one):
+	// only Escape takes it away.
+	pressed := overlay.ClickOrEscape
+	if s.ritualShowing() {
+		pressed = overlay.EscapeDown
+	}
+	held := pressed()
 	shown, start := false, time.Now()
 	for range time.Tick(30 * time.Millisecond) {
 		s.expedition.mu.Lock()
@@ -187,7 +199,7 @@ func (s *AppService) hideExpeditionOnClick(seq int) {
 		if !current || !visible && (shown || time.Since(start) > time.Second) {
 			return
 		}
-		down := overlay.ClickOrEscape()
+		down := pressed()
 		if down && !held {
 			if overlay.LeftButtonDown() {
 				if x, y, ok := overlay.CursorPosition(); ok {
@@ -253,6 +265,11 @@ func (s *AppService) readExpedition() (view ExpeditionView, client image.Rectang
 	restore := s.clearStash()
 	panels, client, err := overlay.ReadGamePanels(names, restore)
 	restore()
+	if err == nil && !panels.IsWell {
+		if favours, ok := s.ritualView(panels.Lines, client.Size()); ok {
+			return favours, client, nil
+		}
+	}
 	if err == nil && panels.IsWell {
 		return s.wellView(panels.Well, loc), client, nil
 	}

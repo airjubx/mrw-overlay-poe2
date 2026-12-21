@@ -161,6 +161,8 @@ type AppService struct {
 	// Runeshape Combinations panel (Alt+Q); expedition holds what it shows.
 	expeditionWindow application.Window
 	expedition       expeditionState
+	// ritual is the list of a Ritual's favours the same shortcut builds.
+	ritual ritualState
 	// The same shortcut reads the Well of Souls window: its tier labels come
 	// from the craft page's tables in the embedded frontend (frontendFS),
 	// and the item's kind from the last item copied (lastItem).
