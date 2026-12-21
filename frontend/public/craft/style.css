@@ -130,6 +130,7 @@ body.holding, body.holding * { cursor: none !important; }
 .family[open] summary::before { content: '⌄'; }
 .family summary:hover { background: var(--raised); }
 .family .family-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.family .family-pool { font-size: .7rem; color: var(--gold); border: 1px solid var(--gold-dim); border-radius: 3px; padding: 0 .35rem; white-space: nowrap; cursor: help; }
 .family .family-count { font-size: .75rem; color: var(--muted); white-space: nowrap; }
 .family-list { background: var(--sunk); }
 .tier-row { padding: .6rem var(--space-sm); display: grid; grid-template-columns: 30px minmax(0,1fr) 38px; align-items: center; gap: var(--space-xs); border-top: 1px solid var(--line); }

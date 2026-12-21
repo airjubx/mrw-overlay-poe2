@@ -1,5 +1,5 @@
 import { createItem, count, sideLimit, isCrafted, isDesecrated, craftedLimit, manualAdd, manualReason, removeMod, clearMods,
-  setRarity, candidates, currencyReason, applyCurrency, supported, rolledText, replaceTier, sortedMods, rollPools, fracturable, removable, isRetired, setCraftRules, mergeRules } from './engine.mjs';
+  setRarity, candidates, currencyReason, applyCurrency, supported, rolledText, replaceTier, sortedMods, rollPools, listedPools, familyGroups, fracturable, removable, isRetired, setCraftRules, mergeRules } from './engine.mjs';
 import { applicable, liquidRows, essenceRows, essenceTier, specialReason, applySpecial, revealChoice, startReveal, rerollReveal, unrevealedIndex, comesFractured } from './special.mjs';
 import { usageEntry, summarize } from './ledger.mjs';
 import { craftText } from './trade.mjs';
@@ -900,7 +900,9 @@ function renderMods() {
   if (mode === 'desecrate' && specials[specialSelected]) listEffects = effectsFor('desecrate',specialSelected,specials[specialSelected]);
   if (mode === 'desecrate' && item.reveal?.effects) listEffects = item.reveal.effects;
   if (mode === 'basic') listEffects = effectsFor('basic',selected,rules[selected]);
-  const rows = filterOmenRows(data().mods.filter(m => m.pool === pool && ['Prefix', 'Suffix'].includes(m.affix) &&
+  // With the base source, a socketed rune's modifiers are listed with it.
+  const shown = listedPools(item, pool);
+  const rows = filterOmenRows(data().mods.filter(m => shown.includes(m.pool) && ['Prefix', 'Suffix'].includes(m.affix) &&
     (!['essence','perfect_essence'].includes(pool) || Object.values(specials).some(r => r.operation === 'essence' &&
       essenceRows(data(),r).some(row => row.source_id === m.source_id && row.pool === m.pool)))),listEffects);
   // The base pool and a socketed rune's pool roll together, so their odds
@@ -912,29 +914,32 @@ function renderMods() {
   if (listEffects.catalyse) potential = catalystBoost(item, potential);
   for (const side of ['Prefix', 'Suffix']) {
     const list = $(side.toLowerCase() + '-list'); list.replaceChildren();
-    const groups = new Map();
-    for (const row of rows.filter(m => m.affix === side)) {
-      const key = row.families[0];
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(row);
-    }
+    const groups = familyGroups(rows.filter(m => m.affix === side), shown);
     const sidePool = potential.filter(m => m.affix === side);
     const total = sidePool.reduce((sum, m) => sum + m.weight, 0);
     const sideChance = chance?.odds && data().mods.filter(m => m.affix === side).reduce((sum, m) => sum + (chance.odds.get(m.source_id) || 0), 0);
     $(side.toLowerCase() + '-total').textContent = !chance?.odds ? t('weight', num(total))
       : ['add', 'del_add'].includes(chance.kind) ? t('odds.side', pct(sideChance)) : '';
-    for (const [family, mods] of groups) {
+    for (const { pool: from, family, mods } of groups) {
       if (search && !mods.some(m => `${m.text} ${m.name} ${m.tags.join(' ')} ${family}`.toLowerCase().includes(search))) continue;
       const details = element('details', undefined, 'family');
       const existingIndex = item.mods.findIndex(m => m.affix === side && m.families[0] === family);
       const existing = item.mods[existingIndex];
-      details.dataset.family = `${pool}:${side}:${family}`;
+      details.dataset.family = `${from}:${side}:${family}`;
       details.open = open.has(details.dataset.family) || Boolean(search);
       const summary = element('summary');
       const title = mods.at(-1).text.replace(/\((-?\d+(?:\.\d+)?)[—–](-?\d+(?:\.\d+)?)\)/g, '#');
       const visibleRow = existing && mods.find(m => m.source_id === existing.source_id || m.text === existing.text);
       const familyChance = chance?.odds && mods.reduce((sum, m) => sum + (chance.odds.get(m.source_id) || 0), 0);
-      summary.append(element('span', title, 'family-name'), element('span', (existing ?
+      summary.append(element('span', title, 'family-name'));
+      // A socketed rune's modifiers carry its name among the base ones.
+      const rune = from !== pool && pageRunes().find(([, r]) => r.pool === from)?.[1];
+      if (rune) {
+        const tag = element('span', rune.label, 'family-pool');
+        tag.title = t('pool.runeActive', rune.name);
+        summary.append(tag);
+      }
+      summary.append(element('span', (existing ?
         t('family.onItem', visibleRow?.tier ? tierTag(visibleRow) : existing.name) : t('family.tiers', mods.length)) +
         (familyChance ? ` · ${pct(familyChance)}` : ''), 'family-count'));
       if (existing) details.classList.add('has-selected');

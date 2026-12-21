@@ -40,6 +40,20 @@ export const overlaps = (a, b) => a.affix === b.affix && a.families.some(f => b.
 // item.runePools is set from the item's sockets; item.runePool is the single
 // rune of drafts saved before sockets.
 export const rollPools = item => ['normal', ...(item.runePools || (item.runePool ? [item.runePool] : []))];
+// The pools the hand-picking list shows for a modifier source: the base
+// source also lists what a socketed rune lets roll, any other source only
+// itself.
+export const listedPools = (item, source) => source === 'normal' ? rollPools(item) : [source];
+/** The list's rows of one side, a group per pool and modifier family, the pools in the order given. */
+export function familyGroups(rows, pools) {
+  const groups = new Map();
+  for (const row of [...rows].sort((a, b) => pools.indexOf(a.pool) - pools.indexOf(b.pool))) {
+    const key = `${row.pool}:${row.families[0]}`;
+    if (!groups.has(key)) groups.set(key, { pool: row.pool, family: row.families[0], mods: [] });
+    groups.get(key).mods.push(row);
+  }
+  return [...groups.values()];
+}
 // Serle's Triumph allows one more suffix (item.suffixBonus); Astrid's
 // Creativity one more crafted (essence) modifier (item.craftedLimit). Some
 // ring and amulet bases move the Rare limits (item.baseSlots, [prefix,
