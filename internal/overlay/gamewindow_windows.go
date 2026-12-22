@@ -69,8 +69,18 @@ type monitorInfo struct {
 
 var (
 	gameProcMu sync.Mutex
-	gameProcs  = map[uint32]bool{}
+	gameProcs  = map[uint32]gameProc{}
 )
+
+// gameProc is whether a process was the game when it was last looked at.
+// Windows gives the number of a process that ended to another, so what is
+// known of one holds for gameProcFor only.
+type gameProc struct {
+	game bool
+	at   time.Time
+}
+
+const gameProcFor = 5 * time.Second
 
 // ForegroundWindow returns the window that currently receives keyboard input.
 func ForegroundWindow() uintptr {
@@ -97,11 +107,11 @@ func IsGameWindow(hwnd uintptr) bool {
 	}
 	gameProcMu.Lock()
 	defer gameProcMu.Unlock()
-	if v, ok := gameProcs[pid]; ok {
-		return v
+	if p, ok := gameProcs[pid]; ok && time.Since(p.at) < gameProcFor {
+		return p.game
 	}
 	v := strings.HasPrefix(strings.ToLower(filepath.Base(processImage(pid))), "pathofexile")
-	gameProcs[pid] = v
+	gameProcs[pid] = gameProc{game: v, at: time.Now()}
 	return v
 }
 

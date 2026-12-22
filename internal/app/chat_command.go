@@ -87,10 +87,7 @@ func (s *AppService) setGameActive(active bool, hwnd uintptr) {
 	// back, a box shown at the moment the next price check opened took the
 	// focus from it, which closed it.
 	s.boxesShown.Store(active || s.overGame(hwnd))
-	s.syncEarningsOverlay()
-	s.syncExpeditionStrip()
-	s.syncLootBox()
-	s.syncCampaignBox()
+	s.syncBoxes()
 }
 
 // overGame tells whether hwnd is one of the app's small windows over the

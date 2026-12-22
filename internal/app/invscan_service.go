@@ -430,9 +430,18 @@ func (s *AppService) showInvScan(view InvScanView, client image.Rectangle) {
 	s.invScan.timer = time.AfterFunc(showFor, func() { s.hideInvScan(seq) })
 	s.invScan.mu.Unlock()
 	s.app.Event.Emit("invscan-view", view)
-	showOver(s.invScanWindow, client)
-	giveFocusBack(s.invScanWindow)
-	go s.hideInvScanOnClick(seq)
+	made := s.pages.isReady(s.invScanWindow)
+	s.pages.with(s.invScanWindow, func() {
+		s.invScan.mu.Lock()
+		current := s.invScan.view.Seq == seq
+		s.invScan.mu.Unlock()
+		if !made && (!current || !s.stillInGame()) {
+			return // read again, or the game left, while the window was being made
+		}
+		showOver(s.invScanWindow, client)
+		giveFocusBack(s.invScanWindow)
+		go s.hideInvScanOnClick(seq)
+	})
 }
 
 func (s *AppService) hideInvScan(seq int) {

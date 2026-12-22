@@ -397,14 +397,15 @@
   }
 
   onMount(() => {
-    Promise.all([AppService.GetTradeCatalog(), AppService.GetMarketSnapshot(), AppService.GetOverlayDraft(), AppService.GetSavedOverlaySearches()]).then(([c, snap, draft, saved]) => {
+    const loaded = Promise.all([AppService.GetTradeCatalog(), AppService.GetSavedOverlaySearches()]).then(([c, saved]) => {
       catalog = c
       if (saved) library = saved
-      openFromOverlay(snap, draft)
     }).catch((e) => (error = String(e)))
     // The market follows the price check only when it is sent here (▣), not
-    // on every Alt+E: each item sent over opens a tab of its own.
+    // on every Alt+E: each item sent over opens a tab of its own. The first
+    // may be sent while this page still loads its lists.
     const offQuery = Events.On('overlay-query', async (event) => {
+      await loaded
       const snap = await AppService.GetMarketSnapshot()
       openFromOverlay(snap, event.data as EvaluateRequest)
     })

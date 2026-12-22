@@ -125,16 +125,17 @@ type AppService struct {
 	explainMu    sync.Mutex
 	explainCache explainCache
 	// pageZoom is the CSS zoom each in-game window's page applies (setWindowZoom).
-	zoomMu         sync.Mutex
-	pageZoom       map[string]float64
-	overlayDraft   trade.EvaluateRequest
+	zoomMu       sync.Mutex
+	pageZoom     map[string]float64
+	overlayDraft trade.EvaluateRequest
+	// pages makes the windows below when they are first wanted.
+	pages          pages
 	overlayWindow  application.Window
 	marketWindow   application.Window
 	craftWindow    application.Window
 	marketSnapshot *overlay.Snapshot
 	settingsWindow application.Window
 	overlayHotkey  string
-	confineOnce    sync.Once
 	rebindOverlay  func(old, next overlay.Settings) error
 	hotkeyCapture  bool
 	// Chat command shortcuts held while the game is the active window.
@@ -424,13 +425,15 @@ func (s *AppService) ShowSettings(section string) {
 	if s.settingsWindow == nil {
 		return
 	}
-	if section != "" {
-		s.settingsWindow.EmitEvent("settings-section", section)
-	}
-	s.HidePanel()
-	s.settingsWindow.Show()
-	s.settingsWindow.UnMinimise()
-	s.settingsWindow.Focus()
+	s.pages.with(s.settingsWindow, func() {
+		if section != "" {
+			s.settingsWindow.EmitEvent("settings-section", section)
+		}
+		s.HidePanel()
+		s.settingsWindow.Show()
+		s.settingsWindow.UnMinimise()
+		s.settingsWindow.Focus()
+	})
 }
 
 // applyLanguage switches the Go side (and the tray menu, which is built once)

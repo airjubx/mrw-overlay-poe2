@@ -175,9 +175,17 @@ func (s *AppService) captureExpedition() {
 	if client.Empty() {
 		return
 	}
-	showOver(s.expeditionWindow, client)
-	giveFocusBack(s.expeditionWindow)
-	go s.hideExpeditionOnClick(view.Seq)
+	s.pages.with(s.expeditionWindow, func() {
+		s.expedition.mu.Lock()
+		current := s.expedition.up && s.expedition.view.Seq == view.Seq
+		s.expedition.mu.Unlock()
+		if !current {
+			return // hidden, or read again, while the window was being made
+		}
+		showOver(s.expeditionWindow, client)
+		giveFocusBack(s.expeditionWindow)
+		go s.hideExpeditionOnClick(view.Seq)
+	})
 }
 
 // hideExpeditionOnClick hides the labels of read seq at the next click or

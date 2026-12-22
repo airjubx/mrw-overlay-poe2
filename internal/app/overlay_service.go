@@ -474,11 +474,8 @@ func (s *AppService) HideMarket() {
 }
 
 func (s *AppService) ShowMarket() {
-	if s.marketWindow == nil {
-		return
-	}
-	s.marketWindow.EmitEvent("overlay-query", s.GetOverlayDraft())
-	s.showMarketWindow()
+	draft := s.GetOverlayDraft()
+	s.showMarketWindow(&draft)
 }
 
 func (s *AppService) ShowMarketWithQuery(in trade.EvaluateRequest) {
@@ -486,11 +483,7 @@ func (s *AppService) ShowMarketWithQuery(in trade.EvaluateRequest) {
 	s.overlayDraft = in
 	s.marketSnapshot = nil
 	s.overlayMu.Unlock()
-	if s.marketWindow == nil {
-		return
-	}
-	s.marketWindow.EmitEvent("overlay-query", in)
-	s.showMarketWindow()
+	s.showMarketWindow(&in)
 }
 
 // PreviewOverlay opens the compact window without touching the clipboard. It
@@ -684,7 +677,17 @@ func (s *AppService) showOverlaySnapshot(snap overlay.Snapshot) {
 		return
 	}
 	inGame := overlay.IsGameWindow(overlay.ForegroundWindow())
-	s.confineWindows()
+	s.pages.with(s.overlayWindow, func() { s.openOverlay(inGame) })
+}
+
+// openOverlay shows the price window with the item read last. inGame tells
+// that it was asked for in the game: should the player have left the game
+// while the window was being made, it stays closed.
+func (s *AppService) openOverlay(inGame bool) {
+	if inGame && !s.stillInGame() {
+		return
+	}
+	snap := s.GetOverlaySnapshot()
 	// An exchange item shows only its worth card, so the window opens short
 	// (the page then fits it to the card with FitOverlay).
 	height := overlayHeight
@@ -711,6 +714,13 @@ func (s *AppService) showOverlaySnapshot(snap overlay.Snapshot) {
 	overlay.ShowQuietly(uintptr(s.overlayWindow.NativeWindow()))
 	s.overlayWindow.Show()
 	go s.closeQuietOverlay(s.quietShown.Add(1))
+}
+
+// stillInGame tells whether the game, or one of the app's small windows over
+// it, is in front; no window is for a moment while another one takes over.
+func (s *AppService) stillInGame() bool {
+	front := overlay.ForegroundWindow()
+	return front == 0 || overlay.IsGameWindow(front) || s.overGame(front)
 }
 
 const quietEscape = "Escape"
@@ -775,20 +785,6 @@ func (s *AppService) positionOverlayWindow(window application.Window) {
 	overlay.PlaceInGame(uintptr(window.NativeWindow()), true)
 }
 
-// confineWindows keeps the overlay and market inside the game window while
-// they are dragged. The window procedure must be replaced on the UI thread.
-func (s *AppService) confineWindows() {
-	s.confineOnce.Do(func() {
-		application.InvokeSync(func() {
-			for _, w := range []application.Window{s.overlayWindow, s.marketWindow, s.craftWindow, s.expeditionWindow} {
-				if w != nil {
-					overlay.Confine(uintptr(w.NativeWindow()))
-				}
-			}
-		})
-	})
-}
-
 // watchGameFocus hides the overlay windows when the user switches from the
 // game to another application. Clicks inside the game are handled by the
 // compact overlay's HideOnFocusLost; the market stays open for those.
@@ -806,17 +802,12 @@ func (s *AppService) watchGameFocus() {
 		if game || overlay.WindowPID(fg) == own {
 			continue
 		}
-		for _, w := range []application.Window{s.overlayWindow, s.marketWindow, s.craftWindow, s.expeditionWindow, s.earningsWindow} {
-			if w == s.earningsWindow && s.earningsPlacing.Load() {
-				continue // being dragged into place from the tracker
-			}
+		for _, w := range s.pages.hiding() {
 			if w == s.expeditionWindow {
 				s.hideExpedition() // drops the labels before the window goes
 				continue
 			}
-			if w != nil && w.IsVisible() {
-				w.Hide()
-			}
+			w.Hide()
 		}
 	}
 }
@@ -834,15 +825,24 @@ func (s *AppService) toggleMarketFromHotkey() {
 		s.marketWindow.Hide()
 		return
 	}
-	s.showMarketWindow()
+	s.showMarketWindow(nil)
 }
 
-func (s *AppService) showMarketWindow() {
+// showMarketWindow opens the market, with the search query when one is sent
+// to it.
+func (s *AppService) showMarketWindow(query *trade.EvaluateRequest) {
 	if s.marketWindow == nil {
 		return
 	}
+	s.pages.with(s.marketWindow, func() {
+		if query != nil {
+			s.marketWindow.EmitEvent("overlay-query", *query)
+		}
+		s.placeMarketWindow()
+	})
+}
 
-	s.confineWindows()
+func (s *AppService) placeMarketWindow() {
 	screen := s.anchorScreen()
 	if screen != nil {
 		s.overlayMu.RLock()
@@ -1078,12 +1078,13 @@ func (s *AppService) applyOverlayScale() {
 	s.overlayMu.RUnlock()
 	area := s.windowArea()
 	scale := overlayScaleFor(settings, area)
-	if s.overlayWindow != nil {
+	// A window not made yet gets its size and zoom when it opens.
+	if s.overlayWindow != nil && s.pages.isReady(s.overlayWindow) {
 		s.overlayWindow.SetSize(int(overlayWidth*scale), overlayWindowHeight(area, s.currentOverlayHeight(), scale))
 		overlay.PlaceInGame(uintptr(s.overlayWindow.NativeWindow()), false)
 		s.setWindowZoom(s.overlayWindow, scale)
 	}
-	if s.marketWindow != nil {
+	if s.marketWindow != nil && s.pages.isReady(s.marketWindow) {
 		// A larger UI size widens the window with its contents.
 		if screen := s.anchorScreen(); screen != nil && s.marketWindow.IsVisible() {
 			b := s.marketWindow.Bounds()
@@ -1094,7 +1095,7 @@ func (s *AppService) applyOverlayScale() {
 		}
 		s.setWindowZoom(s.marketWindow, marketScaleFor(settings, area))
 	}
-	if s.craftWindow != nil {
+	if s.craftWindow != nil && s.pages.isReady(s.craftWindow) {
 		s.setWindowZoom(s.craftWindow, craftScaleFor(settings, area))
 	}
 }

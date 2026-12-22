@@ -182,7 +182,10 @@ func (s *AppService) ShowBuild() {
 	if s.buildWindow == nil {
 		return
 	}
-	s.confineWindows()
+	s.pages.with(s.buildWindow, s.placeBuildWindow)
+}
+
+func (s *AppService) placeBuildWindow() {
 	if screen := s.anchorScreen(); screen != nil {
 		s.overlayMu.RLock()
 		settings := s.overlaySettings

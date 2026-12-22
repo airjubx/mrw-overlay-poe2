@@ -190,7 +190,7 @@ func (s *AppService) syncExpeditionStrip() {
 		return
 	}
 	client, ok := overlay.GameClient()
-	if !ok {
+	if !ok || !s.pages.open(w, s.syncExpeditionStrip) {
 		return
 	}
 	showOver(w, s.expeditionStripRect(client))
@@ -254,8 +254,13 @@ func (s *AppService) PlaceExpeditionStrip() string {
 		return PlaceNoGame
 	}
 	s.expeditionPlacing.Store(true)
-	w.SetIgnoreMouseEvents(false)
-	showOver(w, s.expeditionStripRect(client))
+	s.pages.with(w, func() {
+		if !s.expeditionPlacing.Load() {
+			return // ended while the window was being made
+		}
+		w.SetIgnoreMouseEvents(false)
+		showOver(w, s.expeditionStripRect(client))
+	})
 	s.expeditionChanged()
 	return PlaceOK
 }

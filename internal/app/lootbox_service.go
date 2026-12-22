@@ -171,7 +171,7 @@ func (s *AppService) syncLootBox() {
 		return
 	}
 	client, ok := overlay.GameClient()
-	if !ok {
+	if !ok || !s.pages.open(w, s.syncLootBox) {
 		return
 	}
 	showOver(w, s.lootBoxRect(client))
@@ -201,8 +201,13 @@ func (s *AppService) PlaceLootBox() string {
 		return PlaceNoGame
 	}
 	s.lootPlacing.Store(true)
-	w.SetIgnoreMouseEvents(false)
-	showOver(w, s.lootBoxRect(client))
+	s.pages.with(w, func() {
+		if !s.lootPlacing.Load() {
+			return // ended while the window was being made
+		}
+		w.SetIgnoreMouseEvents(false)
+		showOver(w, s.lootBoxRect(client))
+	})
 	s.lootChanged()
 	return PlaceOK
 }

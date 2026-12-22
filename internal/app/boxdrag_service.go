@@ -250,7 +250,7 @@ func gripRect(client, r image.Rectangle, dpi float64) image.Rectangle {
 // placeGrip shows box's grip by the box at r.
 func (s *AppService) placeGrip(box string, client, r image.Rectangle) {
 	g := s.grips[box]
-	if g == nil {
+	if g == nil || !s.pages.open(g, func() { s.syncGrip(box) }) {
 		return
 	}
 	dpi := 1.0

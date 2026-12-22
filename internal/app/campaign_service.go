@@ -105,7 +105,7 @@ func (s *AppService) syncCampaignBox() {
 		return
 	}
 	client, ok := overlay.GameClient()
-	if !ok {
+	if !ok || !s.pages.open(w, s.syncCampaignBox) {
 		return
 	}
 	showOver(w, s.campaignBoxRect(client))
@@ -135,8 +135,13 @@ func (s *AppService) PlaceCampaignBox() string {
 		return PlaceNoGame
 	}
 	s.campaignPlacing.Store(true)
-	w.SetIgnoreMouseEvents(false)
-	showOver(w, s.campaignBoxRect(client))
+	s.pages.with(w, func() {
+		if !s.campaignPlacing.Load() {
+			return // ended while the window was being made
+		}
+		w.SetIgnoreMouseEvents(false)
+		showOver(w, s.campaignBoxRect(client))
+	})
 	s.campaignChanged()
 	return PlaceOK
 }

@@ -356,7 +356,7 @@ func (s *AppService) syncSpeedrunBox() {
 		return
 	}
 	client, ok := overlay.GameClient()
-	if !ok {
+	if !ok || !s.pages.open(w, s.syncSpeedrunBox) {
 		return
 	}
 	showOver(w, s.speedrunBoxRect(client))
@@ -384,8 +384,13 @@ func (s *AppService) PlaceSpeedrunBox() string {
 		return PlaceNoGame
 	}
 	s.speedrunPlacing.Store(true)
-	w.SetIgnoreMouseEvents(false)
-	showOver(w, s.speedrunBoxRect(client))
+	s.pages.with(w, func() {
+		if !s.speedrunPlacing.Load() {
+			return // ended while the window was being made
+		}
+		w.SetIgnoreMouseEvents(false)
+		showOver(w, s.speedrunBoxRect(client))
+	})
 	s.speedrunChanged()
 	return PlaceOK
 }
