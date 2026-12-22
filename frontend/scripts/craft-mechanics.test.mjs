@@ -127,6 +127,9 @@ test("The base list shows a socketed rune's modifiers, in groups of their own", 
   // Any other source lists only itself, rune or not.
   assert.deepEqual(listedPools(socketed, 'decay'), ['decay']);
   assert.deepEqual(listedPools(socketed, 'essence'), ['essence']);
+  // The Desecrated source lists all a Desecrated modifier can become, its own first.
+  assert.deepEqual(listedPools(item, 'desecrated'), ['desecrated', 'normal']);
+  assert.deepEqual(listedPools(socketed, 'desecrated'), ['desecrated', 'normal', 'decay']);
   const side = affix => data.mods.filter(m => m.affix === affix && listedPools(socketed, 'normal').includes(m.pool));
   const prefix = familyGroups(side('Prefix'), ['normal', 'decay']);
   const ignite = prefix.find(g => g.family === 'IgniteEffect');

@@ -826,7 +826,7 @@ function renderPools() {
   $('pool').value = pool;
   const rune = pageRunes().find(([, r]) => r.pool === pool)?.[1];
   // A pool that came with the data brings its own note.
-  const note = dataPoolIds(dataPools).includes(pool) ? poolText(dataPools[pool], 'hint', currentLang()) : '';
+  const note = dataPoolIds(dataPools).includes(pool) ? poolText(dataPools[pool], 'hint', currentLang()) : pool === 'desecrated' ? t('pool.desecrated') : '';
   $('pool-hint').hidden = !rune && !note;
   if (rune) $('pool-hint').textContent = rollPools(item).includes(pool) ? t('pool.runeActive', rune.name) : t('pool.runeInactive', rune.name);
   else if (note) $('pool-hint').textContent = note;
@@ -863,12 +863,22 @@ const pct = p => `${num(p * 100, p < 0.001 ? 4 : 3)}%`;
 
 // A modifier added from the list. One that only a currency with a fractured
 // result gives (Essence of the Breach's quality, Contempt's extra affix)
-// comes fractured, as it does when crafted.
+// comes fractured, as it does when crafted; one from the Desecrated list is
+// a Desecrated modifier, whichever pool it is from.
 function addByHand(row) {
   if (row.pool === 'bloodmark' && item.mods.some(m => m.pool === 'bloodmark' || m.forgemark?.mark === 'bloodmark')) throw new Error(t('err.oneBloodmark'));
-  const next = manualAdd(item, row);
-  if (row.pool !== 'bloodmark' && !comesFractured(row, specials)) return next;
-  return { ...next, mods: next.mods.map((m, i) => i === next.mods.length - 1 ? { ...m, fractured: true } : m) };
+  const next = manualAdd(item, row), marks = {
+    ...(row.pool === 'bloodmark' || comesFractured(row, specials) ? { fractured: true } : {}),
+    ...(pool === 'desecrated' ? { desecrated: true } : {}) };
+  return { ...next, mods: next.mods.map((m, i) => i === next.mods.length - 1 ? { ...m, ...marks } : m) };
+}
+
+// Why the list cannot put a row on the item (at: the affix it would take the
+// place of, -1 for none). An item holds one Desecrated modifier, revealed or not.
+function listReason(row, at) {
+  const rest = at >= 0 ? removeMod(item, at) : item;
+  const desecrates = pool === 'desecrated' && (at < 0 || row.pool === 'desecrated');
+  return manualReason(rest, row) || (desecrates && rest.mods.some(isDesecrated) ? t('err.hasDesecrated') : '');
 }
 
 // A mark beside a weight no source is sure of: "?" unknown (every source gives
@@ -900,7 +910,8 @@ function renderMods() {
   if (mode === 'desecrate' && specials[specialSelected]) listEffects = effectsFor('desecrate',specialSelected,specials[specialSelected]);
   if (mode === 'desecrate' && item.reveal?.effects) listEffects = item.reveal.effects;
   if (mode === 'basic') listEffects = effectsFor('basic',selected,rules[selected]);
-  // With the base source, a socketed rune's modifiers are listed with it.
+  // With the base source, a socketed rune's modifiers are listed with it; with
+  // the Desecrated one, everything a Desecrated modifier can become.
   const shown = listedPools(item, pool);
   const rows = filterOmenRows(data().mods.filter(m => shown.includes(m.pool) && ['Prefix', 'Suffix'].includes(m.affix) &&
     (!['essence','perfect_essence'].includes(pool) || Object.values(specials).some(r => r.operation === 'essence' &&
@@ -908,7 +919,7 @@ function renderMods() {
   // The base pool and a socketed rune's pool roll together, so their odds
   // are shares of the combined weight; a rune pool without its rune cannot roll,
   // and nothing rolls a pool that came with the data (pools.mjs).
-  const pools = rollPools(item).includes(pool) ? rollPools(item) : [pool];
+  const pools = rollPools(item).includes(pool) ? rollPools(item) : shown;
   let potential = dataPoolIds(dataPools).includes(pool) || (Object.values(runes).some(r => r.pool === pool) && !rollPools(item).includes(pool)) ? []
     : filterOmenRows(candidates(item, data(), { pool: pools, rarity: 'Rare' }),listEffects);
   if (listEffects.catalyse) potential = catalystBoost(item, potential);
@@ -938,6 +949,10 @@ function renderMods() {
         const tag = element('span', rune.label, 'family-pool');
         tag.title = t('pool.runeActive', rune.name);
         summary.append(tag);
+      } else if (from === 'desecrated' && shown.length > 1) {
+        const tag = element('span', 'Desecrated', 'family-pool');
+        tag.title = t('pool.onlyDesecrated');
+        summary.append(tag);
       }
       summary.append(element('span', (existing ?
         t('family.onItem', visibleRow?.tier ? tierTag(visibleRow) : existing.name) : t('family.tiers', mods.length)) +
@@ -959,7 +974,7 @@ function renderMods() {
         facts.append(` · ${share}`);
         description.append(facts);
         const button = element('button', active ? '✓' : existing ? '↔' : '+');
-        const reason = manualReason(existing ? removeMod(item, existingIndex) : item, row);
+        const reason = listReason(row, existingIndex);
         button.disabled = active || Boolean(reason);
         button.title = active ? t('tier.onItem') : reason || (existing ? t('tier.replace') : t('tier.add'));
         button.setAttribute('aria-label', t('tier.aria', row.name, tierTag(row), t(active ? 'tier.aria.on' : existing ? 'tier.aria.replace' : 'tier.aria.add')));
@@ -968,7 +983,7 @@ function renderMods() {
         entry.append(element('span', tierTag(row), 'tier-id'), description, button);
         // ◎ makes this line and tier the Chaos simulation's target; only rows a
         // Chaos Orb can roll (the base pool and socketed rune pools) have it.
-        if (rollPools(item).includes(row.pool)) {
+        if (pool !== 'desecrated' && rollPools(item).includes(row.pool)) {
           const aim = simTarget && lineKey(row) === simTarget.key && row.tier === simTarget.tier;
           const goal = element('button', '◎', `sim-aim${aim ? ' active' : ''}`);
           goal.title = t('sim.setTarget'); goal.setAttribute('aria-label', t('sim.setTargetAria', row.name, row.tier));
