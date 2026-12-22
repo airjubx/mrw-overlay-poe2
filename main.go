@@ -10,7 +10,7 @@ import (
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
-var version = "2.32.0"
+var version = "2.32.1"
 
 //go:embed all:frontend/dist
 var frontend embed.FS
