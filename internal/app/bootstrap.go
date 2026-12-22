@@ -462,13 +462,22 @@ func Run(opt Options) {
 	if opt.ShowCraft {
 		svc.pages.with(craftWindow, func() {})
 	}
-	// Price check (Alt+E), market (Alt+M) and craft (Alt+F) shortcuts
-	// exist only while the overlay is switched on.
+	// The shortcuts exist only while the overlay is switched on, and each
+	// only while it has a key.
 	shortcuts := func(s overlay.Settings) [][2]any {
 		if !s.Enabled {
 			return nil
 		}
-		list := [][2]any{{s.Hotkey, svc.captureOverlay}, {s.MarketHotkey, svc.toggleMarketFromHotkey}, {s.CraftHotkey, svc.toggleCraftFromHotkey}}
+		var list [][2]any
+		if s.Hotkey != "" {
+			list = append(list, [2]any{s.Hotkey, svc.captureOverlay})
+		}
+		if s.MarketHotkey != "" {
+			list = append(list, [2]any{s.MarketHotkey, svc.toggleMarketFromHotkey})
+		}
+		if s.CraftHotkey != "" {
+			list = append(list, [2]any{s.CraftHotkey, svc.toggleCraftFromHotkey})
+		}
 		if s.HideHotkey != "" {
 			list = append(list, [2]any{s.HideHotkey, svc.captureHide})
 		}
@@ -542,7 +551,7 @@ func Run(opt Options) {
 		if err := svc.rebindOverlay(overlay.Settings{}, initial); err != nil {
 			// A taken market shortcut must not cost the price check.
 			log.Printf("overlay shortcuts: %v", err)
-			if app.GlobalShortcut.Register(initial.Hotkey, svc.captureOverlay) == nil {
+			if initial.Hotkey != "" && app.GlobalShortcut.Register(initial.Hotkey, svc.captureOverlay) == nil {
 				svc.overlayHotkey = initial.Hotkey
 			}
 		}

@@ -6,6 +6,7 @@
   import type { State } from '../bindings/poe2filter/internal/engine/models'
   import Toggle from './lib/Toggle.svelte'
   import HotkeyInput from './lib/HotkeyInput.svelte'
+  import { keyName } from './lib/hotkey'
   import AccountLink from './lib/AccountLink.svelte'
   import PublicProfiles from './lib/PublicProfiles.svelte'
   import AccountBadge from './lib/AccountBadge.svelte'
@@ -1428,7 +1429,7 @@
           </section>
         {/if}
         {#if overlaySettings && !overlaySettings.enabled && !overlaySettings.off_notice_hidden}
-          {@render offCard('overlayOff', t('overlayOff.body', overlaySettings.hotkey, overlaySettings.market_hotkey, overlaySettings.hide_hotkey), { enabled: true }, { off_notice_hidden: true })}
+          {@render offCard('overlayOff', t('overlayOff.body', keyName(overlaySettings.hotkey, ''), keyName(overlaySettings.market_hotkey, ''), keyName(overlaySettings.hide_hotkey, '')), { enabled: true }, { off_notice_hidden: true })}
         {/if}
         {#if overlaySettings && !overlaySettings.chat_enabled && !overlaySettings.chat_notice_hidden}
           {@render offCard('chatOff', t('chatOff.body', chatSample(overlaySettings)), { chat_enabled: true }, { chat_notice_hidden: true })}
@@ -1436,10 +1437,10 @@
 
         <section class="actions">
           <button onclick={() => AppService.ShowSettings('')}>{t('header.settings')}</button>
-          <button title={overlaySettings?.craft_hotkey || 'Alt+F'} onclick={() => AppService.ShowCraft()}>{t('craft.open')}</button>
+          <button title={overlaySettings?.craft_hotkey || undefined} onclick={() => AppService.ShowCraft()}>{t('craft.open')}</button>
           <button onclick={() => AppService.ShowTracker()}>{t('tracker.title')}</button>
           {#if overlaySettings?.enabled}
-            <button onclick={() => AppService.ShowMarket()}>{t('panel.market')} · {overlaySettings.market_hotkey}</button>
+            <button onclick={() => AppService.ShowMarket()}>{t('panel.market')}{overlaySettings.market_hotkey ? ` · ${overlaySettings.market_hotkey}` : ''}</button>
           {/if}
         </section>
 
@@ -1635,7 +1636,7 @@
                     <Toggle
                       checked={!cfg.hidden_off}
                       label={t('hidden.on')}
-                      hint={t('hidden.hint', overlaySettings?.hide_hotkey || 'Alt+H')}
+                      hint={t('hidden.hint', keyName(overlaySettings?.hide_hotkey, 'Alt+H'))}
                       onchange={(v) => {
                         cfg!.hidden_off = !v
                         queueSave()
@@ -1660,7 +1661,7 @@
                         >
                       </div>
                     {:else}
-                      <p class="desc hint">{t('hidden.empty', overlaySettings?.hide_hotkey || 'Alt+H')}</p>
+                      <p class="desc hint">{t('hidden.empty', keyName(overlaySettings?.hide_hotkey, 'Alt+H'))}</p>
                     {/each}
                   </section>
                 {:else if cfg.item_groups?.[groupSel]}

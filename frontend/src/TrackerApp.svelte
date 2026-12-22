@@ -21,6 +21,7 @@
   import { fold } from './lib/wordMatch'
   import ConfirmDialog from './lib/ConfirmDialog.svelte'
   import { keepPage } from './lib/pageKeep'
+  import { keyName } from './lib/hotkey'
 
   type Tab = 'sales' | 'expedition' | 'loot' | 'campaign'
   let tab = $state<Tab>('sales')
@@ -486,7 +487,7 @@
           </div>
         {/if}
         <div class="card overlay-row">
-          <p class="muted small">{loot.mode === 'auto' ? t('loot.introAuto') : t('loot.intro', settings?.inventory_scan_hotkey || 'Alt+I')}</p>
+          <p class="muted small">{loot.mode === 'auto' ? t('loot.introAuto') : t('loot.intro', keyName(settings?.inventory_scan_hotkey, 'Alt+I'))}</p>
           <Toggle checked={loot.box} label={t('loot.box')} hint={t('loot.boxHint')} onchange={(v) => setLootBox(v)} />
           {#if loot.box}
             <div class="place">
@@ -503,7 +504,7 @@
         </div>
         {#if loot.waiting}
           <div class="card pending">
-            <span class="muted small">{loot.mode === 'auto' ? t('loot.waitingAuto', loot.waiting) : t('loot.waiting', loot.waiting, settings?.inventory_scan_hotkey || 'Alt+I')}</span>
+            <span class="muted small">{loot.mode === 'auto' ? t('loot.waitingAuto', loot.waiting) : t('loot.waiting', loot.waiting, keyName(settings?.inventory_scan_hotkey, 'Alt+I'))}</span>
           </div>
         {/if}
 
