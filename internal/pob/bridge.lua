@@ -236,10 +236,64 @@ function ops.init()
 	return { ready = true, ms = math.floor((os.clock() - t0) * 1000), version = m.versionNumber, branch = m.versionBranch }
 end
 
+-- Campaign rewards as PoB had them until 0.26: options of its Configuration
+-- tab, under these names. The ones with a line were on unless the player had
+-- turned them off; the others hold the player's choice, if one was made.
+local oldRewards = {
+	{ "questAct 1ClearfellBeira", "+10% to Cold Resistance" },
+	{ "questAct 1FreythornKing In The Mists", "+30 to Spirit" },
+	{ "questAct 1Ogham ManorCandlemass", "+20 to maximum Life" },
+	{ "questAct 2Valley of the TitansMedallion" },
+	{ "questAct 2Spires of DesharSisters of Garukhan Shrine", "+10% to Lightning Resistance" },
+	{ "questAct 3Azak BogIgnagduk", "+30 to Spirit" },
+	{ "questAct 3Venom CryptsVenom Draught" },
+	{ "questAct 3Jiquani's MachinariumBlackjaw", "+10% to Fire Resistance" },
+	{ "questAct 4Eye of HinekoraSilent Hall", "5% increased Maximum Mana" },
+	{ "questAct 4Eye of HinekoraTribal Medicine" },
+	{ "questAct 4Halls Of The DeadTawhoa's Test" },
+	{ "questAct 4Halls Of The DeadTasalio's Test" },
+	{ "questAct 4Halls Of The DeadNgamahu's Test" },
+	{ "questAct 4Abandoned PrisonGoddess of Justice" },
+	{ "questInterlude 2Khari CrossingMolten Shrine", "5% increased maximum Life" },
+	{ "questInterlude 2QimahSeven Pillars" },
+	{ "questInterlude 3Kriar VillageLythara", "+40 to Spirit" },
+}
+
+-- Since 0.27 the rewards are nodes of the passive tree, and PoB does not carry
+-- the old options over: a code made before then would lose its 100 Spirit,
+-- Life, Mana and resistances. Such a code gets them back as a group of custom
+-- modifiers, the lines it had. Codes made since list a fourth charm slot.
+local function keepOldRewards(xml)
+	if xml:find('name="Charm 4"', 1, true) then return end
+	for _, node in pairs(build.spec.allocNodes) do
+		if node.isQuestReward then return end
+	end
+	local tab = build.configTab
+	for _, set in pairs(tab.configSets) do
+		local lines = {}
+		for _, reward in ipairs(oldRewards) do
+			local key, line = reward[1], reward[2]
+			local chosen = set.input[key]
+			if line then
+				if chosen ~= false then lines[#lines + 1] = line end
+			elseif type(chosen) == "string" and chosen ~= "None" then
+				lines[#lines + 1] = chosen
+			end
+			set.input[key] = nil
+		end
+		if #lines > 0 then
+			table.insert(set.customModsList, { title = "Quest rewards", enabled = true, text = table.concat(lines, "\n") })
+		end
+	end
+	tab:BuildModList()
+	build.modFlag, build.buildFlag = true, true
+end
+
 function ops.load(req)
 	local t0 = os.clock()
 	state.check = req.check or {}
 	loadBuildFromXML(req.xml, "Imported build")
+	keepOldRewards(req.xml)
 	runCallback("OnFrame")
 	state.loaded = true
 	return summary(t0)
