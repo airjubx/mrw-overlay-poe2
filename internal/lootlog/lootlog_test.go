@@ -230,19 +230,24 @@ func TestRunKeepsExperienceAndGold(t *testing.T) {
 	if !s.NeedExp(lg) {
 		t.Fatal("back from a map: experience is needed")
 	}
+	// Gold went down: some was spent, so what the map brought is not known.
 	r, m := scan(i64(1600), i64(450))
-	if r.Exp == nil || *r.Exp != 600 || r.Gold == nil || *r.Gold != -50 {
+	if r.Exp == nil || *r.Exp != 600 || r.Gold != nil {
 		t.Fatalf("run: %v %v", r.Exp, r.Gold)
 	}
-	if *m.Exp != 600 || *m.Gold != -50 {
+	if *m.Exp != 600 || m.Gold != nil {
 		t.Fatalf("map: %v %v", m.Exp, m.Gold)
+	}
+	// Loot sold at home is no part of the next map.
+	if err := s.SetReadout(lg, nil, nil, i64(700)); err != nil {
+		t.Fatal(err)
 	}
 
 	// Back into the same map: its second run adds up.
 	s.Entered(lg, mapA, now)
 	s.Entered(lg, hideout, now)
-	r, m = scan(i64(1700), i64(460))
-	if *r.Exp != 100 || *m.Exp != 700 || *m.Gold != -40 {
+	r, m = scan(i64(1700), i64(710))
+	if *r.Exp != 100 || *m.Exp != 700 || *m.Gold != 10 {
 		t.Fatalf("second run: %v, map %v %v", *r.Exp, *m.Exp, *m.Gold)
 	}
 
@@ -256,8 +261,26 @@ func TestRunKeepsExperienceAndGold(t *testing.T) {
 		t.Fatalf("across an unread map: %v %v", r.Exp, r.Gold)
 	}
 	total := Sum(s.Maps(lg), time.Time{})
-	if total.Exp != 700 || total.ExpMaps != 1 || total.Gold != -40 || total.GoldMaps != 1 {
+	if total.Exp != 700 || total.ExpMaps != 1 || total.Gold != 10 || total.GoldMaps != 1 {
 		t.Fatalf("total: %+v", total)
+	}
+}
+
+func TestDropSpentTakesOutGoldThatWentDown(t *testing.T) {
+	maps := []Map{
+		{Gold: i64(70), Runs: []Run{{Gold: i64(100)}, {Gold: i64(-30)}}},
+		{Gold: i64(-5), Runs: []Run{{Gold: i64(-5)}, {Unread: true}}},
+		{Gold: i64(8), Runs: []Run{{Gold: i64(8)}}},
+	}
+	dropSpent(maps)
+	if maps[0].Gold == nil || *maps[0].Gold != 100 || maps[0].Runs[1].Gold != nil {
+		t.Errorf("a map with one run spent: %v", maps[0].Gold)
+	}
+	if maps[1].Gold != nil {
+		t.Errorf("a map with no gold known: %v", *maps[1].Gold)
+	}
+	if maps[2].Gold == nil || *maps[2].Gold != 8 {
+		t.Errorf("an untouched map: %v", maps[2].Gold)
 	}
 }
 

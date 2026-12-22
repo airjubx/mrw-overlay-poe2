@@ -1153,7 +1153,7 @@ export const en: Record<string, string> = {
   'invscan.readExp': 'Keep each map\'s experience',
   'invscan.readExpHint': 'Reads your total experience off the experience bar\'s tooltip. To show it, the mouse pointer has to move down onto the bar for a moment and back, with no click or key press: with the shortcut, each time you press it in your hideout or town; in Automatic mode, without a key press, once when the inventory first opens after a map (never while a mouse button is held). A death\'s experience loss counts against the map.',
   'invscan.readGold': 'Keep each map\'s gold',
-  'invscan.readGoldHint': 'Reads the gold under the inventory; the pointer does not move for it. A map\'s figure is the gold after it less the gold before it, so gold spent between the two reads counts against it.',
+  'invscan.readGoldHint': 'Reads the gold under the inventory; the pointer does not move for it. A map\'s figure is the gold after it less the gold before it. Gold earned or spent at home with the inventory open is not counted; when the gold went down, the map\'s figure stays empty.',
   'farm.inMapNow': 'In map',
   'farm.inRestNow': 'In hideout',
   'farm.onBreak': 'On a break',

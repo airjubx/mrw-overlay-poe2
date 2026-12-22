@@ -80,8 +80,9 @@ type Run struct {
 	Unsure  int       `json:"unsure,omitempty"`
 	Doubts  []Doubt   `json:"doubts,omitempty"`
 	// Exp and Gold are the experience and gold after the run less before it,
-	// when both reads have them. A death's experience loss and gold spent
-	// between the reads count against them, so either may be negative.
+	// when both reads have them. A death's experience loss counts against it,
+	// so Exp may be negative; gold gone down was spent, and what the map
+	// brought is then not known.
 	Exp  *int64 `json:"exp,omitempty"`
 	Gold *int64 `json:"gold,omitempty"`
 }
@@ -168,9 +169,35 @@ func (s *Store) load() *file {
 	if f.Leagues == nil {
 		f.Leagues = map[string]*league{}
 	}
+	for _, l := range f.Leagues {
+		if l != nil {
+			dropSpent(l.Maps)
+		}
+	}
 	f.Version = fileVersion
 	s.data = f
 	return f
+}
+
+// dropSpent takes out the runs' gold that went down, kept by an earlier
+// version, and adds up their maps' again.
+func dropSpent(maps []Map) {
+	for i := range maps {
+		m := &maps[i]
+		spent := false
+		for j := range m.Runs {
+			if g := m.Runs[j].Gold; g != nil && *g < 0 {
+				m.Runs[j].Gold, spent = nil, true
+			}
+		}
+		if !spent {
+			continue
+		}
+		m.Gold = nil
+		for _, r := range m.Runs {
+			m.Gold = addKnown(m.Gold, r.Gold)
+		}
+	}
 }
 
 func (s *Store) league(name string) *league {
@@ -347,6 +374,14 @@ func difference(before, after *int64) *int64 {
 	return &d
 }
 
+// earned is gold as a map's: nil when it went down.
+func earned(gold *int64) *int64 {
+	if gold != nil && *gold < 0 {
+		return nil
+	}
+	return gold
+}
+
 // addKnown adds a known b to a, either maybe unknown.
 func addKnown(a, b *int64) *int64 {
 	switch {
@@ -377,7 +412,7 @@ func (s *Store) closeRun(l *league, after *Scan, at time.Time, worth ...func(str
 		r.From = t.Base.At
 		r.Unsure = t.Base.Unsure + after.Unsure
 		r.Doubts = append(append([]Doubt(nil), t.Base.Doubts...), afterDoubts(after.Doubts)...)
-		r.Exp, r.Gold = difference(t.Base.Exp, after.Exp), difference(t.Base.Gold, after.Gold)
+		r.Exp, r.Gold = difference(t.Base.Exp, after.Exp), earned(difference(t.Base.Gold, after.Gold))
 		r.Items = Gain(t.Base.Items, after.Items)
 		for i := range r.Items {
 			if len(worth) > 0 && worth[0] != nil {

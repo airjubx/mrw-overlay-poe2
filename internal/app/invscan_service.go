@@ -243,7 +243,9 @@ func (s *AppService) captureInventory() {
 		read = s.expOf(img, client.Dx(), client.Dy())
 	}
 	if readGold {
-		read.gold = goldOf(img, invscan.GoldRect(g), client.Dy())
+		if read.gold = goldOf(img, invscan.GoldRect(g), client.Dy()); read.gold == nil {
+			log.Print("inventory scan: gold not read")
+		}
 	}
 	s.recordInventory(&view, read)
 	s.showInvScan(view, client)
@@ -276,13 +278,13 @@ func (s *AppService) expOf(img *image.RGBA, w, h int) readout {
 	return readout{}
 }
 
-// goldOf reads the gold off the part r of a picture, from a game client
+// goldOf reads the gold off box (a GoldRect) of a picture, from a game client
 // height pixels high.
-func goldOf(img *image.RGBA, r image.Rectangle, height int) *int64 {
-	if gold, ok := overlay.ReadGold(img, r, height); ok {
+func goldOf(img *image.RGBA, box image.Rectangle, height int) *int64 {
+	coins, figure := invscan.GoldParts(box)
+	if gold, ok := overlay.ReadGold(img, coins, figure, height); ok {
 		return &gold
 	}
-	log.Print("inventory scan: gold not read")
 	return nil
 }
 

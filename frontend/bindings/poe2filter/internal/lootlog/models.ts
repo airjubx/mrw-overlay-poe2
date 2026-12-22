@@ -48,8 +48,9 @@ export interface Run {
 
     /**
      * Exp and Gold are the experience and gold after the run less before it,
-     * when both reads have them. A death's experience loss and gold spent
-     * between the reads count against them, so either may be negative.
+     * when both reads have them. A death's experience loss counts against it,
+     * so Exp may be negative; gold gone down was spent, and what the map
+     * brought is then not known.
      */
     "exp"?: number | null;
     "gold"?: number | null;

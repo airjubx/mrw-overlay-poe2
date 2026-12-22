@@ -1117,7 +1117,7 @@ export const tr: Record<string, string> = {
   'invscan.readExp': 'Her map\'in XP\'sini tut',
   'invscan.readExpHint': 'Toplam XP\'ni XP çubuğunun tooltip\'inden okur. Tooltip\'in çıkması için fare imleci bir anlığına aşağı, çubuğun üstüne iner ve geri döner; tıklama ya da tuşa basma olmaz. Kısayolla: hideout ya da kasabada her bastığında. Otomatik modda tuşa basmadan: map\'ten sonra envanter ilk açıldığında bir kez (fare tuşu basılıyken asla). Ölümde kaybedilen XP map\'ten düşer.',
   'invscan.readGold': 'Her map\'in gold\'unu tut',
-  'invscan.readGoldHint': 'Envanterin altındaki gold\'u okur; bunun için imleç oynamaz. Map\'in değeri, sonraki gold eksi önceki gold\'dur; iki okuma arasında harcanan gold da bundan düşer.',
+  'invscan.readGoldHint': 'Envanterin altındaki gold\'u okur; bunun için imleç oynamaz. Map\'in değeri, sonraki gold eksi önceki gold\'dur. Hideout\'ta envanter açıkken kazanılan ya da harcanan gold sayılmaz; gold azalmışsa map\'in değeri boş kalır.',
   'farm.inMapNow': 'Map\'te',
   'farm.inRestNow': 'Hideout\'ta',
   'farm.onBreak': 'Molada',
