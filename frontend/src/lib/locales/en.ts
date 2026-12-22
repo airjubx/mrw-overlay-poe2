@@ -52,6 +52,8 @@ export const en: Record<string, string> = {
   'ov.modifiableHint': 'Only listings that are not corrupted, mirrored or sanctified. Click to include them.',
   'startup.label': 'Run at Windows startup',
   'startup.hint': 'Starts in the system tray. Off by default.',
+  'light.label': 'Light version',
+  'light.hint': 'Takes a window out of memory one minute after you close it (the boxes over the game after ten). Uses less RAM; opening a window again then takes 0.2 to 0.4 seconds. Off by default: windows stay in memory and open at once.',
   'startup.settings': 'Windows startup settings',
   'startup.disabledByUser': 'Disabled in Windows. Enable it in Windows startup settings.',
   'startup.disabledByPolicy': 'Disabled by your administrator.',

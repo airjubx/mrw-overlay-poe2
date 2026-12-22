@@ -18,6 +18,7 @@ import { orbOdds, desecrateOdds, revealOdds, forgeOdds } from './odds.mjs';
 import { withPools, dataPoolIds, poolText } from './pools.mjs';
 import { markName, forgemarks, withBloodmarks, vialRows, forgeReason, markable, applyMark, reforge, tierTag } from './forgemark.mjs';
 import { modChanges, anyChange } from './changes.mjs';
+import { packUndo, unpackUndo } from './undo.mjs';
 
 const $ = id => document.getElementById(id);
 const clone = object => structuredClone(object);
@@ -1665,6 +1666,8 @@ window.addEventListener('message',event => {
   } else if (event.data?.type === 'craft-icons' && Array.isArray(event.data.currencies)) {
     icons = iconIndex(event.data.currencies);
     if (ready) render();
+  } else if (event.data?.type === 'craft-undo') {
+    if (ready && !undo.length) { undo = unpackUndo(event.data.undo, history); render(); }
   } else if (event.data?.type === 'craft-import' && event.data.item && typeof event.data.item.raw === 'string') {
     if (ready) void importCopied(event.data.item);
   } else if (event.data?.type === 'craft-lang' && typeof event.data.lang === 'string') {
@@ -1683,5 +1686,7 @@ window.addEventListener('message',event => {
     renderItem();
   }
 });
+// Asked by the window around this page before it is taken out of memory.
+window.craftKeep = () => ({ busy: Boolean(simBusy || simPending), undo: packUndo(undo, history) });
 parent.postMessage({type:'craft-ready'},parentOrigin);
 parent.postMessage({type:'craft-library-load'},parentOrigin);

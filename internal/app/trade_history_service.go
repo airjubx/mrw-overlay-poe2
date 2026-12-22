@@ -217,7 +217,7 @@ func (s *AppService) fetchTradeHistory() {
 
 func (s *AppService) emitTradeHistory(view TradeHistoryView) {
 	if s.app != nil {
-		s.app.Event.Emit("trade-history", view)
+		tell("trade-history", view, s.earningsWindow, s.trackerWindow)
 	}
 }
 

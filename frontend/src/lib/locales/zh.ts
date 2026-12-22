@@ -51,6 +51,8 @@ export const zh: Record<string, string> = {
   'ov.modifiableHint': '僅顯示未汙染、未鏡像且未聖化的刊登。點擊以包含它們。',
   'startup.label': 'Windows 啟動時執行',
   'startup.hint': '在系統匣啟動。預設關閉。',
+  'light.label': '輕量模式',
+  'light.hint': '視窗關閉一分鐘後從記憶體中移除（遊戲上方的方框為十分鐘）。佔用較少記憶體，但再次開啟視窗需 0.2 至 0.4 秒。預設關閉：視窗會留在記憶體中並立即開啟。',
   'startup.settings': 'Windows 啟動設定',
   'startup.disabledByUser': '已在 Windows 中停用。請在 Windows 啟動設定中啟用。',
   'startup.disabledByPolicy': '已由管理員停用。',

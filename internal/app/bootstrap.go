@@ -163,7 +163,9 @@ func Run(opt Options) {
 	app := application.New(application.Options{
 		Windows: application.WindowsOptions{
 			AdditionalBrowserArgs: browserArgs,
-			WndProcInterceptor:    logQuitMessages,
+			// With every window closed the app stays in the tray.
+			DisableQuitOnLastWindowClosed: true,
+			WndProcInterceptor:            logQuitMessages,
 		},
 		Name:         "MrW Overlay for POE 2",
 		Description:  i18n.T("app.description"),
@@ -187,33 +189,57 @@ func Run(opt Options) {
 		},
 	})
 
-	panel := app.Window.NewWithOptions(application.WebviewWindowOptions{
+	// Every window below is made when it is first wanted, and may be taken
+	// out of memory again when it has been closed for a while (pages).
+	var brush uintptr // of the window made last (pages makes one at a time)
+	svc.pages.make = func(w application.Window) {
+		app.Window.Add(w)
+		w.Run()
+		// A window is made again and again as the app runs, so nothing of
+		// it may stay behind (Theme in pages.add).
+		hwnd := uintptr(w.NativeWindow())
+		overlay.FreeWindowBrush(hwnd, brush)
+		brush = overlay.WindowBrush(hwnd)
+		overlay.FollowSystemTheme(hwnd)
+	}
+	svc.pages.unmake = func(w application.Window) {
+		closingWindows.Store(uintptr(w.NativeWindow()), true)
+		w.Close()
+	}
+	svc.pages.ask = func(name string) { app.Event.Emit("page-leave", name) }
+	svc.pages.background = svc.uiThemeBackground
+	svc.pages.light = func() bool { return svc.GetOverlaySettings().LightVersion }
+	svc.pages.onScreen = func(r application.Rect) bool {
+		for _, screen := range app.Screen.GetAll() {
+			a := screen.WorkArea
+			if min(r.X+r.Width, a.X+a.Width)-max(r.X, a.X) >= 100 && r.Y >= a.Y-10 && r.Y < a.Y+a.Height-40 {
+				return true // enough of its title bar to take hold of
+			}
+		}
+		return false
+	}
+	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		svc.pages.start()
+		go svc.pages.keepClean()
+	})
+
+	panel := svc.pages.add(application.WebviewWindowOptions{
 		Name:             "panel",
 		Title:            "MrW Overlay",
 		Width:            panelWidth,
 		Height:           panelHeight,
 		Frameless:        true,
 		AlwaysOnTop:      true,
-		Hidden:           !opt.Show,
+		Hidden:           true,
 		DisableResize:    true,
 		HideOnEscape:     true,
 		HideOnFocusLost:  !opt.Show,
 		BackgroundColour: svc.uiThemeBackground(),
 		Windows:          application.WindowsWindow{HiddenOnTaskbar: true},
-		URL:              "/",
+		URL:              "/?view=panel",
+	}, stays, nil, func(w application.Window) {
+		w.OnWindowEvent(events.Common.WindowLostFocus, func(*application.WindowEvent) { svc.panelLeft.Store(time.Now().UnixMilli()) })
 	})
-	// Closing the panel only hides it; the app keeps running in the tray.
-	panel.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
-		panel.Hide()
-		e.Cancel()
-	})
-
-	// Every window below is made when it is first wanted (pages).
-	svc.pages.make = func(w application.Window) {
-		app.Window.Add(w)
-		w.Run()
-	}
-	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) { svc.pages.start() })
 
 	overlayWindow := svc.pages.add(application.WebviewWindowOptions{
 		Name:             "overlay",
@@ -246,6 +272,7 @@ func Run(opt Options) {
 		Windows:          application.WindowsWindow{HiddenOnTaskbar: true},
 		URL:              "/?view=market",
 	}, hides, nil)
+	marketWindow.sized = false // it gets its place at every opening
 
 	craftWindow := svc.pages.add(application.WebviewWindowOptions{
 		Name: "craft", Title: "MrW Overlay · Craft", Width: 1120, Height: 820,
@@ -280,6 +307,7 @@ func Run(opt Options) {
 		Windows:           application.WindowsWindow{HiddenOnTaskbar: true, ExStyle: expeditionExStyle},
 		URL:               "/?view=earnings",
 	}, stays, nil)
+	earningsWindow.box = func() bool { _, on, _ := svc.tradeHistoryOn(); return on }
 
 	// The Expedition reward chosen in the current map, in a box of its own.
 	expeditionStripWindow := svc.pages.add(application.WebviewWindowOptions{
@@ -291,6 +319,7 @@ func Run(opt Options) {
 		Windows:           application.WindowsWindow{HiddenOnTaskbar: true, ExStyle: expeditionExStyle},
 		URL:               "/?view=expstrip",
 	}, stays, nil)
+	expeditionStripWindow.box = svc.expeditionStripOn
 
 	// The inventory's currency worth: like the Expedition labels, a
 	// see-through window over the game that lets clicks through.
@@ -315,6 +344,7 @@ func Run(opt Options) {
 		Windows:           application.WindowsWindow{HiddenOnTaskbar: true, ExStyle: expeditionExStyle},
 		URL:               "/?view=lootbox",
 	}, stays, nil)
+	lootBoxWindow.box = svc.lootBoxOn
 
 	// What to watch for in the campaign area the player is in.
 	campaignBoxWindow := svc.pages.add(application.WebviewWindowOptions{
@@ -326,6 +356,7 @@ func Run(opt Options) {
 		Windows:           application.WindowsWindow{HiddenOnTaskbar: true, ExStyle: expeditionExStyle},
 		URL:               "/?view=campaignbox",
 	}, stays, nil)
+	campaignBoxWindow.box = svc.campaignBoxOn
 
 	// The campaign's run clock and splits.
 	speedrunBoxWindow := svc.pages.add(application.WebviewWindowOptions{
@@ -337,24 +368,13 @@ func Run(opt Options) {
 		Windows:           application.WindowsWindow{HiddenOnTaskbar: true, ExStyle: expeditionExStyle},
 		URL:               "/?view=speedrunbox",
 	}, stays, nil)
+	speedrunBoxWindow.box = svc.speedrunBoxOn
 
 	// Each box's grip: a small window by its top-right corner that, unlike
 	// the box, takes the mouse (still never the focus), to drag it.
-	const gripExStyle = 0x08000000 | 0x80 | 0x8 // NOACTIVATE, TOOLWINDOW, TOPMOST
-	grips := map[string]application.Window{}
+	grips := map[string]*overlay.Grip{}
 	for _, box := range boxNames {
-		// Made off the screen: a grip not shown yet still drew its blank
-		// page in the middle of the screen, over every window.
-		grip := svc.pages.add(application.WebviewWindowOptions{
-			Name: "grip-" + box, Title: "MrW Overlay · Grip", Width: gripWidth, Height: gripHeight,
-			InitialPosition: application.WindowXY, X: -20000, Y: -20000,
-			Frameless: true, AlwaysOnTop: true, Hidden: true, DisableResize: true,
-			BackgroundType:   application.BackgroundTypeTransparent,
-			BackgroundColour: application.NewRGBA(0, 0, 0, 0),
-			Windows:          application.WindowsWindow{HiddenOnTaskbar: true, ExStyle: gripExStyle},
-			URL:              "/?view=grip&box=" + box,
-		}, stays, nil)
-		grips[box] = grip
+		grips[box] = overlay.NewGrip(func() { svc.DragBox(box) })
 	}
 
 	// The build comparison (Alt+B): the player's Path of Building build and
@@ -422,7 +442,7 @@ func Run(opt Options) {
 	tray.SetTooltip("MrW Overlay for POE 2")
 	tray.SetMenu(trayMenu())
 	svc.relabel = func() { tray.SetMenu(trayMenu()) }
-	tray.AttachWindow(panel).WindowOffset(8).OnClick(svc.togglePanel)
+	tray.OnClick(svc.togglePanel)
 
 	svc.app, svc.tray, svc.panel = app, tray, panel
 	svc.overlayWindow, svc.marketWindow, svc.settingsWindow = overlayWindow, marketWindow, settingsWindow
@@ -436,6 +456,9 @@ func Run(opt Options) {
 	svc.buildWindow = buildWindow
 	svc.grips = grips
 	svc.pages.keepInGame(overlayWindow, marketWindow, craftWindow, expeditionWindow)
+	if opt.Show {
+		svc.pages.with(panel, func() { panel.Show() })
+	}
 	if opt.ShowCraft {
 		svc.pages.with(craftWindow, func() {})
 	}

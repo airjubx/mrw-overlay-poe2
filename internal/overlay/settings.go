@@ -36,6 +36,10 @@ type Settings struct {
 	// they keep working everywhere else (F5 still reloads a browser page).
 	ChatEnabled bool          `json:"chat_enabled"`
 	Commands    []ChatCommand `json:"chat_commands"`
+	// LightVersion takes a window out of memory a minute after it is closed;
+	// off (the default), every window opened stays in memory and opens at
+	// once.
+	LightVersion bool `json:"light_version"`
 	// PanelHotkey opens the main panel, as a click on the tray icon does.
 	// Like the commands it is taken only while the game is the active window.
 	PanelHotkey string `json:"panel_hotkey"`

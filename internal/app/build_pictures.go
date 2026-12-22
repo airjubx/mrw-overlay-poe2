@@ -111,7 +111,7 @@ func (s *AppService) findPictures() {
 			return
 		}
 		if s.app != nil {
-			s.app.Event.Emit("build-pictures", s.BuildPictures())
+			tell("build-pictures", s.BuildPictures(), s.buildWindow)
 		}
 	}
 }

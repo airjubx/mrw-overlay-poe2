@@ -26,6 +26,7 @@
   import type { StyleGroup, Theme } from '../bindings/poe2filter/internal/filter/models'
   import { clock, relative, until, money, strictnessNames } from './lib/format'
   import { t, setLang } from './lib/i18n.svelte'
+  import { keepPage } from './lib/pageKeep'
   import type { LanguageOption } from '../bindings/poe2filter/internal/app/models'
   import type { ProfileInfo } from '../bindings/poe2filter/internal/engine/models'
   import type { State as AppUpdateState } from '../bindings/poe2filter/internal/appupdate/models'
@@ -242,8 +243,15 @@
     const offAppUpdate = Events.On('app-update', (ev) => (appUpdate = ev.data))
     const offConfig = Events.On('config', (ev) => adoptConfig(ev.data as Config))
     const offProfiles = Events.On('profiles', (ev) => (profiles = (ev.data as ProfileInfo[]) ?? profiles))
+    let asked = false
+    if (win === 'settings') {
+      keepPage({ busy: () => dirty, save: () => ({ section, groupSel }) }).then((kept) => {
+        if (kept && !asked) ({ section, groupSel } = kept)
+      })
+    }
     const offSection = Events.On('settings-section', (ev) => {
       if (win !== 'settings') return
+      asked = true
       // The lists moved into My groups, at its top.
       if (ev.data === 'lists') {
         section = 'groups'
@@ -2294,6 +2302,9 @@
                     {#if startup && !startup.canChange}<p class="notice">{t('startup.' + startup.state)}</p>{/if}
                     <button class="ghost" onclick={() => AppService.OpenStartupSettings()}>{t('startup.settings')}</button>
                     {#if startupError}<p class="error">{startupError}</p>{/if}
+                    {#if overlaySettings}
+                      <Toggle bind:checked={overlaySettings.light_version} label={t('light.label')} hint={t('light.hint')} onchange={queueOverlaySave} />
+                    {/if}
                     <label class="field">
                       <span>{t('general.language')}</span>
                       <select bind:value={cfg.language} onchange={() => queueSave(false)}>

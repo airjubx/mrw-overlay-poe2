@@ -428,7 +428,7 @@ func (s *AppService) showInvScan(view InvScanView, client image.Rectangle) {
 	seq := view.Seq
 	s.invScan.timer = time.AfterFunc(showFor, func() { s.hideInvScan(seq) })
 	s.invScan.mu.Unlock()
-	s.app.Event.Emit("invscan-view", view)
+	tell("invscan-view", view, s.invScanWindow)
 	made := s.pages.isReady(s.invScanWindow)
 	s.pages.with(s.invScanWindow, func() {
 		s.invScan.mu.Lock()

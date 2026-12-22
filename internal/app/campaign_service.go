@@ -83,7 +83,7 @@ func (s *AppService) placeCampaign() {
 
 func (s *AppService) campaignChanged() {
 	if s.app != nil {
-		s.app.Event.Emit("campaign-status", s.GetCampaignStatus())
+		tell("campaign-status", s.GetCampaignStatus(), s.campaignBoxWindow, s.trackerWindow)
 	}
 	s.syncCampaignBox()
 }

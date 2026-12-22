@@ -704,7 +704,7 @@ func (s *AppService) openOverlay(inGame bool) {
 	s.overlayMu.Unlock()
 	s.applyOverlayScale()
 	s.positionOverlayWindow(s.overlayWindow)
-	s.overlayWindow.EmitEvent("overlay-item", snap)
+	s.overlayWindow.tell("overlay-item", snap)
 	if !inGame {
 		s.overlayWindow.Show()
 		s.overlayWindow.Focus()
@@ -778,7 +778,7 @@ func (s *AppService) anchorScreen() *application.Screen {
 	return s.app.Screen.GetPrimary()
 }
 
-func (s *AppService) positionOverlayWindow(window application.Window) {
+func (s *AppService) positionOverlayWindow(window *page) {
 	if screen := s.anchorScreen(); screen != nil {
 		window.SetScreen(screen)
 	}
@@ -838,7 +838,7 @@ func (s *AppService) showMarketWindow(query *trade.EvaluateRequest) {
 	}
 	s.pages.with(s.marketWindow, func() {
 		if query != nil {
-			s.marketWindow.EmitEvent("overlay-query", *query)
+			s.marketWindow.tell("overlay-query", *query)
 		}
 		s.placeMarketWindow()
 	})
@@ -1105,7 +1105,7 @@ func (s *AppService) applyOverlayScale() {
 // setWindowZoom scales a window's page. WebView2's zoom, as Wails sets it,
 // never goes below 1 (smaller values silently become 1), so the part under
 // 1 is applied by the page itself as CSS zoom; see UIZoom.
-func (s *AppService) setWindowZoom(w application.Window, scale float64) {
+func (s *AppService) setWindowZoom(w *page, scale float64) {
 	if w == nil {
 		return
 	}
@@ -1117,8 +1117,7 @@ func (s *AppService) setWindowZoom(w application.Window, scale float64) {
 	}
 	s.pageZoom[w.Name()] = css
 	s.zoomMu.Unlock()
-	// Events reach every window, so each page picks its own by name.
-	w.EmitEvent("ui-zoom", map[string]any{"window": w.Name(), "zoom": css})
+	w.tell("ui-zoom", map[string]any{"window": w.Name(), "zoom": css})
 }
 
 // UIZoom is the CSS zoom a window's page applies to itself (1 = none), for a

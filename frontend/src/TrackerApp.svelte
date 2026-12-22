@@ -20,6 +20,7 @@
   import SpeedrunTimes from './lib/SpeedrunTimes.svelte'
   import { fold } from './lib/wordMatch'
   import ConfirmDialog from './lib/ConfirmDialog.svelte'
+  import { keepPage } from './lib/pageKeep'
 
   type Tab = 'sales' | 'expedition' | 'loot' | 'campaign'
   let tab = $state<Tab>('sales')
@@ -44,6 +45,12 @@
 
   let timer: ReturnType<typeof setInterval> | undefined
   onMount(() => {
+    keepPage({
+      busy: () => busy,
+      save: () => $state.snapshot({ tab, campaignView, query, lootOpen, sessionUnfolded, unfolded, actPicked }),
+    }).then((kept) => {
+      if (kept) ({ tab, campaignView, query, lootOpen, sessionUnfolded, unfolded, actPicked } = kept)
+    })
     AppService.GetTradeHistory().then(accept).catch(() => {})
     AppService.GetExpeditionHistory().then((v) => (exp = v)).catch(() => {})
     AppService.GetLootLog().then((v) => (loot = v)).catch(() => {})

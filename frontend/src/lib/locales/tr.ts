@@ -51,6 +51,8 @@ export const tr: Record<string, string> = {
   'ov.modifiableHint': 'Yalnız corrupted, mirrored ya da sanctified olmayan ilanlar. Onları da görmek için tıkla.',
   'startup.label': 'Windows başlangıcında çalıştır',
   'startup.hint': 'Sistem tepsisinde açılır. Varsayılan kapalıdır.',
+  'light.label': 'Light version',
+  'light.hint': 'Kapattığın pencereyi 1 dakika sonra RAM\'den boşaltır (oyun üstündeki kutuları 10 dakika sonra). Daha az RAM kullanır, pencereyi yeniden açmak 0,2-0,4 saniye sürer. Varsayılan kapalıdır: pencereler bellekte kalır ve hemen açılır.',
   'startup.settings': 'Windows başlangıç ayarları',
   'startup.disabledByUser': 'Windows’ta kapatılmış. Windows başlangıç ayarlarından açabilirsin.',
   'startup.disabledByPolicy': 'Yönetici tarafından kapatılmış.',
