@@ -105,6 +105,14 @@ export function BuildLicence(): $CancellablePromise<string> {
 }
 
 /**
+ * BuildPictures are the addresses of the equipment's pictures by slot (a
+ * GearSlot's Key); a slot without one yet is left out.
+ */
+export function BuildPictures(): $CancellablePromise<{ [_ in string]?: string } | null> {
+    return $Call.ByID(3287233112);
+}
+
+/**
  * BuildStatus is the engine's state for the window.
  */
 export function BuildStatus(): $CancellablePromise<pob$0.Status> {

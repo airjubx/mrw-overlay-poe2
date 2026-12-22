@@ -23,6 +23,7 @@ import (
 	"poe2filter/internal/gamedata"
 	"poe2filter/internal/i18n"
 	"poe2filter/internal/insights"
+	"poe2filter/internal/itemart"
 	"poe2filter/internal/lootlog"
 	"poe2filter/internal/overlay"
 	"poe2filter/internal/pob"
@@ -225,6 +226,8 @@ type AppService struct {
 	// builds is the build comparison (Path of Building), buildWindow its
 	// window (Alt+B).
 	builds      *pob.Manager
+	itemArt     *itemart.Store
+	buildPics   buildPictures
 	buildWindow application.Window
 }
 
@@ -255,6 +258,7 @@ func newAppService(meta Meta) *AppService {
 		stashLog:      stashlog.New(meta.DataDir),
 		speedrun:      speedrun.NewStore(meta.DataDir),
 	}
+	svc.itemArt = itemart.Open(filepath.Join(meta.DataDir, "data", "item_art.json"))
 	svc.builds = newBuildManager(meta.DataDir, func(name string, data any) {
 		if svc.app != nil {
 			svc.app.Event.Emit(name, data)

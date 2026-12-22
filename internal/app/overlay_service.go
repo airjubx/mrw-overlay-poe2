@@ -293,6 +293,7 @@ func (s *AppService) evaluateOverlayFresh(in trade.EvaluateRequest) (trade.Evalu
 	if err == nil {
 		s.rememberSearchLang(result.SearchID, in.Lang)
 		s.tagListingStats(result.Listings)
+		s.learnPictures(result.Listings, in.Lang)
 		result.SignedIn = s.overlayClient.SignedIn()
 		return result, nil
 	}
@@ -335,6 +336,7 @@ func (s *AppService) FetchOverlayListings(searchID string, ids []string) ([]trad
 	switch {
 	case err == nil:
 		s.tagListingStats(listings)
+		s.learnPictures(listings, s.searchLang(searchID))
 		return listings, nil
 	case errors.As(err, &apiErr) && apiErr.Status == 429:
 		return nil, errors.New(i18n.T("overlay.err.fetchLimit"))
