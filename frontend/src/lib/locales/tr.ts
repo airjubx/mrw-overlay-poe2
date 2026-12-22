@@ -146,7 +146,7 @@ export const tr: Record<string, string> = {
   'ovp.expedition.2': "Bir ödüle tıklamak onu Takip'teki Expedition geçmişine kaydeder; Alt+Shift+Q son seçimi geri alır.",
   'ovp.expedition.3': "Well of Souls: Reveal'dan sonra sunulan her affix'in yanına tier'ı (T1 en iyisi) ve aralığı, Abyss lord affix'lerinin yanına lord'un adı yazılır. Tier eşyaya göre değişiyorsa önce eşyanın üstünde Alt+E'ye bas.",
   'ovp.expedition.stash': "Stash: bir stash tab'ı açıkken içindeki her currency eşyasının (orb, essence, rune, omen, splinter ve benzerleri) üstüne tane fiyatı, adedi okunabilen yığınlarda yığının toplamı yazılır. Okuma anında imleç bir anlığına stash'in dışına çekilir, böylece hiçbir tooltip yuvaları kapatmaz.",
-  'ovp.expedition.4': "Ekran yalnız tuşa bastığında okunur; bir tıklama, Escape ya da tekrar basmak etiketleri kapatır.",
+  'ovp.expedition.4': "Ekran yalnız tuşa bastığında okunur. Tıklama ya da Escape etiketleri kapatır, tekrar basmak da kapatır; stash'te ve Ritual'da tekrar basmak yeniden okur.",
   'ovp.tracker.1': "Satışlar trade geçmişinden gelir ve tarayıcı bağlantısı ister (Ayarlar → Hesap).",
   'ovp.tracker.2': "Map kazancı: envanter taraması map öncesi ve sonrası envanterini okur, farkı fiyatlar. Kazandığın XP ve gold da okunabilir.",
   'ovp.tracker.stash': "Stash taraması: kendi kısayolu açık stash tab'ını okur, içindeki currency'yi fiyatlar ve o tab'ı son okuduğundan beri neyin girip çıktığını gösterir. Stash hiçbir zaman kendiliğinden okunmaz.",

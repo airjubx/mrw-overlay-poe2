@@ -146,7 +146,7 @@ export const zh: Record<string, string> = {
   'ovp.expedition.2': "點擊獎勵會將其記錄在追蹤的遠征紀錄中；Alt+Shift+Q 可復原上一個選擇。",
   'ovp.expedition.3': "Well of Souls：Reveal 之後，每個提供的詞綴旁會顯示階級（T1 最好）與範圍，深淵領主的詞綴則顯示領主名稱。若階級取決於物品，請先在物品上按 Alt+E。",
   'ovp.expedition.stash': "倉庫：開啟倉庫分頁時，其中每個通貨類物品（各種 orb、essence、rune、omen、splinter 等）都會顯示單價；能讀出數量的堆疊還會顯示整疊的價值。讀取的瞬間游標會暫時移出倉庫，避免提示框遮住格子。",
-  'ovp.expedition.4': "只有按下按鍵時才會讀取畫面；點擊、按 Escape 或再按一次即可隱藏標籤。",
+  'ovp.expedition.4': "只有按下按鍵時才會讀取畫面。點擊或按 Escape 會隱藏標籤，再按一次也會；在倉庫頁或祭祀中，再按一次則會重新讀取。",
   'ovp.tracker.1': "銷售資料來自你的交易紀錄，需要瀏覽器連線（設定 → 帳號）。",
   'ovp.tracker.2': "地圖收益：背包掃描會在地圖前後讀取你的背包並計算差額價值，也能讀取獲得的經驗與金幣。",
   'ovp.tracker.stash': "倉庫掃描：專用快捷鍵會讀取目前開啟的倉庫分頁，為其中的通貨估價，並顯示自上次讀取該分頁以來的增減。倉庫絕不會自動讀取。",

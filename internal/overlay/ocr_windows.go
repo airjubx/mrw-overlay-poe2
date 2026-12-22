@@ -523,8 +523,11 @@ var runePanelWidths = []float64{0.5, 0.6, 0.7}
 // failing that for Expedition's Runeshape Combinations panel. It returns the
 // client area's place on the screen. No panel on screen is no error: the
 // result comes back empty, with the picture read. copied, when not nil, is
-// called as soon as the screen has been copied, before it is read.
-func ReadGamePanels(currencyNames []string, copied func()) (GamePanels, image.Rectangle, error) {
+// called as soon as the screen has been copied, before it is read. first,
+// when not nil, is shown the picture and the client area's height before any
+// text is read in it; when it returns true none is, and the result is empty
+// but for the picture.
+func ReadGamePanels(currencyNames []string, copied func(), first func(shot *image.RGBA, height int) bool) (GamePanels, image.Rectangle, error) {
 	hwnd := gameWindow()
 	if hwnd == 0 {
 		return GamePanels{}, image.Rectangle{}, errors.New("game window not found")
@@ -545,13 +548,16 @@ func ReadGamePanels(currencyNames []string, copied func()) (GamePanels, image.Re
 	if err != nil {
 		return GamePanels{}, client, err
 	}
+	img := image.NewRGBA(image.Rect(0, 0, captured, h))
+	// The screen copy is BGRA; the picture wants RGBA.
+	for i := 0; i+3 < len(pixels) && i+3 < len(img.Pix); i += 4 {
+		img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = pixels[i+2], pixels[i+1], pixels[i], 255
+	}
+	if first != nil && first(img, h) {
+		return GamePanels{Shot: img}, client, nil
+	}
 	panels, err := readGamePanels(pixels, captured, w, h, currencyNames)
 	if err == nil && !panels.IsWell && len(panels.Runes) == 0 {
-		img := image.NewRGBA(image.Rect(0, 0, captured, h))
-		// The screen copy is BGRA; the picture wants RGBA.
-		for i := 0; i+3 < len(pixels) && i+3 < len(img.Pix); i += 4 {
-			img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = pixels[i+2], pixels[i+1], pixels[i], 255
-		}
 		panels.Shot = img
 	}
 	return panels, client, err

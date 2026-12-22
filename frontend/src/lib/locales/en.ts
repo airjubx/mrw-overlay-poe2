@@ -149,7 +149,7 @@ export const en: Record<string, string> = {
   'ovp.expedition.2': "Clicking a reward records it in the Tracker's Expedition history; Alt+Shift+Q takes back the last choice.",
   'ovp.expedition.3': "Well of Souls: after Reveal, each offered modifier gets its tier (T1 is the best) and range, an Abyss lord's modifier its lord's name. When the tier depends on the item, press Alt+E on the item first.",
   'ovp.expedition.stash': "Stash: with a stash tab open, every currency item in it (orbs, essences, runes, omens, splinters and the like) gets the price of one, and the worth of its stack where the count is read. The pointer leaves the stash for the instant of the read, so no tooltip covers the slots.",
-  'ovp.expedition.4': "The screen is read only when you press the key; a click, Escape or another press hides the labels.",
+  'ovp.expedition.4': "The screen is read only when you press the key. A click or Escape hides the labels, and so does another press; on a stash tab or a Ritual, another press reads again.",
   'ovp.tracker.1': "Sales come from your trade history and need the browser connection (Settings → Account).",
   'ovp.tracker.2': "Map loot: the inventory scan reads your inventory before and after a map and prices the difference. It can read the XP and gold you gained too.",
   'ovp.tracker.stash': "Stash scan: its own shortcut reads the open stash tab, prices its currency and shows what went in and out since you last read that tab. The stash is never read on its own.",
