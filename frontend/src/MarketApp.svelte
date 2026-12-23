@@ -95,7 +95,7 @@
   const queryNames: QueryNames = {
     filter: (group, id) => catalog?.filters?.find((entry) => entry.id === group)?.filters?.find((entry) => entry.id === id)?.text ?? '',
     option: (group, id, option) => catalog?.filters?.find((entry) => entry.id === group)?.filters?.find((entry) => entry.id === id)?.option?.options?.find((entry) => entry.id === option)?.text ?? '',
-    stat: (id) => statEntries.find((entry) => entry.id === id)?.text ?? '',
+    stat: (id) => statById.get(id)?.text ?? '',
   }
 
   // A search without an item goes by its category, else by its first stat or filter.
@@ -165,6 +165,9 @@
 
   const itemEntries = $derived((catalog?.items ?? []).flatMap((group) => group.entries ?? []))
   const statEntries = $derived((catalog?.stats ?? []).flatMap((group) => group.entries ?? []))
+  // The site lists a tablet's stats twice, in the old wording ("in Area") and
+  // then in the game's present one ("in Map"): the last one is the name.
+  const statById = $derived(new Map(statEntries.map((entry) => [entry.id, entry])))
   const itemSuggestions = $derived.by(() => {
     if (itemQuery.trim().length < 2) return []
     const matches = wordMatcher(itemQuery)
@@ -475,7 +478,7 @@
         if (!choice) {
           // A stat the item line does not name itself, such as the local or
           // global twin in a count group: it gets a row of its own.
-          const stat = statEntries.find((entry) => entry.id === selected.id)
+          const stat = statById.get(selected.id)
           if (!stat) continue
           choice = { selected: true, mod: { key: `draft-${selected.id}-${choices.length}`, statId: stat.id, text: stat.text, type: stat.type, affix: '', name: '', tier: 0, values: [], selected: true } }
           choices = [...choices, choice]
@@ -831,7 +834,7 @@
       mirrored: query.filters?.some((filter) => filter.group === 'misc_filters' && filter.id === 'mirrored' && filter.option === 'true') ?? false,
       properties: [],
       mods: selected.map((stat, index) => {
-        const catalogStat = statEntries.find((entry) => entry.id === stat.id)
+        const catalogStat = statById.get(stat.id)
         return {
           key: `saved-${index}-${stat.id}`, statId: stat.id,
           text: catalogStat?.text ?? stat.id, type: catalogStat?.type ?? 'explicit',
@@ -858,7 +861,7 @@
       const values = (mod.description.match(/[+-]?\d+(?:\.\d+)?/g) ?? []).map(Number)
       // GGG names a "reduced" line by its "increased" stat: the roll is then
       // searched as a negative maximum, the way the price check does it.
-      const catalogText = statEntries.find((entry) => entry.id === mod.statId)?.text ?? ''
+      const catalogText = statById.get(mod.statId)?.text ?? ''
       const negated = /\b(reduced|less)\b/i.test(mod.description) && /\b(increased|more)\b/i.test(catalogText)
       const signed = negated ? values.map((v) => -Math.abs(v)) : values
       // Two affixes of one stat (a hybrid's 41% and a plain 74% increased
