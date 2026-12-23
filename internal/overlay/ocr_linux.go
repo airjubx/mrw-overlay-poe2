@@ -123,33 +123,25 @@ func encodePPM(img *image.RGBA) []byte {
 func encodePGMContrast(img *image.RGBA, factor float64) []byte {
 	b := img.Bounds()
 	w, h := b.Dx(), b.Dy()
-	n := w * h
-	lum := make([]uint8, n)
-	var sum uint64
+	header := fmt.Sprintf("P5\n%d %d\n255\n", w, h)
+	out := make([]byte, len(header)+w*h)
+	copy(out, header)
+	dst := out[len(header):]
 	pos := 0
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		rowOff := img.PixOffset(b.Min.X, y)
 		for x := 0; x < w; x++ {
 			s := rowOff + x*4
-			v := (299*uint32(img.Pix[s]) + 587*uint32(img.Pix[s+1]) + 114*uint32(img.Pix[s+2]) + 500) / 1000
-			lum[pos] = uint8(v)
-			sum += uint64(v)
+			l := float64((299*uint32(img.Pix[s]) + 587*uint32(img.Pix[s+1]) + 114*uint32(img.Pix[s+2]) + 500) / 1000)
+			c := 128.0 + (l-128.0)*factor
+			if c < 0 {
+				dst[pos] = 0
+			} else if c > 255 {
+				dst[pos] = 255
+			} else {
+				dst[pos] = uint8(c + 0.5)
+			}
 			pos++
-		}
-	}
-	mean := float64(sum) / float64(max(1, n))
-	header := fmt.Sprintf("P5\n%d %d\n255\n", w, h)
-	out := make([]byte, len(header)+n)
-	copy(out, header)
-	dst := out[len(header):]
-	for i, l := range lum {
-		c := mean + (float64(l)-mean)*factor
-		if c < 0 {
-			dst[i] = 0
-		} else if c > 255 {
-			dst[i] = 255
-		} else {
-			dst[i] = uint8(c + 0.5)
 		}
 	}
 	return out
