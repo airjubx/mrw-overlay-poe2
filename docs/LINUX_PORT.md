@@ -49,6 +49,21 @@ To install the binary, icon, and `.desktop` launcher into `~/.local/` (so you ca
 ./scripts/install-linux.sh
 ```
 
+### AppImage
+
+To run a prebuilt AppImage:
+
+```bash
+chmod +x mrw-overlay-poe2-linux-x86_64.AppImage
+./mrw-overlay-poe2-linux-x86_64.AppImage --show
+```
+
+To package a local build as an AppImage (`bin/mrw-overlay-poe2-linux-x86_64.AppImage`, bundling `libluajit-5.1.so.2` and `tesseract` + `eng.traineddata` when available):
+
+```bash
+./scripts/build-appimage.sh
+```
+
 ### Custom Proton / Wine Prefix & Game Path
 
 By default, `mrw-overlay-poe2` automatically searches Steam library folders (`~/.local/share/Steam`, `~/.steam/steam`, Flatpak Steam, and `libraryfolders.vdf`) for Path of Exile 2 (`compatdata/2694490`), and inspects the running game process (`/proc/<pid>/cmdline` and `/proc/<pid>/cwd`) to locate `logs/Client.txt` across Steam, Flatpak, Lutris, Heroic, Bottles, and standalone Wine.

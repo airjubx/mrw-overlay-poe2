@@ -1,0 +1,95 @@
+name: linux-appimage
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.4.0)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  linux-appimage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Determine version
+        id: ver
+        run: |
+          TAG="${{ inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name || '') }}"
+          VERSION="${TAG#v}"
+          if [ -z "$VERSION" ]; then
+            VERSION="0.0.0-dev"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux build and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            libgtk-4-dev libwebkitgtk-6.0-dev \
+            libluajit-5.1-2 tesseract-ocr tesseract-ocr-eng
+
+      - name: Build frontend
+        run: npm ci && npm run build
+        working-directory: frontend
+
+      - name: Prepare Path of Building files
+        run: |
+          git clone --depth 1 --branch "$(go run ./build/pob -tag)" \
+            https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2 pob-src
+          go run ./build/pob -from pob-src
+
+      - name: Build Linux binary
+        run: |
+          mkdir -p bin
+          go build -tags production -trimpath \
+            -ldflags "-w -s -X main.version=${{ steps.ver.outputs.version }}" \
+            -o bin/mrw-overlay-poe2 .
+
+      - name: Build AppImage
+        run: |
+          chmod +x scripts/build-appimage.sh
+          ./scripts/build-appimage.sh
+          sha256sum bin/mrw-overlay-poe2-linux-x86_64.AppImage > bin/mrw-overlay-poe2-linux-x86_64.AppImage.sha256
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-appimage
+          path: |
+            bin/mrw-overlay-poe2-linux-x86_64.AppImage
+            bin/mrw-overlay-poe2-linux-x86_64.AppImage.sha256
+          if-no-files-found: error
+
+      - name: Attach AppImage to GitHub Release
+        if: steps.ver.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              bin/mrw-overlay-poe2-linux-x86_64.AppImage \
+              bin/mrw-overlay-poe2-linux-x86_64.AppImage.sha256 \
+              --clobber
+          fi
