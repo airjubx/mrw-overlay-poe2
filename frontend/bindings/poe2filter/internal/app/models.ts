@@ -30,6 +30,9 @@ import * as pob$0 from "../pob/models.js";
 import * as prices$0 from "../prices/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as publiccraft$0 from "../publiccraft/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as publicprofile$0 from "../publicprofile/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -695,6 +698,15 @@ export interface RitualView {
     "last": string;
     "note": string;
     "clearKey": string;
+}
+
+/**
+ * SharedCraft is a craft opened for reading. Document is its checked JSON,
+ * for the craft page to read (sharedoc.mjs).
+ */
+export interface SharedCraft {
+    "listing": publiccraft$0.Listing;
+    "document": string;
 }
 
 /**

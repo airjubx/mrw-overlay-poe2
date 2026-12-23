@@ -37,6 +37,7 @@ export type {
     Meta,
     PublishInfo,
     RitualView,
+    SharedCraft,
     SpeedrunActView,
     SpeedrunDeathArea,
     SpeedrunRunView,

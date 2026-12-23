@@ -180,6 +180,7 @@ var zh = map[string]string{
 	"err.publishFollowed":  "無法發布追蹤中的設定檔；請先用「另存為」建立自己的副本",
 	"err.publishNoAccount": "請先連結你的 PoE 帳號（設定 → 帳號）；它會顯示為作者",
 	"err.profileServer":    "設定檔伺服器：%s",
+	"err.craftLimit":       "已達可分享的打造數量上限；請先移除一個",
 	"notify.followedTitle": "追蹤的設定檔已更新",
 	"notify.followedBody":  "%s 已由作者更新。請在遊戲中執行 Item Filter → Reload。",
 	"notify.followedAuto":  "%s 已由作者更新。下一次讀取畫面結束後，遊戲會自動重新載入。",

@@ -34,6 +34,9 @@ import * as overlay$0 from "../overlay/models.js";
 import * as pob$0 from "../pob/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as publiccraft$0 from "../publiccraft/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as publicprofile$0 from "../publicprofile/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -196,6 +199,14 @@ export function CompareWithBuild(item: string): $CancellablePromise<$models.Buil
  */
 export function ConnectBrowser(openBrowser: boolean): $CancellablePromise<$models.BrowserLinkStatus> {
     return $Call.ByID(1377611955, openBrowser);
+}
+
+/**
+ * CraftAccount is the PoE account a shared craft shows as its author ("" =
+ * not connected, and nothing can be shared).
+ */
+export function CraftAccount(): $CancellablePromise<string> {
+    return $Call.ByID(4140176064);
 }
 
 /**
@@ -469,6 +480,15 @@ export function FitOverlay(height: number): $CancellablePromise<void> {
  */
 export function FollowProfile(id: string): $CancellablePromise<filter$0.Config> {
     return $Call.ByID(3014892149, id);
+}
+
+/**
+ * GameVersion is the version of the game last started here ("1.0.0c"), read
+ * from its own log; "" when the app has not seen the game yet. The craft
+ * window keeps it with a shareable craft, so nobody types it.
+ */
+export function GameVersion(): $CancellablePromise<string> {
+    return $Call.ByID(165055497);
 }
 
 /**
@@ -834,6 +854,13 @@ export function OpenPathOfBuildingPage(): $CancellablePromise<void> {
     return $Call.ByID(1751925164);
 }
 
+/**
+ * OpenSharedCraft downloads a craft with its steps.
+ */
+export function OpenSharedCraft(id: string): $CancellablePromise<$models.SharedCraft> {
+    return $Call.ByID(1545113898, id);
+}
+
 export function OpenStartupSettings(): $CancellablePromise<void> {
     return $Call.ByID(2641595979);
 }
@@ -1017,6 +1044,13 @@ export function RemoveBuild(): $CancellablePromise<void> {
 }
 
 /**
+ * RemoveSharedCraft takes this install's own craft off the server.
+ */
+export function RemoveSharedCraft(id: string): $CancellablePromise<void> {
+    return $Call.ByID(2625972918, id);
+}
+
+/**
  * RenameLootSession names session id ("": its number again).
  */
 export function RenameLootSession(id: number, name: string): $CancellablePromise<$models.LootLogView> {
@@ -1043,6 +1077,13 @@ export function RenameSearchFolder(id: string, name: string): $CancellablePromis
  */
 export function ReportProfile(id: string, reason: string, note: string): $CancellablePromise<void> {
     return $Call.ByID(1581234324, id, reason, note);
+}
+
+/**
+ * ReportSharedCraft flags a craft for moderation.
+ */
+export function ReportSharedCraft(id: string, reason: string): $CancellablePromise<void> {
+    return $Call.ByID(1362236284, id, reason);
 }
 
 /**
@@ -1088,6 +1129,14 @@ export function SaveOverlaySettings(next: overlay$0.Settings): $CancellablePromi
  */
 export function SaveProfileAs(name: string): $CancellablePromise<engine$0.ProfileInfo[] | null> {
     return $Call.ByID(3751431605, name);
+}
+
+/**
+ * SaveSharedCraft puts a craft among the saved ones, or takes it off, and
+ * returns how many players saved it.
+ */
+export function SaveSharedCraft(id: string, on: boolean): $CancellablePromise<number> {
+    return $Call.ByID(1136379985, id, on);
 }
 
 export function SaveUITheme(theme: uitheme$0.Theme): $CancellablePromise<uitheme$0.State> {
@@ -1166,6 +1215,21 @@ export function SetSpeedrunBox(on: boolean): $CancellablePromise<void> {
 
 export function SetStartupEnabled(enabled: boolean): $CancellablePromise<$models.StartupStatus> {
     return $Call.ByID(1350568245, enabled);
+}
+
+/**
+ * ShareCraft shares a craft of the craft window, or updates the one it was
+ * shared as before (id). A craft that is gone from the server is shared anew.
+ */
+export function ShareCraft(id: string, meta: publiccraft$0.Meta, document: string): $CancellablePromise<publiccraft$0.Listing> {
+    return $Call.ByID(2475328074, id, meta, document);
+}
+
+/**
+ * SharedCrafts returns one page of the shared crafts q finds.
+ */
+export function SharedCrafts(q: publiccraft$0.Query): $CancellablePromise<publiccraft$0.Listing[] | null> {
+    return $Call.ByID(671940695, q);
 }
 
 /**

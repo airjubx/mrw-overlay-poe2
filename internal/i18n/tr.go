@@ -177,6 +177,7 @@ var tr = map[string]string{
 	"err.publishFollowed":  "takip edilen profil yayınlanamaz; önce Farklı kaydet ile kendi kopyanı oluştur",
 	"err.publishNoAccount": "önce PoE hesabını bağla (Ayarlar → Hesap); yazar olarak o görünür",
 	"err.profileServer":    "profil sunucusu: %s",
+	"err.craftLimit":       "paylaşabileceğin craft sayısına ulaştın; önce birini kaldır",
 	"notify.followedTitle": "Takip edilen profil güncellendi",
 	"notify.followedBody":  "%s yazarı tarafından güncellendi. Oyunda Item Filter → Reload yap.",
 	"notify.followedAuto":  "%s yazarı tarafından güncellendi. Bir sonraki yükleme ekranından sonra oyunda kendiliğinden yüklenecek.",

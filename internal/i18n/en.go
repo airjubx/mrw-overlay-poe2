@@ -193,6 +193,7 @@ var en = map[string]string{
 	"err.publishFollowed":  "a followed profile cannot be published; use Save as for your own copy first",
 	"err.publishNoAccount": "connect your PoE account first (Settings → Account); it is shown as the author",
 	"err.profileServer":    "profile server: %s",
+	"err.craftLimit":       "you already share as many crafts as allowed; remove one first",
 	"notify.followedTitle": "Followed profile updated",
 	"notify.followedBody":  "%s was updated by its author. Use Item Filter → Reload in game.",
 	"notify.followedAuto":  "%s was updated by its author. The game reloads it after the next loading screen.",
