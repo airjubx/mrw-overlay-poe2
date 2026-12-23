@@ -155,7 +155,7 @@ The app's own look is up to you: pick MrW Default, Dark or Light, or copy one an
 <p align="center"><img src="docs/themes.png" alt="Dark and Light app themes" width="900"></p>
 
 ### And the small things
-- **Game hotkeys:** F5 /hideout, F6 /dnd, F7 invites your last whisperer, F8 sends a canned reply. All editable.
+- **Game hotkeys:** F5 /hideout, F6 /dnd, F7 invites your last whisperer, F8 sends a canned reply. Every shortcut in the app can be changed, or removed so nothing opens by accident.
 - **App in four languages, game in ten:** the app itself speaks English, Türkçe, 繁體中文 and Русский. The price check, trade, Expedition and Well of Souls labels follow your game instead: English, German, French, Spanish, Portuguese, Russian, Japanese, Korean, Traditional Chinese or Turkish. Item names inside the loot filter stay in English, because that is what the game's filter matches in every language.
 - **Threshold on or off:** turn the value threshold off and nothing is highlighted or hidden for its price. Only your value groups go by price, and NeverSink decides the rest.
 - **Profiles as files:** export a profile and hand it to a friend, or export just the finished filter.
@@ -171,7 +171,7 @@ A feature doesn't ship until it really works in game and plays by the rules.
 - **Weak data never hides loot.** A unique with a single listing, or an exceptional with only a few, is never a reason to hide it.
 - **Built in the open.** Every GitHub release exe is built from this repository by [GitHub Actions](.github/workflows/release.yml), never on a developer's machine, so what you download is the code you can read here.
 - **Safe updates.** The GitHub build checks every update against its SHA-256 and rolls back if the new version won't start. The Store build is updated by the Store.
-- **Light in the tray.** Measured idle: about 0.2% of one CPU core.
+- **Light in the tray.** Measured idle: about 0.2% of one CPU core. No window is loaded until you open it, and with **Light version** on (Settings → General) a closed one leaves memory after a minute.
 - **Tested by real players, all the time.** A group of active players uses the app every day and tries each new feature in their own maps.
 - **Automated tests.** More than 430 of them cover the filter rules, the trade client, the item parser and the crafting engine, and every release passes them.
 - **Keeps up on its own.** Prices and NeverSink's filter refresh by themselves, with no app update needed. App updates follow the game's patches.
