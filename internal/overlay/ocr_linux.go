@@ -468,18 +468,16 @@ func readLinuxRunePanelWith(img *image.RGBA, captured, w, h int, currencyNames [
 			rows = mergeRunePanels(rows, found)
 		}
 	}
-	if len(rows) == 0 {
-		lines2x := pre2x
-		if lines2x == nil {
-			subW := min(captured, max(1, int(float64(w)*0.42)))
-			subH := min(h, max(1, int(float64(h)*0.85)))
-			sub := cropToRGBA(img, image.Rect(0, 0, subW, subH))
-			lines2x, _ = recognizeRGBAContrast(sub, 2)
-		}
-		if len(lines2x) > 0 {
-			if found, ok := FindRunePanel(lines2x, currencyNames); ok {
-				rows = found
-			}
+	lines2x := pre2x
+	if lines2x == nil && len(rows) == 0 {
+		subW := min(captured, max(1, int(float64(w)*0.42)))
+		subH := min(h, max(1, int(float64(h)*0.85)))
+		sub := cropToRGBA(img, image.Rect(0, 0, subW, subH))
+		lines2x, _ = recognizeRGBAContrast(sub, 2)
+	}
+	if len(lines2x) > 0 {
+		if found, ok := FindRunePanel(lines2x, currencyNames); ok {
+			rows = mergeRunePanels(rows, found)
 		}
 	}
 	for i := range rows {
