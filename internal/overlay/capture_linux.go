@@ -1,0 +1,170 @@
+//go:build linux && cgo
+
+package overlay
+
+import (
+	"fmt"
+	"log"
+	"time"
+)
+
+const (
+	altSettle  = 90 * time.Millisecond
+	altGone    = 60 * time.Millisecond
+	altRelease = 250 * time.Millisecond
+	altJoin    = 25 * time.Millisecond
+)
+
+// EscapeDown reports whether Escape is held down now.
+func EscapeDown() bool {
+	return x11KeysymDown(x11KeySymEscape)
+}
+
+// AltDown reports whether Left or Right Alt is held down now.
+func AltDown() bool {
+	return x11KeysymDown(x11KeySymAltL) || x11KeysymDown(x11KeySymAltR)
+}
+
+func ctrlDown() bool {
+	return x11KeysymDown(x11KeySymControlL) || x11KeysymDown(x11KeySymControlR)
+}
+
+func shiftDown() bool {
+	return x11KeysymDown(x11KeySymShiftL) || x11KeysymDown(x11KeySymShiftR)
+}
+
+func sendLinuxKey(uinputCode uint16, keysym uint32, down bool) error {
+	if kbd, err := getUinputKeyboard(); err == nil {
+		if err := kbd.sendKey(uinputCode, down); err == nil {
+			return nil
+		}
+	}
+	if x11TestKey(keysym, down) {
+		return nil
+	}
+	return fmt.Errorf("failed to synthesize key (uinput unavailable and XTest failed; check /dev/uinput permissions or udev rule KERNEL==\"uinput\", TAG+=\"uaccess\")")
+}
+
+func pressCopy() error {
+	if err := sendLinuxKey(keyLeftCtrl, x11KeySymControlL, true); err != nil {
+		return err
+	}
+	if err := sendLinuxKey(keyC, x11KeySymC, true); err != nil {
+		_ = sendLinuxKey(keyLeftCtrl, x11KeySymControlL, false)
+		return err
+	}
+	time.Sleep(20 * time.Millisecond)
+	_ = sendLinuxKey(keyC, x11KeySymC, false)
+	_ = sendLinuxKey(keyLeftCtrl, x11KeySymControlL, false)
+	return nil
+}
+
+// CopyUnderAlt asks for the hovered item's advanced text under the Alt the
+// player is holding for the shortcut.
+func CopyUnderAlt() bool {
+	if !AltDown() {
+		return false
+	}
+	time.Sleep(altJoin)
+	if !AltDown() {
+		return false
+	}
+	return pressCopy() == nil
+}
+
+// CopyItem asks the game for the hovered item's plain text (Ctrl+C).
+func CopyItem() error {
+	if held := AltDown(); held || shiftDown() {
+		deadline := time.Now().Add(altRelease)
+		for (AltDown() || shiftDown()) && time.Now().Before(deadline) {
+			time.Sleep(4 * time.Millisecond)
+		}
+		if AltDown() {
+			_ = sendLinuxKey(keyLeftAlt, x11KeySymAltL, false)
+		}
+		if held {
+			time.Sleep(altGone)
+		}
+	}
+	return pressCopy()
+}
+
+// CopyAdvancedItem asks the game for the hovered item's text with its
+// modifiers' tiers and ranges (Ctrl+Alt+C).
+func CopyAdvancedItem() (release func(), err error) {
+	if CopyUnderAlt() {
+		return func() {}, nil
+	}
+	if err := sendLinuxKey(keyLeftAlt, x11KeySymAltL, true); err != nil {
+		return func() {}, err
+	}
+	time.Sleep(altSettle)
+	if err := pressCopy(); err != nil {
+		_ = sendLinuxKey(keyLeftAlt, x11KeySymAltL, false)
+		return func() {}, err
+	}
+	return func() { _ = sendLinuxKey(keyLeftAlt, x11KeySymAltL, false) }, nil
+}
+
+// ClipboardSequence changes whenever the X11 CLIPBOARD selection owner changes.
+func ClipboardSequence() uint32 {
+	startClipboardWatcher()
+	return clipboardSeq.Load()
+}
+
+// PasteChatLine sends the clipboard as one chat line: Enter opens chat,
+// Ctrl+A and Ctrl+V replace whatever was typed, and Enter sends it.
+func PasteChatLine() {
+	deadline := time.Now().Add(300 * time.Millisecond)
+	for (AltDown() || ctrlDown() || shiftDown()) && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	tap := func(code uint16, ks uint32) error {
+		if err := sendLinuxKey(code, ks, true); err != nil {
+			return err
+		}
+		time.Sleep(8 * time.Millisecond)
+		return sendLinuxKey(code, ks, false)
+	}
+	if err := tap(keyEnter, x11KeySymReturn); err != nil {
+		log.Printf("overlay: PasteChatLine: %v", err)
+		return
+	}
+	time.Sleep(15 * time.Millisecond)
+	_ = sendLinuxKey(keyLeftCtrl, x11KeySymControlL, true)
+	_ = tap(keyA, x11KeySymA)
+	time.Sleep(8 * time.Millisecond)
+	_ = tap(keyV, x11KeySymV)
+	_ = sendLinuxKey(keyLeftCtrl, x11KeySymControlL, false)
+	time.Sleep(15 * time.Millisecond)
+	_ = tap(keyEnter, x11KeySymReturn)
+}
+
+// CursorPosition returns the pointer coordinates on the screen.
+func CursorPosition() (int, int, bool) {
+	x, y, _, ok := x11QueryPointer()
+	return x, y, ok
+}
+
+// MouseButtonDown reports whether left, middle, or right mouse button is down.
+func MouseButtonDown() bool {
+	_, _, mask, ok := x11QueryPointer()
+	if !ok {
+		return false
+	}
+	return mask&(x11Button1Mask|x11Button2Mask|x11Button3Mask) != 0
+}
+
+// LeftButtonDown reports whether the left mouse button is down.
+func LeftButtonDown() bool {
+	_, _, mask, ok := x11QueryPointer()
+	if !ok {
+		return false
+	}
+	return mask&x11Button1Mask != 0
+}
+
+// ClickOrEscape reports whether a mouse button or Escape is held down now.
+func ClickOrEscape() bool {
+	return MouseButtonDown() || EscapeDown()
+}

@@ -48,13 +48,16 @@ const (
 )
 
 type page struct {
-	window  application.Window
-	leave   onLeave
-	asked   bool     // being made, or made
-	steps   pageStep // passed so far
-	ready   bool     // to be used like any window
-	confine bool     // kept inside the game window while it is dragged
-	then    func()   // what was last asked of it while it was not ready
+	window       application.Window
+	leave        onLeave
+	asked        bool     // being made, or made
+	steps        pageStep // passed so far
+	ready        bool     // to be used like any window
+	confine      bool     // kept inside the game window while it is dragged
+	clickThrough bool     // let mouse events pass through to the game
+	alwaysOnTop  bool     // keep window above the game
+	transparent  bool     // transparent GTK4 window background
+	then         func()   // what was last asked of it while it was not ready
 }
 
 type pages struct {
@@ -80,8 +83,12 @@ func (p *pages) add(opt application.WebviewWindowOptions, leave onLeave, closed 
 		e.Cancel()
 	})
 	pg := p.track(w, leave)
+	pg.clickThrough = opt.IgnoreMouseEvents
+	pg.alwaysOnTop = opt.AlwaysOnTop
+	pg.transparent = opt.BackgroundType == application.BackgroundTypeTransparent
 	w.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { p.pass(pg, pageRuntime) })
 	w.OnWindowEvent(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) { p.pass(pg, pageLoaded) })
+	w.OnWindowEvent(events.Linux.WindowLoadFinished, func(*application.WindowEvent) { p.pass(pg, pageLoaded) })
 	return w
 }
 
@@ -194,13 +201,22 @@ func (p *pages) pass(pg *page, steps pageStep) {
 	pg.steps |= steps
 	done := had != pageDone && pg.steps == pageDone
 	confine := pg.confine
+	clickThrough := pg.clickThrough
+	alwaysOnTop := pg.alwaysOnTop
+	transparent := pg.transparent
 	p.mu.Unlock()
 	if !done {
 		return
 	}
-	if confine {
-		// The window procedure must be replaced on the UI thread.
-		application.InvokeSync(func() { overlay.Confine(uintptr(pg.window.NativeWindow())) })
+	if application.Get() != nil {
+		application.InvokeSync(func() {
+			hwnd := uintptr(pg.window.NativeWindow())
+			overlay.RegisterWindow(hwnd, clickThrough, alwaysOnTop, transparent)
+			if confine {
+				// The window procedure must be replaced on the UI thread.
+				overlay.Confine(hwnd)
+			}
+		})
 	}
 	p.mu.Lock()
 	pg.ready = true

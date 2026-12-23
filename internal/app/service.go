@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -437,6 +436,7 @@ func (s *AppService) ShowSettings(section string) {
 		s.settingsWindow.Show()
 		s.settingsWindow.UnMinimise()
 		s.settingsWindow.Focus()
+		overlay.BringToFront(uintptr(s.settingsWindow.NativeWindow()))
 	})
 }
 
@@ -865,7 +865,7 @@ func (s *AppService) OpenAppUpdatePage() error {
 	if !strings.HasPrefix(url, "https://github.com/kadircelebi/mrw-overlay-poe2/releases/") {
 		return errors.New("invalid application update page")
 	}
-	return exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url).Start()
+	return openURL(url)
 }
 
 // SearchItems finds uniques, currency and bases for the custom lists.
@@ -878,7 +878,7 @@ func (s *AppService) OpenGameFolder() error {
 	if s.meta.GameDir == "" {
 		return errors.New(i18n.T("err.gameDir"))
 	}
-	return exec.Command("explorer.exe", s.meta.GameDir).Start()
+	return openFolder(s.meta.GameDir)
 }
 
 // OpenDataFolder opens the app's data folder in Explorer.
@@ -886,7 +886,7 @@ func (s *AppService) OpenDataFolder() error {
 	if err := os.MkdirAll(s.meta.DataDir, 0o755); err != nil {
 		return err
 	}
-	return exec.Command("explorer.exe", s.meta.DataDir).Start()
+	return openFolder(s.meta.DataDir)
 }
 
 // HidePanel hides the tray panel.
@@ -918,6 +918,11 @@ func (s *AppService) showPanel() {
 	}
 	s.fitPanel()
 	s.tray.ShowWindow()
+	if s.panel != nil {
+		hwnd := uintptr(s.panel.NativeWindow())
+		overlay.RegisterWindow(hwnd, false, false, false)
+		overlay.BringToFront(hwnd)
+	}
 }
 
 // togglePanel is the tray icon's click.

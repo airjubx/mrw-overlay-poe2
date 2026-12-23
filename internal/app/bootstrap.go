@@ -160,6 +160,7 @@ func Run(opt Options) {
 	}
 
 	var tray *application.SystemTray
+	configureDisplayBackend()
 	app := application.New(application.Options{
 		Windows: application.WindowsOptions{
 			AdditionalBrowserArgs: browserArgs,

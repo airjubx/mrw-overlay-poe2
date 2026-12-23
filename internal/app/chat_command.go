@@ -2,6 +2,7 @@ package app
 
 import (
 	"log"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,15 +23,26 @@ func (s *AppService) syncChatShortcuts() {
 	s.overlayMu.RUnlock()
 	var want []overlay.ChatCommand
 	panelKey := ""
-	if !capture && s.gameActive.Load() {
+	if !capture && (s.gameActive.Load() || overlay.PersistentGlobalShortcuts()) {
 		if settings.ChatEnabled {
 			want = settings.ChatCommands()
 		}
 		panelKey = settings.PanelHotkey
 	}
 
+	var wantKeys []string
+	for _, c := range want {
+		wantKeys = append(wantKeys, c.Hotkey)
+	}
+	if panelKey != "" && s.tray != nil {
+		wantKeys = append(wantKeys, panelKey)
+	}
+
 	s.chatMu.Lock()
 	defer s.chatMu.Unlock()
+	if slices.Equal(s.chatKeys, wantKeys) {
+		return
+	}
 	for _, key := range s.chatKeys {
 		if s.app.GlobalShortcut.IsRegistered(key) {
 			_ = s.app.GlobalShortcut.Unregister(key)

@@ -1,0 +1,79 @@
+# Linux Support
+
+`mrw-overlay-poe2` runs natively on Linux (X11 and Wayland via XWayland) and integrates with Path of Exile 2 running under Steam/Proton, Flatpak Steam, Lutris, Heroic, Bottles, or standalone Wine.
+
+## Dependencies
+
+### Arch / CachyOS / SteamOS
+```bash
+sudo pacman -S --needed go nodejs npm gtk3 webkit2gtk-4.1 gtk4 webkitgtk-6.0 \
+  pipewire xdg-utils tesseract tesseract-data-eng luajit
+```
+*(Optional on Wayland: `spectacle` on KDE or `grim` on wlroots/Hyprland/Sway as screenshot fallback.)*
+
+### Ubuntu / Debian
+```bash
+sudo apt install golang nodejs npm libgtk-3-dev libwebkit2gtk-4.1-dev \
+  libgtk-4-dev libwebkitgtk-6.0-dev pipewire-audio-client-libraries xdg-utils \
+  tesseract-ocr tesseract-ocr-eng libluajit-5.1-2
+```
+
+### Fedora
+```bash
+sudo dnf install golang nodejs npm gtk3-devel webkit2gtk4.1-devel \
+  gtk4-devel webkitgtk6.0-devel pipewire-utils xdg-utils \
+  tesseract tesseract-langpack-eng luajit
+```
+
+## Building and Running
+
+```bash
+# 1. Build the Svelte frontend (embedded into the Go binary)
+cd frontend
+npm ci
+npm run build
+cd ..
+
+# 2. Build the native Linux binary
+go build -o bin/mrw-overlay-poe2 .
+
+# 3. Run and open the panel
+./bin/mrw-overlay-poe2 --show
+```
+
+### Desktop Menu Installation (Recommended)
+
+To install the binary, icon, and `.desktop` launcher into `~/.local/` (so you can launch it from your desktop menu and Wayland GlobalShortcuts Portal displays **MrW Overlay for POE 2** instead of your terminal):
+
+```bash
+./scripts/install-linux.sh
+```
+
+### Custom Proton / Wine Prefix & Game Path
+
+By default, `mrw-overlay-poe2` automatically searches Steam library folders (`~/.local/share/Steam`, `~/.steam/steam`, Flatpak Steam, and `libraryfolders.vdf`) for Path of Exile 2 (`compatdata/2694490`), and inspects the running game process (`/proc/<pid>/cmdline` and `/proc/<pid>/cwd`) to locate `logs/Client.txt` across Steam, Flatpak, Lutris, Heroic, Bottles, and standalone Wine.
+
+Optional environment overrides:
+- `POE2_DOCUMENTS_DIR`: custom `Documents` directory inside a Wine/Proton prefix.
+- `POE2_GAME_DIR`: custom game installation directory containing `logs/Client.txt`.
+- `POE2_CLIENT_LOG`: explicit path to `Client.txt`.
+- `POE2_POB_DIR`: explicit path to a local Path of Building (PoE2) directory (optional; when `pob.zip` is not embedded, Linux also auto-detects Flatpak/native `RustyPathOfBuilding2`).
+- `GDK_BACKEND`: defaults to `x11` when `DISPLAY` is available so overlay windows support always-on-top, positioning, and `XFixes` click-through over XWayland/X11 while keeping `XDG_SESSION_TYPE=wayland` for the XDG GlobalShortcuts Portal.
+
+### Keyboard Synthesis (`/dev/uinput` + `XTest` fallback)
+
+`Alt+E` item copy and `/reloaditemfilter` chat automation use a virtual `/dev/uinput` keyboard (so Wine/Proton receives real kernel scan codes) and automatically fall back to `XTest` if `/dev/uinput` is not writable.
+
+If your distribution restricts `/dev/uinput` to root, grant session access with a standard `udev` rule:
+
+```bash
+echo 'KERNEL=="uinput", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/99-mrw-uinput.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+## Supported Features
+
+- **Native Go/Wails v3 UI & Storage:** Native Linux binary, encrypted local session storage (AES-256-GCM bound to a `0600` user key + machine-id + uid), `pw-play`/`paplay`/`ffplay` sound playback, Linux browser detection, and `xdg-open` integration.
+- **Overlays & Hotkeys:** Global hotkeys (XDG GlobalShortcuts Portal on Wayland / `XGrabKey` on X11), always-on-top & click-through overlay windows (`XWayland`/`X11` + `XFixes`), game window & `Client.txt` detection, clipboard item copy (`Alt+E` price check with `XFixes` clipboard tracking), and `/reloaditemfilter` / chat command automation (`/dev/uinput` + `XTest` fallback).
+- **Screen Capture & OCR:** Fast in-memory `XGetImage` capture directly from the PoE 2 window (with `grim`/`spectacle`/`gnome-screenshot`/`scrot`/Portal fallback), Tesseract OCR (`tesseract --psm 11 tsv`) for Expedition remnants, Ritual favours, Well of Souls, and Inventory/Stash scans (`Alt+Q`), cursor positioning (`WarpPointer` / `/dev/uinput` absolute pointer for XP bar reading), and XDG autostart (`~/.config/autostart/mrw-overlay-poe2.desktop`).
+- **Path of Building:** Native Linux LuaJIT integration (`dlopen` on `libluajit-5.1.so.2`) for headless Path of Building (`Alt+B`) build comparison.

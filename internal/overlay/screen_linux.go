@@ -1,0 +1,251 @@
+//go:build linux && cgo
+
+package overlay
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"image"
+	"image/draw"
+	"image/png"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"github.com/godbus/dbus/v5"
+	"github.com/jezek/xgb/xproto"
+)
+
+var portalSeq atomic.Uint64
+
+// MoveCursor moves the pointer to screen pixel (x, y). On Wayland it uses a
+// virtual /dev/uinput absolute pointer (which compositors honour even when the
+// app does not hold focus) and falls back to xproto.WarpPointer.
+func MoveCursor(x, y int) bool {
+	if PersistentGlobalShortcuts() {
+		sw, sh := 0, 0
+		if wa, ok := x11WorkArea(); ok {
+			sw, sh = wa.Dx(), wa.Dy()
+		} else if gc, ok := GameClient(); ok {
+			sw, sh = gc.Max.X, gc.Max.Y
+		}
+		if movePointerAbs(x, y, sw, sh) == nil {
+			return true
+		}
+	}
+	cl := getX11()
+	if cl != nil && xproto.WarpPointerChecked(cl.conn, xproto.WindowNone, cl.root, 0, 0, 0, 0, int16(x), int16(y)).Check() == nil {
+		return true
+	}
+	return movePointerAbs(x, y, 0, 0) == nil
+}
+
+// ExcludeFromCapture is a no-op on Linux: X11/Wayland do not provide a
+// per-window display affinity API equivalent to SetWindowDisplayAffinity.
+func ExcludeFromCapture(uintptr, bool) bool { return false }
+
+// CaptureGameClient captures the game's client area as RGBA and returns its
+// screen rectangle.
+func CaptureGameClient() (*image.RGBA, image.Rectangle, error) {
+	area, ok := GameClient()
+	if !ok || area.Empty() {
+		return nil, image.Rectangle{}, errors.New("game window not found")
+	}
+	img, err := CaptureScreenRect(area)
+	if err != nil {
+		return nil, image.Rectangle{}, err
+	}
+	return img, area, nil
+}
+
+// CaptureScreenRect captures screen rectangle r as RGBA.
+// It first reads directly from the game's X11/XWayland window (~25ms in memory,
+// zero disk/PNG files, excludes overlays). On pure X11 it can also read from
+// the root window, falling back to grim/spectacle/gnome-screenshot/scrot/Portal.
+func CaptureScreenRect(r image.Rectangle) (*image.RGBA, error) {
+	if r.Empty() {
+		return nil, errors.New("empty area")
+	}
+	if g := gameWindow(); g != 0 {
+		if client, ok := x11WindowRect(g); ok && r.In(client) {
+			local := r.Sub(client.Min)
+			if img, err := captureX11WindowRect(xproto.Window(g), local); err == nil {
+				return img, nil
+			}
+		}
+	}
+	if !PersistentGlobalShortcuts() {
+		if cl := getX11(); cl != nil {
+			if img, err := captureX11WindowRect(cl.root, r); err == nil {
+				return img, nil
+			}
+		}
+	}
+	if img, err := captureWaylandOrTool(r); err == nil {
+		return img, nil
+	} else if PersistentGlobalShortcuts() {
+		if cl := getX11(); cl != nil {
+			if ximg, xerr := captureX11WindowRect(cl.root, r); xerr == nil {
+				return ximg, nil
+			}
+		}
+		return nil, err
+	}
+	return nil, errors.New("screen capture failed (install grim, spectacle, gnome-screenshot, or scrot)")
+}
+
+func captureX11WindowRect(win xproto.Window, r image.Rectangle) (*image.RGBA, error) {
+	cl := getX11()
+	if cl == nil {
+		return nil, errors.New("x11 connection unavailable")
+	}
+	rep, err := xproto.GetImage(
+		cl.conn,
+		xproto.ImageFormatZPixmap,
+		xproto.Drawable(win),
+		int16(r.Min.X),
+		int16(r.Min.Y),
+		uint16(r.Dx()),
+		uint16(r.Dy()),
+		0xffffffff,
+	).Reply()
+	if err != nil || rep == nil || len(rep.Data) < r.Dx()*r.Dy()*4 {
+		if err == nil {
+			err = errors.New("x11 GetImage returned incomplete data")
+		}
+		return nil, err
+	}
+	w, h := r.Dx(), r.Dy()
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	src := rep.Data
+	for i := 0; i+3 < len(src) && i+3 < len(img.Pix); i += 4 {
+		// ZPixmap 32bpp is BGRX on little-endian X11.
+		img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = src[i+2], src[i+1], src[i], 255
+	}
+	return img, nil
+}
+
+func captureWaylandOrTool(r image.Rectangle) (*image.RGBA, error) {
+	if _, err := exec.LookPath("grim"); err == nil {
+		geom := fmt.Sprintf("%d,%d %dx%d", r.Min.X, r.Min.Y, r.Dx(), r.Dy())
+		cmd := exec.Command("grim", "-g", geom, "-")
+		if out, err := cmd.Output(); err == nil {
+			if src, err := png.Decode(bytes.NewReader(out)); err == nil {
+				return cropToRGBA(src, src.Bounds()), nil
+			}
+		}
+	}
+
+	type shotTool struct {
+		bin  string
+		args func(tmp string) []string
+	}
+	tools := []shotTool{
+		{bin: "spectacle", args: func(tmp string) []string { return []string{"-b", "-n", "-o", tmp} }},
+		{bin: "gnome-screenshot", args: func(tmp string) []string { return []string{"-f", tmp} }},
+		{bin: "scrot", args: func(tmp string) []string { return []string{"-o", tmp} }},
+	}
+	for _, tool := range tools {
+		if _, err := exec.LookPath(tool.bin); err != nil {
+			continue
+		}
+		tmp := filepath.Join(os.TempDir(), fmt.Sprintf("mrw-shot-%d-%d.png", os.Getpid(), portalSeq.Add(1)))
+		err := exec.Command(tool.bin, tool.args(tmp)...).Run()
+		data, readErr := os.ReadFile(tmp)
+		_ = os.Remove(tmp)
+		if err != nil || readErr != nil {
+			continue
+		}
+		if src, err := png.Decode(bytes.NewReader(data)); err == nil {
+			return cropToRGBA(src, r), nil
+		}
+	}
+
+	return capturePortalScreenshot(r)
+}
+
+func capturePortalScreenshot(r image.Rectangle) (*image.RGBA, error) {
+	conn, err := dbus.ConnectSessionBus()
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+
+	sender := strings.ReplaceAll(strings.TrimPrefix(conn.Names()[0], ":"), ".", "_")
+	token := fmt.Sprintf("mrw_shot_%d", portalSeq.Add(1))
+	reqPath := dbus.ObjectPath("/org/freedesktop/portal/desktop/request/" + sender + "/" + token)
+
+	sigs := make(chan *dbus.Signal, 4)
+	conn.Signal(sigs)
+	defer conn.RemoveSignal(sigs)
+	_ = conn.AddMatchSignal(
+		dbus.WithMatchInterface("org.freedesktop.portal.Request"),
+		dbus.WithMatchMember("Response"),
+	)
+
+	opts := map[string]dbus.Variant{
+		"handle_token": dbus.MakeVariant(token),
+		"interactive":  dbus.MakeVariant(false),
+	}
+	var handle dbus.ObjectPath
+	obj := conn.Object("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop")
+	if err := obj.Call("org.freedesktop.portal.Screenshot.Screenshot", 0, "", opts).Store(&handle); err != nil {
+		return nil, err
+	}
+	if handle != "" {
+		reqPath = handle
+	}
+
+	deadline := time.After(5 * time.Second)
+	for {
+		select {
+		case sig := <-sigs:
+			if sig == nil || sig.Path != reqPath || !strings.HasSuffix(sig.Name, ".Response") {
+				continue
+			}
+			if len(sig.Body) < 2 {
+				return nil, errors.New("portal screenshot returned malformed response")
+			}
+			code, _ := sig.Body[0].(uint32)
+			if code != 0 {
+				return nil, fmt.Errorf("portal screenshot refused (code %d)", code)
+			}
+			results, _ := sig.Body[1].(map[string]dbus.Variant)
+			uriVar, ok := results["uri"]
+			if !ok {
+				return nil, errors.New("portal screenshot returned no uri")
+			}
+			uriStr, _ := uriVar.Value().(string)
+			u, err := url.Parse(uriStr)
+			if err != nil || u.Scheme != "file" {
+				return nil, fmt.Errorf("unsupported portal screenshot uri: %q", uriStr)
+			}
+			data, err := os.ReadFile(u.Path)
+			if err != nil {
+				return nil, err
+			}
+			src, err := png.Decode(bytes.NewReader(data))
+			if err != nil {
+				return nil, err
+			}
+			return cropToRGBA(src, r), nil
+		case <-deadline:
+			return nil, errors.New("timed out waiting for portal screenshot")
+		}
+	}
+}
+
+func cropToRGBA(src image.Image, r image.Rectangle) *image.RGBA {
+	bounds := r.Intersect(src.Bounds())
+	if bounds.Empty() {
+		bounds = src.Bounds()
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
+	draw.Draw(dst, dst.Bounds(), src, bounds.Min, draw.Src)
+	return dst
+}
