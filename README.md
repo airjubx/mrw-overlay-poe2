@@ -104,6 +104,16 @@ A crafting sim built to behave like the game's own crafting: real bases, real mo
 
 <p align="center"><img src="docs/craft.png" alt="Theoretical Craft" width="900"></p>
 
+**Share a craft, step by step.** Start a shareable craft from an empty base and it only moves forward with currency: no undo, no mods added by hand, so what you share is what it really took. Name it, leave a note on any step ("keep going until +3 spell levels") and share it. Others open it one step at a time, see the item after every orb, and get the cost at their own app's current prices.
+
+<p align="center"><img src="docs/shared-craft.png" alt="A shared craft, step by step" width="800"></p>
+
+**Community crafts** lists what players have shared. Search by item class, mod, name or author, save the ones you want to come back to, or try one yourself from the same base. Every craft carries the game version it was made in, and one from an older patch says so.
+
+<p align="center"><img src="docs/community-crafts.png" alt="Community crafts" width="800"></p>
+
+> **Note:** anyone can read shared crafts. To share your own, link your PoE account first; it is shown as the author.
+
 ### Expedition prices, Well of Souls tiers and stash prices, Alt+Q
 Open the Runeshape Combinations panel and press Alt+Q. Every reward gets a price label, coloured by your value groups. One key press is one read: Alt+Q never watches your screen.
 
@@ -229,13 +239,14 @@ Found a bug or have an idea? [Open an issue](../../issues/new/choose), or come s
 
 ## Privacy
 
-The app has no telemetry or analytics, and it never sends your session cookie or account name to MrW Overlay's servers.
+The app has no telemetry or analytics, and it never sends your session cookie to MrW Overlay's servers. Your account name goes there only as the author of a profile or craft you choose to share.
 
 It reads public data: prices from MrW Overlay's shared price file on GitHub, or, when that is more than six hours old, straight from [poe.ninja](https://poe.ninja/), [poe2scout](https://poe2scout.com/) and GGG's public Currency Exchange digests (`web.poecdn.com`); listings from the official trade API (from its edition in your game's language, such as de.pathofexile.com, when you play in another language), and NeverSink's filter from GitHub.
 
 - **Browser extension:** if you connect it, it sends your session and account name only to the app on the same PC. They are stored with Windows DPAPI, the session is sent only to `www.pathofexile.com` for trade actions you ask for, and **Settings → Account → Disconnect** deletes both.
 - **Sales tracker:** this is off by default. When on, the app reads your own merchant sales from `www.pathofexile.com` with the linked session and keeps them only on your PC. **Delete kept sales** in the Tracker window removes them.
 - **Public profiles:** these are optional. Only publishing or following talks to the MrW Overlay profile server (`profiles.mrwproject.com`). Publishing makes the profile's filter settings, its name, description and tags, and your account name (as the author) public. League, language, file paths, sound files, your session and price settings are never sent. Following stores a hash of a random install key, plus a salted hash of the IP (not the IP itself) to limit abuse. Unpublishing deletes the profile and its followers.
+- **Shared crafts:** these are optional and use the same server. Opening Community crafts sends what you search for and your game version. Sharing makes the craft's base, steps and cost of the base, the game version, the name, description and notes you write, and your account name (as the author) public. Saving or reporting a craft stores the same hash of the install key with it. **Stop sharing** deletes the craft with its saves and reports.
 - **Inventory scan:** this is off by default. When on, the app captures the inventory part of the game window (Manual: at each Alt+I; Automatic: about once a second while you are in a hideout or town with the inventory open) and reads it on your PC. With their switches on, it also reads the gold under the inventory and the experience bar's tooltip the same way. The pictures are not kept, except small pictures of cells it could not read for sure, in `%APPDATA%\PoE2Filtre\debug\invscan` (the newest 60), for finding reading mistakes. The item images it compares against are downloaded once from GGG's image server (`web.poecdn.com`). Map loot and times stay on your PC.
 - **Stash scan:** this is off by default. When on, Alt+U captures the stash part of the game window and reads it on your PC. The picture is not kept. What it read of each tab (item names, counts and where they lie) is kept only on your PC, in `%APPDATA%\PoE2Filtre\data\stash_scans.json`, to compare with the next read. Alt+Q's stash prices read the same part of the screen and keep nothing.
 - **Price check:** this is off by default. When you press the hotkey, the app copies that item's text with the game's copy command and sends a search to the official trade API.

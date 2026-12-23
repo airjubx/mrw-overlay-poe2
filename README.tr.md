@@ -104,6 +104,16 @@ Oyunun kendi craft sistemi gibi çalışsın diye yapılmış bir craft simülat
 
 <p align="center"><img src="docs/craft.png" alt="Teorik Craft" width="900"></p>
 
+**Craft'ını adım adım paylaş.** Boş bir tabandan paylaşılabilir craft başlat; yalnız currency ile ilerler. Geri alma ve elle mod ekleme yoktur, yani paylaştığın şey o eşyanın gerçekten neye mal olduğudur. Craft'a bir ad ver, istediğin adıma not yaz ("+3 spell seviyesi gelene kadar devam") ve paylaş. Açan kişi adım adım gezer, her orb'dan sonraki eşyayı ve kendi uygulamasındaki güncel fiyatlarla maliyeti görür.
+
+<p align="center"><img src="docs/shared-craft.png" alt="Adım adım paylaşılan bir craft" width="800"></p>
+
+**Topluluk craftları** oyuncuların paylaştıklarını listeler. Eşya sınıfına, moda, ada ya da yazara göre ara, geri dönmek istediklerini kaydet ya da aynı tabandan kendin dene. Her craft'ta yapıldığı oyun sürümü yazar; eski bir yamadan kalan bunu belli eder.
+
+<p align="center"><img src="docs/community-crafts.png" alt="Topluluk craftları" width="800"></p>
+
+> **Not:** Paylaşılan craftları herkes okuyabilir. Kendininkini paylaşmak için önce PoE hesabını bağla; yazar olarak o görünür.
+
 ### Expedition fiyatları, Well of Souls tier'ları ve stash fiyatları, Alt+Q
 Runeshape Combinations panelini aç ve Alt+Q'ya bas. Her ödülün yanına, değer gruplarının renginde bir fiyat etiketi gelir. Bir tuşa basmak tek bir okuma demektir; Alt+Q ekranını sürekli izlemez.
 
@@ -229,13 +239,14 @@ Hata mı buldun, aklına bir fikir mi geldi? [Issue aç](../../issues/new/choose
 
 ## Gizlilik
 
-Uygulamada telemetri ya da analiz yok; oturum çerezini ve hesap adını asla MrW Overlay sunucularına göndermez.
+Uygulamada telemetri ya da analiz yok; oturum çerezini asla MrW Overlay sunucularına göndermez. Hesap adın oraya yalnız senin paylaştığın bir profilin ya da craftın yazarı olarak gider.
 
 Herkese açık veriyi okur: fiyatları MrW Overlay'in GitHub'daki ortak fiyat dosyasından, o dosya altı saatten eskiyse doğrudan [poe.ninja](https://poe.ninja/), [poe2scout](https://poe2scout.com/) ve GGG'nin herkese açık Currency Exchange özetlerinden (`web.poecdn.com`); ilanları resmi trade API'sinden (başka bir dilde oynuyorsan sitenin o dildeki sürümünden, ör. de.pathofexile.com), NeverSink'in filtresini GitHub'dan.
 
 - **Tarayıcı eklentisi:** bağlarsan oturumu ve hesap adını yalnız aynı bilgisayardaki uygulamaya verir. İkisi de Windows DPAPI ile saklanır. Oturum yalnız senin istediğin trade işlemleri için `www.pathofexile.com`'a gider. **Ayarlar → Hesap → Bağlantıyı kes** ikisini de siler.
 - **Satış takibi:** varsayılan olarak kapalıdır. Açınca uygulama bağlı oturumla kendi satıcı satışlarını `www.pathofexile.com`'dan okur ve yalnız senin bilgisayarında saklar. Takip penceresindeki **Saklanan satışları sil** onları siler.
 - **Herkese açık profiller:** isteğe bağlıdır. Yalnız yayınlarken ya da takip ederken MrW Overlay profil sunucusuyla (`profiles.mrwproject.com`) konuşulur. Yayınlarsan profilin filtre ayarları, adı, açıklaması ve etiketleri herkese açık olur; hesap adın da yazar olarak görünür. Lig, dil, dosya yolları, ses dosyaları, oturumun ve fiyat ayarların asla gönderilmez. Takip ettiğinde rastgele bir kurulum anahtarının özeti saklanır. Kötüye kullanımı sınırlamak için IP'nin kendisi değil, tuzlanmış özeti tutulur. Yayından kaldırınca profil ve takipçileri silinir.
+- **Paylaşılan craftlar:** isteğe bağlıdır, aynı sunucuyu kullanır. Topluluk craftlarını açınca aradığın şey ve oyun sürümün gönderilir. Paylaşırsan craftın tabanı, adımları ve taban maliyeti, oyun sürümü, yazdığın ad, açıklama ve notlar herkese açık olur; hesap adın da yazar olarak görünür. Bir craftı kaydetmek ya da bildirmek, aynı kurulum anahtarının özetini onunla birlikte saklar. **Paylaşımdan kaldır** craftı, kaydedilmeleri ve bildirimleriyle birlikte siler.
 - **Envanter taraması:** varsayılan olarak kapalıdır. Açıksa uygulama oyun penceresinin envanter bölümünü yakalar (Manuel: her Alt+I'de; Otomatik: hideout ya da kasabada envanter açıkken saniyede bir kadar) ve bilgisayarında okur. Anahtarları açıksa envanterin altındaki gold'u ve XP çubuğunun tooltip'ini de aynı şekilde okur. Görüntüler saklanmaz; yalnız kesin okunamayan hücrelerin küçük görüntüleri okuma hatalarını bulmak için `%APPDATA%\PoE2Filtre\debug\invscan` altında tutulur (en yeni 60). Karşılaştırdığı eşya görselleri GGG'nin görsel sunucusundan (`web.poecdn.com`) bir kez indirilir. Map kazancı ve süreler bilgisayarında kalır.
 - **Stash taraması:** varsayılan olarak kapalıdır. Açıksa Alt+U oyun penceresinin stash bölümünü yakalar ve bilgisayarında okur. Görüntü saklanmaz. Her tab'dan okunanlar (eşya adları, adetleri ve nerede durdukları) bir sonraki okumayla karşılaştırmak için yalnız bilgisayarında, `%APPDATA%\PoE2Filtre\data\stash_scans.json` dosyasında tutulur. Alt+Q'nun stash fiyatları ekranın aynı bölümünü okur ve hiçbir şey saklamaz.
 - **Fiyat sorgulama:** varsayılan olarak kapalıdır. Kısayola bastığında uygulama eşyanın metnini oyunun kopyalama komutuyla alır ve resmi trade API'sine bir arama gönderir.
