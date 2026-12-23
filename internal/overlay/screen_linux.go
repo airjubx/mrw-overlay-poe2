@@ -154,19 +154,62 @@ func captureWaylandOrTool(r image.Rectangle) (*image.RGBA, error) {
 		if _, err := exec.LookPath(tool.bin); err != nil {
 			continue
 		}
-		tmp := filepath.Join(os.TempDir(), fmt.Sprintf("mrw-shot-%d-%d.png", os.Getpid(), portalSeq.Add(1)))
-		err := exec.Command(tool.bin, tool.args(tmp)...).Run()
-		data, readErr := os.ReadFile(tmp)
-		_ = os.Remove(tmp)
-		if err != nil || readErr != nil {
-			continue
-		}
-		if src, err := png.Decode(bytes.NewReader(data)); err == nil {
-			return cropToRGBA(src, r), nil
+		if img, err := captureWithScreenshotTool(tool.bin, tool.args, r); err == nil {
+			return img, nil
 		}
 	}
 
 	return capturePortalScreenshot(r)
+}
+
+func privateShotBaseDir() (string, error) {
+	if runtimeDir := strings.TrimSpace(os.Getenv("XDG_RUNTIME_DIR")); runtimeDir != "" && filepath.IsAbs(runtimeDir) {
+		if fi, err := os.Stat(runtimeDir); err == nil && fi.IsDir() {
+			base := filepath.Join(runtimeDir, "mrw-overlay-poe2", "shots")
+			if err := os.MkdirAll(base, 0o700); err == nil {
+				_ = os.Chmod(base, 0o700)
+				return base, nil
+			}
+		}
+	}
+	if cacheDir, err := os.UserCacheDir(); err == nil && cacheDir != "" {
+		base := filepath.Join(cacheDir, "PoE2Filtre", "shots")
+		if err := os.MkdirAll(base, 0o700); err == nil {
+			_ = os.Chmod(base, 0o700)
+			return base, nil
+		}
+	}
+	return "", errors.New("no private user directory available for temporary screenshots")
+}
+
+func createPrivateShotDir() (string, error) {
+	base, err := privateShotBaseDir()
+	if err != nil {
+		return "", err
+	}
+	return os.MkdirTemp(base, "shot-*")
+}
+
+func captureWithScreenshotTool(bin string, args func(tmp string) []string, r image.Rectangle) (*image.RGBA, error) {
+	tmpDir, err := createPrivateShotDir()
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(tmpDir)
+
+	tmp := filepath.Join(tmpDir, "shot.png")
+	if err := exec.Command(bin, args(tmp)...).Run(); err != nil {
+		return nil, err
+	}
+	data, err := os.ReadFile(tmp)
+	if err != nil {
+		return nil, err
+	}
+	src, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	return cropToRGBA(src, r), nil
 }
 
 func capturePortalScreenshot(r image.Rectangle) (*image.RGBA, error) {
@@ -221,23 +264,30 @@ func capturePortalScreenshot(r image.Rectangle) (*image.RGBA, error) {
 				return nil, errors.New("portal screenshot returned no uri")
 			}
 			uriStr, _ := uriVar.Value().(string)
-			u, err := url.Parse(uriStr)
-			if err != nil || u.Scheme != "file" {
-				return nil, fmt.Errorf("unsupported portal screenshot uri: %q", uriStr)
-			}
-			data, err := os.ReadFile(u.Path)
-			if err != nil {
-				return nil, err
-			}
-			src, err := png.Decode(bytes.NewReader(data))
-			if err != nil {
-				return nil, err
-			}
-			return cropToRGBA(src, r), nil
+			return readAndRemovePortalScreenshot(uriStr, r)
 		case <-deadline:
 			return nil, errors.New("timed out waiting for portal screenshot")
 		}
 	}
+}
+
+func readAndRemovePortalScreenshot(uriStr string, r image.Rectangle) (*image.RGBA, error) {
+	u, err := url.Parse(uriStr)
+	if err != nil || u.Scheme != "file" || u.Path == "" {
+		return nil, fmt.Errorf("unsupported portal screenshot uri: %q", uriStr)
+	}
+	path := u.Path
+	defer os.Remove(path)
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	src, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	return cropToRGBA(src, r), nil
 }
 
 func cropToRGBA(src image.Image, r image.Rectangle) *image.RGBA {

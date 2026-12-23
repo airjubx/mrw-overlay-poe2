@@ -10,12 +10,12 @@ import (
 
 func TestIsGameWindowMatch(t *testing.T) {
 	tests := []struct {
-		name     string
-		resName  string
-		resClass string
-		title    string
-		cmdline  string
-		want     bool
+		name        string
+		resName     string
+		resClass    string
+		steamGameID uint32
+		cmdlineArgs []string
+		want        bool
 	}{
 		{
 			name:     "steam proton class",
@@ -24,34 +24,69 @@ func TestIsGameWindowMatch(t *testing.T) {
 			want:     true,
 		},
 		{
+			name:        "steam game atom",
+			steamGameID: 2694490,
+			want:        true,
+		},
+		{
+			name:        "other steam game atom",
+			steamGameID: 238960,
+			want:        false,
+		},
+		{
 			name:     "wine exe class",
 			resName:  "pathofexilesteam.exe",
 			resClass: "pathofexilesteam.exe",
 			want:     true,
 		},
 		{
-			name:  "window title",
-			title: "Path of Exile 2",
-			want:  true,
+			name:        "direct exe cmdline",
+			cmdlineArgs: []string{`Z:\home\gamer\.local\share\Steam\steamapps\common\Path of Exile 2\PathOfExileSteam.exe`},
+			want:        true,
 		},
 		{
-			name:    "cmdline match",
-			cmdline: `Z:\home\gamer\.local\share\Steam\steamapps\common\Path of Exile 2\PathOfExileSteam.exe`,
-			want:    true,
+			name:        "wine runner with exe arg",
+			cmdlineArgs: []string{`/usr/bin/wine64`, `C:\Program Files\Grinding Gear Games\Path of Exile 2\PathOfExile_x64.exe`, `--nologo`},
+			want:        true,
 		},
 		{
-			name:     "unrelated window",
-			resName:  "firefox",
-			resClass: "firefox",
-			title:    "Mozilla Firefox",
-			cmdline:  "/usr/lib/firefox/firefox",
-			want:     false,
+			name:        "steam.exe wrapper with exe arg",
+			cmdlineArgs: []string{`C:\windows\system32\steam.exe`, `Z:\games\Path of Exile 2\PathOfExileSteam.exe`},
+			want:        true,
+		},
+		{
+			name:        "browser on steam store page does not match",
+			resName:     "Navigator",
+			resClass:    "firefox",
+			cmdlineArgs: []string{"/usr/lib/firefox/firefox", "https://store.steampowered.com/app/2694490/Path_of_Exile_2/"},
+			want:        false,
+		},
+		{
+			name:        "browser with pathofexile url does not match",
+			resName:     "google-chrome",
+			resClass:    "Google-chrome",
+			cmdlineArgs: []string{"/opt/google/chrome/chrome", "https://www.pathofexile.com/trade2"},
+			want:        false,
+		},
+		{
+			name:        "editor with pathofexile in path does not match",
+			resName:     "code",
+			resClass:    "Code",
+			cmdlineArgs: []string{"/usr/bin/code", "/home/gamer/pathofexile/PathOfExileSteam.exe"},
+			want:        false,
+		},
+		{
+			name:        "non-exe wm class with pathofexile prefix does not match",
+			resName:     "pathofexile-wiki",
+			resClass:    "pathofexile-wiki",
+			cmdlineArgs: []string{"/usr/bin/webapp"},
+			want:        false,
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := isGameWindowMatch(tc.resName, tc.resClass, tc.title, tc.cmdline); got != tc.want {
-				t.Fatalf("isGameWindowMatch(%q, %q, %q, %q) = %v, want %v", tc.resName, tc.resClass, tc.title, tc.cmdline, got, tc.want)
+			if got := isGameWindowMatch(tc.resName, tc.resClass, tc.steamGameID, tc.cmdlineArgs); got != tc.want {
+				t.Fatalf("isGameWindowMatch(%q, %q, %d, %v) = %v, want %v", tc.resName, tc.resClass, tc.steamGameID, tc.cmdlineArgs, got, tc.want)
 			}
 		})
 	}

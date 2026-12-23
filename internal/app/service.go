@@ -141,8 +141,10 @@ type AppService struct {
 	rebindOverlay  func(old, next overlay.Settings) error
 	hotkeyCapture  bool
 	// Chat command shortcuts held while the game is the active window.
-	chatMu     sync.Mutex
-	chatKeys   []string
+	chatMu       sync.Mutex
+	chatKeys     []string
+	chatPanelKey string
+	chatTexts    map[string]string
 	gameActive atomic.Bool
 	// boxesShown is set while the boxes lie over the game: the game or one
 	// of the app's small windows over it is the active window (overGame).

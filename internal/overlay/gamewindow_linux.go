@@ -159,10 +159,11 @@ func IsGameWindow(hwnd uintptr) bool {
 	linuxGameMu.Unlock()
 
 	xid := uint32(hwnd)
-	resName, resClass, title := x11WindowClassAndTitle(xid)
+	resName, resClass := x11WindowClass(xid)
+	steamGameID := x11WindowSteamGame(xid)
 	pid := x11WindowPID(xid)
-	cmdline := readProcCmdline(pid)
-	matched := isGameWindowMatch(resName, resClass, title, cmdline)
+	args := readProcCmdlineArgs(pid)
+	matched := isGameWindowMatch(resName, resClass, steamGameID, args)
 
 	linuxGameMu.Lock()
 	linuxGameWins[hwnd] = linuxGameCache{game: matched, at: time.Now()}
@@ -170,19 +171,68 @@ func IsGameWindow(hwnd uintptr) bool {
 	return matched
 }
 
-func isGameWindowMatch(resName, resClass, title, cmdline string) bool {
+const steamAppIDPoE2 uint32 = 2694490
+
+func isGameWindowMatch(resName, resClass string, steamGameID uint32, cmdlineArgs []string) bool {
+	if steamGameID == steamAppIDPoE2 {
+		return true
+	}
 	for _, s := range []string{resName, resClass} {
 		low := strings.ToLower(strings.TrimSpace(s))
-		if low == "steam_app_2694490" || strings.HasPrefix(low, "pathofexile") {
+		if low == "steam_app_2694490" || isGameExeName(low) {
 			return true
 		}
 	}
-	lowTitle := strings.ToLower(strings.TrimSpace(title))
-	if lowTitle == "path of exile 2" || strings.HasPrefix(lowTitle, "path of exile 2 ") {
+	return hasGameExeArg(cmdlineArgs)
+}
+
+func isGameExeName(name string) bool {
+	low := strings.ToLower(strings.TrimSpace(name))
+	if low == "" || strings.ContainsAny(low, `/\ `) {
+		return false
+	}
+	return strings.HasPrefix(low, "pathofexile") && strings.HasSuffix(low, ".exe")
+}
+
+func exeBaseName(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" || strings.Contains(s, "://") {
+		return ""
+	}
+	if i := strings.LastIndexAny(s, `/\`); i >= 0 {
+		s = s[i+1:]
+	}
+	return strings.ToLower(s)
+}
+
+func isWineOrSteamRunner(base string) bool {
+	switch base {
+	case "wine", "wine64", "wine-preloader", "wine64-preloader", "steam.exe":
 		return true
 	}
-	lowCmd := strings.ToLower(cmdline)
-	return strings.Contains(lowCmd, "pathofexile")
+	return false
+}
+
+func hasGameExeArg(args []string) bool {
+	if len(args) == 0 {
+		return false
+	}
+	first := exeBaseName(args[0])
+	if isGameExeName(first) {
+		return true
+	}
+	if !isWineOrSteamRunner(first) {
+		return false
+	}
+	for _, arg := range args[1:] {
+		if strings.HasPrefix(arg, "-") {
+			continue
+		}
+		if isGameExeName(exeBaseName(arg)) {
+			return true
+		}
+	}
+	return false
 }
 
 func readProcCmdlineArgs(pid uint32) []string {
@@ -200,10 +250,6 @@ func readProcCmdlineArgs(pid uint32) []string {
 		}
 	}
 	return args
-}
-
-func readProcCmdline(pid uint32) string {
-	return strings.Join(readProcCmdlineArgs(pid), " ")
 }
 
 func readProcEnviron(pid uint32) map[string]string {

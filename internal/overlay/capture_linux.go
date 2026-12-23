@@ -42,7 +42,7 @@ func sendLinuxKey(uinputCode uint16, keysym uint32, down bool) error {
 	if x11TestKey(keysym, down) {
 		return nil
 	}
-	return fmt.Errorf("failed to synthesize key (uinput unavailable and XTest failed; check /dev/uinput permissions or udev rule KERNEL==\"uinput\", TAG+=\"uaccess\")")
+	return fmt.Errorf("failed to synthesize key (XTest failed and /dev/uinput is unavailable; see docs/LINUX_PORT.md for optional /dev/uinput setup)")
 }
 
 func pressCopy() error {
@@ -112,31 +112,86 @@ func ClipboardSequence() uint32 {
 	return clipboardSeq.Load()
 }
 
+func keymapHasAnyDown(km [32]byte) bool {
+	for _, b := range km {
+		if b != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func keymapReleasedAny(initial, cur [32]byte) bool {
+	for i := range initial {
+		if initial[i]&^cur[i] != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func waitShortcutRelease(timeout time.Duration) {
+	deadline := time.Now().Add(timeout)
+	clearMods := func(km [32]byte) [32]byte {
+		return x11ClearKeysyms(km,
+			x11KeySymAltL, x11KeySymAltR,
+			x11KeySymControlL, x11KeySymControlR,
+			x11KeySymShiftL, x11KeySymShiftR,
+		)
+	}
+	initial, ok := x11Keymap()
+	if !ok {
+		for (AltDown() || ctrlDown() || shiftDown()) && time.Now().Before(deadline) {
+			time.Sleep(10 * time.Millisecond)
+		}
+		return
+	}
+	initialNonMod := clearMods(initial)
+	for time.Now().Before(deadline) {
+		if AltDown() || ctrlDown() || shiftDown() {
+			time.Sleep(8 * time.Millisecond)
+			continue
+		}
+		cur, curOK := x11Keymap()
+		if !curOK || !keymapHasAnyDown(cur) {
+			return
+		}
+		curNonMod := clearMods(cur)
+		if keymapHasAnyDown(initialNonMod) && keymapReleasedAny(initialNonMod, curNonMod) {
+			return
+		}
+		time.Sleep(8 * time.Millisecond)
+	}
+}
+
 // PasteChatLine sends the clipboard as one chat line: Enter opens chat,
 // Ctrl+A and Ctrl+V replace whatever was typed, and Enter sends it.
+// On X11/XWayland, XGrabKey holds an active keyboard grab until the triggered
+// shortcut key (e.g. F5-F8) is released, so wait for it before synthesizing.
 func PasteChatLine() {
-	deadline := time.Now().Add(300 * time.Millisecond)
-	for (AltDown() || ctrlDown() || shiftDown()) && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
+	waitShortcutRelease(450 * time.Millisecond)
+	// Allow XWayland to drop the active grab and GTK4 to flush clipboard ownership.
+	time.Sleep(30 * time.Millisecond)
 	tap := func(code uint16, ks uint32) error {
 		if err := sendLinuxKey(code, ks, true); err != nil {
 			return err
 		}
-		time.Sleep(8 * time.Millisecond)
+		time.Sleep(15 * time.Millisecond)
 		return sendLinuxKey(code, ks, false)
 	}
 	if err := tap(keyEnter, x11KeySymReturn); err != nil {
 		log.Printf("overlay: PasteChatLine: %v", err)
 		return
 	}
-	time.Sleep(15 * time.Millisecond)
+	time.Sleep(40 * time.Millisecond)
 	_ = sendLinuxKey(keyLeftCtrl, x11KeySymControlL, true)
-	_ = tap(keyA, x11KeySymA)
-	time.Sleep(8 * time.Millisecond)
-	_ = tap(keyV, x11KeySymV)
-	_ = sendLinuxKey(keyLeftCtrl, x11KeySymControlL, false)
 	time.Sleep(15 * time.Millisecond)
+	_ = tap(keyA, x11KeySymA)
+	time.Sleep(15 * time.Millisecond)
+	_ = tap(keyV, x11KeySymV)
+	time.Sleep(15 * time.Millisecond)
+	_ = sendLinuxKey(keyLeftCtrl, x11KeySymControlL, false)
+	time.Sleep(50 * time.Millisecond)
 	_ = tap(keyEnter, x11KeySymReturn)
 }
 

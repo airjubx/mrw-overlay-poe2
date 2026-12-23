@@ -100,7 +100,6 @@ import (
 	"bytes"
 	"encoding/binary"
 	"image"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -122,10 +121,8 @@ type x11Client struct {
 	hasXTest  bool
 
 	atomActiveWindow   xproto.Atom
-	atomClientList     xproto.Atom
-	atomWmPID          xproto.Atom
-	atomNetWmName      xproto.Atom
-	atomUtf8String     xproto.Atom
+	atomClientList          xproto.Atom
+	atomWmPID               xproto.Atom
 	atomWmState             xproto.Atom
 	atomWmStateAbove        xproto.Atom
 	atomWmStateSkipTB       xproto.Atom
@@ -134,6 +131,7 @@ type x11Client struct {
 	atomWmWindowTypeUtility xproto.Atom
 	atomWorkArea            xproto.Atom
 	atomClipboard           xproto.Atom
+	atomSteamGame           xproto.Atom
 
 	keysymMu  sync.Mutex
 	keysymMap map[uint32][]xproto.Keycode
@@ -203,10 +201,8 @@ func getX11() *x11Client {
 			hasShape:           shape.Init(conn) == nil,
 			hasXTest:           xtest.Init(conn) == nil,
 			atomActiveWindow:   internAtom(conn, "_NET_ACTIVE_WINDOW"),
-			atomClientList:     internAtom(conn, "_NET_CLIENT_LIST"),
-			atomWmPID:          internAtom(conn, "_NET_WM_PID"),
-			atomNetWmName:      internAtom(conn, "_NET_WM_NAME"),
-			atomUtf8String:     internAtom(conn, "UTF8_STRING"),
+			atomClientList:          internAtom(conn, "_NET_CLIENT_LIST"),
+			atomWmPID:               internAtom(conn, "_NET_WM_PID"),
 			atomWmState:             internAtom(conn, "_NET_WM_STATE"),
 			atomWmStateAbove:        internAtom(conn, "_NET_WM_STATE_ABOVE"),
 			atomWmStateSkipTB:       internAtom(conn, "_NET_WM_STATE_SKIP_TASKBAR"),
@@ -215,6 +211,7 @@ func getX11() *x11Client {
 			atomWmWindowTypeUtility: internAtom(conn, "_NET_WM_WINDOW_TYPE_UTILITY"),
 			atomWorkArea:            internAtom(conn, "_NET_WORKAREA"),
 			atomClipboard:           internAtom(conn, "CLIPBOARD"),
+			atomSteamGame:           internAtom(conn, "STEAM_GAME"),
 		}
 		if cl.hasXFixes {
 			_, _ = xfixes.QueryVersion(conn, 5, 0).Reply()
@@ -392,10 +389,22 @@ func x11WindowPID(xid uint32) uint32 {
 	return binary.LittleEndian.Uint32(rep.Value[:4])
 }
 
-func x11WindowClassAndTitle(xid uint32) (resName, resClass, title string) {
+func x11WindowSteamGame(xid uint32) uint32 {
+	cl := getX11()
+	if cl == nil || xid == 0 || cl.atomSteamGame == 0 {
+		return 0
+	}
+	rep, ok := getProperty(cl.conn, xproto.Window(xid), cl.atomSteamGame, xproto.AtomCardinal, 1)
+	if !ok || len(rep.Value) < 4 {
+		return 0
+	}
+	return binary.LittleEndian.Uint32(rep.Value[:4])
+}
+
+func x11WindowClass(xid uint32) (resName, resClass string) {
 	cl := getX11()
 	if cl == nil || xid == 0 {
-		return "", "", ""
+		return "", ""
 	}
 	win := xproto.Window(xid)
 	if rep, ok := getProperty(cl.conn, win, xproto.AtomWmClass, xproto.AtomString, 256); ok {
@@ -407,16 +416,7 @@ func x11WindowClassAndTitle(xid uint32) (resName, resClass, title string) {
 			resClass = string(parts[1])
 		}
 	}
-	if cl.atomNetWmName != 0 && cl.atomUtf8String != 0 {
-		if rep, ok := getProperty(cl.conn, win, cl.atomNetWmName, cl.atomUtf8String, 1024); ok {
-			title = strings.TrimRight(string(rep.Value), "\x00")
-			return resName, resClass, title
-		}
-	}
-	if rep, ok := getProperty(cl.conn, win, xproto.AtomWmName, xproto.AtomAny, 1024); ok {
-		title = strings.TrimRight(string(rep.Value), "\x00")
-	}
-	return resName, resClass, title
+	return resName, resClass
 }
 
 func x11WindowVisible(xid uint32) bool {
@@ -702,6 +702,37 @@ func (cl *x11Client) keycodesFor(keysym uint32) []xproto.Keycode {
 	return cl.keysymMap[keysym]
 }
 
+func x11Keymap() ([32]byte, bool) {
+	var out [32]byte
+	cl := getX11()
+	if cl == nil {
+		return out, false
+	}
+	rep, err := xproto.QueryKeymap(cl.conn).Reply()
+	if err != nil || rep == nil || len(rep.Keys) < len(out) {
+		return out, false
+	}
+	copy(out[:], rep.Keys[:len(out)])
+	return out, true
+}
+
+func x11ClearKeysyms(km [32]byte, keysyms ...uint32) [32]byte {
+	cl := getX11()
+	if cl == nil {
+		return km
+	}
+	for _, ks := range keysyms {
+		for _, kc := range cl.keycodesFor(ks) {
+			byteIdx := int(kc) / 8
+			bitIdx := uint(kc) % 8
+			if byteIdx >= 0 && byteIdx < len(km) {
+				km[byteIdx] &^= 1 << bitIdx
+			}
+		}
+	}
+	return km
+}
+
 func x11KeysymDown(keysym uint32) bool {
 	cl := getX11()
 	if cl == nil {
@@ -711,14 +742,14 @@ func x11KeysymDown(keysym uint32) bool {
 	if len(kcs) == 0 {
 		return false
 	}
-	rep, err := xproto.QueryKeymap(cl.conn).Reply()
-	if err != nil || rep == nil {
+	keys, ok := x11Keymap()
+	if !ok {
 		return false
 	}
 	for _, kc := range kcs {
 		byteIdx := int(kc) / 8
 		bitIdx := uint(kc) % 8
-		if byteIdx >= 0 && byteIdx < len(rep.Keys) && (rep.Keys[byteIdx]&(1<<bitIdx)) != 0 {
+		if byteIdx >= 0 && byteIdx < len(keys) && (keys[byteIdx]&(1<<bitIdx)) != 0 {
 			return true
 		}
 	}

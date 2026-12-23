@@ -60,20 +60,31 @@ Optional environment overrides:
 - `POE2_POB_DIR`: explicit path to a local Path of Building (PoE2) directory (optional; when `pob.zip` is not embedded, Linux also auto-detects Flatpak/native `RustyPathOfBuilding2`).
 - `GDK_BACKEND`: defaults to `x11` when `DISPLAY` is available so overlay windows support always-on-top, positioning, and `XFixes` click-through over XWayland/X11 while keeping `XDG_SESSION_TYPE=wayland` for the XDG GlobalShortcuts Portal.
 
-### Keyboard Synthesis (`/dev/uinput` + `XTest` fallback)
+### Keyboard & Pointer Synthesis (`XTest` + Optional `/dev/uinput`)
 
-`Alt+E` item copy and `/reloaditemfilter` chat automation use a virtual `/dev/uinput` keyboard (so Wine/Proton receives real kernel scan codes) and automatically fall back to `XTest` if `/dev/uinput` is not writable.
+`Alt+E` item copy, `/reloaditemfilter` chat automation, and XP-bar cursor positioning work out of the box via `XTest` / `WarpPointer` on X11 and XWayland when `/dev/uinput` is not writable.
 
-If your distribution restricts `/dev/uinput` to root, grant session access with a standard `udev` rule:
+If your Wayland compositor blocks `XTest` / `WarpPointer` or your Wine/Proton setup needs kernel-level scan codes, the app can **optionally** use `/dev/uinput` whenever it is already writable by your user. Enabling `/dev/uinput` is completely optional and is **not** configured automatically by `install-linux.sh`.
+
+> **Security note:** Granting session access to `/dev/uinput` with a `uaccess` udev rule allows **every program running in your user session**—not only `mrw-overlay-poe2`—to create virtual input devices and send arbitrary keyboard and mouse events. Only enable this if `XTest` does not work on your setup and you are comfortable with that trade-off.
+
+If you choose to enable it:
 
 ```bash
 echo 'KERNEL=="uinput", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/99-mrw-uinput.rules
 sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
+To remove the rule later:
+
+```bash
+sudo rm -f /etc/udev/rules.d/99-mrw-uinput.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
 ## Supported Features
 
-- **Native Go/Wails v3 UI & Storage:** Native Linux binary, encrypted local session storage (AES-256-GCM bound to a `0600` user key + machine-id + uid), `pw-play`/`paplay`/`ffplay` sound playback, Linux browser detection, and `xdg-open` integration.
-- **Overlays & Hotkeys:** Global hotkeys (XDG GlobalShortcuts Portal on Wayland / `XGrabKey` on X11), always-on-top & click-through overlay windows (`XWayland`/`X11` + `XFixes`), game window & `Client.txt` detection, clipboard item copy (`Alt+E` price check with `XFixes` clipboard tracking), and `/reloaditemfilter` / chat command automation (`/dev/uinput` + `XTest` fallback).
-- **Screen Capture & OCR:** Fast in-memory `XGetImage` capture directly from the PoE 2 window (with `grim`/`spectacle`/`gnome-screenshot`/`scrot`/Portal fallback), Tesseract OCR (`tesseract --psm 11 tsv`) for Expedition remnants, Ritual favours, Well of Souls, and Inventory/Stash scans (`Alt+Q`), cursor positioning (`WarpPointer` / `/dev/uinput` absolute pointer for XP bar reading), and XDG autostart (`~/.config/autostart/mrw-overlay-poe2.desktop`).
+- **Native Go/Wails v3 UI & Storage:** Native Linux binary, encrypted local session storage (AES-256-GCM with the master key kept in the system keyring—GNOME Keyring / KWallet via Secret Service—falling back to a `0600` key in `$XDG_STATE_HOME` if no keyring is running), `pw-play`/`paplay`/`ffplay` sound playback, Linux browser detection, and `xdg-open` integration.
+- **Overlays & Hotkeys:** Global hotkeys (XDG GlobalShortcuts Portal on Wayland / `XGrabKey` on X11), always-on-top & click-through overlay windows (`XWayland`/`X11` + `XFixes`), game window & `Client.txt` detection, clipboard item copy (`Alt+E` price check with `XFixes` clipboard tracking), and `/reloaditemfilter` / chat command automation (`XTest` with optional `/dev/uinput`).
+- **Screen Capture & OCR:** Fast in-memory `XGetImage` capture directly from the PoE 2 window (with `grim`/`spectacle`/`gnome-screenshot`/`scrot`/Portal fallback using private, auto-cleaned temporary files), Tesseract OCR (`tesseract --psm 11 tsv`) for Expedition remnants, Ritual favours, Well of Souls, and Inventory/Stash scans (`Alt+Q`), cursor positioning (`WarpPointer` / optional `/dev/uinput` absolute pointer for XP bar reading), and XDG autostart (`~/.config/autostart/mrw-overlay-poe2.desktop`).
 - **Path of Building:** Native Linux LuaJIT integration (`dlopen` on `libluajit-5.1.so.2`) for headless Path of Building (`Alt+B`) build comparison.
