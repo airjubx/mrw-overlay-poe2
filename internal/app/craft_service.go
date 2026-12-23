@@ -109,7 +109,7 @@ func (s *AppService) showCraftWindow(item *overlay.Item) {
 	}
 	s.pages.with(s.craftWindow, func() {
 		if item != nil {
-			s.craftWindow.EmitEvent("craft-import", craftImportOf(*item))
+			s.craftWindow.tell("craft-import", craftImportOf(*item))
 		}
 		s.placeCraftWindow()
 	})

@@ -17,6 +17,8 @@
   import { buildMarketRegex } from './lib/marketRegex'
   import { t } from './lib/i18n.svelte'
   import { followAppLanguage } from './lib/windowLang'
+  import { keepPage } from './lib/pageKeep'
+  import { tabsToKeep } from './lib/pageState'
   import { allOn, buildRequest, categoryFor, choicesFor, classForCategory, isGem, nextSort, searchLabel, searchedStats, statSortKey, type ModChoice, type SortOption, type SortState } from './lib/overlayQuery'
 
   type FilterState = { min?: number; max?: number; option?: string; input?: string }
@@ -48,6 +50,7 @@
   let showAdvanced = $state(true)
   // The market's top tabs: the search itself or the live searches.
   let mode = $state<'search' | 'live' | 'anoint'>('search')
+  let liveSelected = $state('')
   let savedCollapsed = $state(false)
   let library = $state<SearchLibrary>({ folders: [], searches: [] })
   let saveName = $state('')
@@ -58,8 +61,8 @@
 
   // ---- Search tabs ------------------------------------------------------------
   // Each tab is a search of its own. The open tab lives in the variables above;
-  // the others keep a copy of them. Tabs last until the app quits (the window
-  // only hides), as in POE2 Overlay.
+  // the others keep a copy of them. Tabs last until the app quits, as in POE2
+  // Overlay: a page taken out of memory hands them to the next one (keepPage).
   type TabState = {
     item: Item | null; choices: ModChoice[]; statGroups: StatGroupState[]; filters: Record<string, FilterState>
     status: string; sort: SortState; pickedStat: SortOption | null; itemQuery: string
@@ -397,7 +400,20 @@
   }
 
   onMount(() => {
-    const loaded = Promise.all([AppService.GetTradeCatalog(), AppService.GetSavedOverlaySearches()]).then(([c, saved]) => {
+    const before = keepPage({
+      busy: () => searchingTab !== 0,
+      save: () => ({
+        tabs: tabsToKeep<TabState, SearchTab>($state.snapshot(tabs) as SearchTab[], activeTab, { label: currentLabel(), saved: captureTab() }),
+        activeTab, nextTabId, nextGroupKey, mode, liveSelected, showAdvanced, savedCollapsed,
+      }),
+    }).then((kept) => {
+      const open = kept?.tabs.find((tab) => tab.id === kept.activeTab)
+      if (!kept || !open?.saved) return
+      restoreTab(open.saved)
+      open.saved = null
+      ;({ tabs, activeTab, nextTabId, nextGroupKey, mode, liveSelected, showAdvanced, savedCollapsed } = kept)
+    })
+    const loaded = Promise.all([AppService.GetTradeCatalog(), AppService.GetSavedOverlaySearches(), before]).then(([c, saved]) => {
       catalog = c
       if (saved) library = saved
     }).catch((e) => (error = String(e)))
@@ -1004,7 +1020,7 @@
     {#if mode === 'live'}
       <section class="live-pane">
         {@render modeTabs()}
-        <LiveSearch {library} />
+        <LiveSearch {library} bind:selected={liveSelected} />
       </section>
     {:else if mode === 'anoint'}
       <section class="live-pane">

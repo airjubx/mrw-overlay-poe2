@@ -76,13 +76,12 @@ type InvScanView struct {
 }
 
 type invScanState struct {
-	mu       sync.Mutex
-	icons    []invscan.Icon
-	loading  bool
-	matchers map[int]*invscan.Matcher
-	view     InvScanView
-	timer    *time.Timer
-	busy     bool
+	mu      sync.Mutex
+	icons   *invscan.Templates // nil until the item icons are loaded
+	loading bool
+	view    InvScanView
+	timer   *time.Timer
+	busy    bool
 	// doubtsKept are the doubtful cells whose pictures the last read kept.
 	doubtsKept map[string]bool
 }
@@ -115,7 +114,7 @@ func (s *AppService) loadInvScanIcons() {
 // the stash's price labels read the same icons.
 func (s *AppService) loadScanIcons() {
 	s.invScan.mu.Lock()
-	if s.invScan.loading || len(s.invScan.icons) > 0 {
+	if s.invScan.loading || s.invScan.icons != nil {
 		s.invScan.mu.Unlock()
 		return
 	}
@@ -144,26 +143,24 @@ func (s *AppService) loadScanIcons() {
 		if err != nil {
 			log.Printf("inventory scan: icons: %v", err)
 		}
+		if len(icons) == 0 {
+			return
+		}
+		templates := invscan.NewTemplates(icons)
 		s.invScan.mu.Lock()
-		s.invScan.icons = icons
-		s.invScan.matchers = map[int]*invscan.Matcher{}
+		s.invScan.icons = templates
 		s.invScan.mu.Unlock()
 	}()
 }
 
-// matcher is the icon matcher for cells of the given side.
+// invScanMatcher is the icon matcher for cells of the given side.
 func (s *AppService) invScanMatcher(cell int) *invscan.Matcher {
 	s.invScan.mu.Lock()
 	defer s.invScan.mu.Unlock()
-	if len(s.invScan.icons) == 0 {
+	if s.invScan.icons == nil {
 		return nil
 	}
-	if m, ok := s.invScan.matchers[cell]; ok {
-		return m
-	}
-	m := invscan.NewMatcher(s.invScan.icons, cell)
-	s.invScan.matchers[cell] = m
-	return m
+	return s.invScan.icons.Matcher(cell)
 }
 
 // captureInventory reads the inventory off the screen once and shows its
@@ -431,7 +428,7 @@ func (s *AppService) showInvScan(view InvScanView, client image.Rectangle) {
 	seq := view.Seq
 	s.invScan.timer = time.AfterFunc(showFor, func() { s.hideInvScan(seq) })
 	s.invScan.mu.Unlock()
-	s.app.Event.Emit("invscan-view", view)
+	tell("invscan-view", view, s.invScanWindow)
 	made := s.pages.isReady(s.invScanWindow)
 	s.pages.with(s.invScanWindow, func() {
 		s.invScan.mu.Lock()

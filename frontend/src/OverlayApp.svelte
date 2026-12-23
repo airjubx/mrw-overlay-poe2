@@ -21,6 +21,7 @@
   import { needsUniqueSelection, onlyUnique, uniquesOnBase } from './lib/unidentifiedUnique'
   import { aboveNormalQuality, applyPreset, isCraftBase, presetsFor, startFor, searchesBase, searchesRequirement, type PricePreset } from './lib/pricePreset'
   import { itemFeed } from './lib/itemFeed'
+  import { keyName } from './lib/hotkey'
   import { searchedStats, allOn, modifiableFilters, buildRequest, categoryFor, choicesFor, isGem, propertyFiltersFor, resetChoiceRanges, resetPropertyRanges, type ItemToggles, type ModChoice, type PropertyFilter } from './lib/overlayQuery'
 
   let item = $state<Item | null>(null)
@@ -254,7 +255,7 @@
     const offStart = Events.On('price-start', (event) => (priceStart = (event.data as typeof priceStart) ?? {}))
     const offLang = followAppLanguage()
     followBuildStatus()
-    AppService.GetOverlaySettings().then((s) => { if (s?.hotkey) hotkey = s.hotkey }).catch(() => {})
+    AppService.GetOverlaySettings().then((s) => { hotkey = keyName(s?.hotkey, hotkey) }).catch(() => {})
     const openTrade = (event: Event) => AppService.OpenTradePage((event as CustomEvent<string>).detail)
     window.addEventListener('open-trade', openTrade)
     // The trade site's lists are fetched again while the app stays open.

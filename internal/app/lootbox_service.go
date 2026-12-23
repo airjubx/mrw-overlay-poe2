@@ -6,8 +6,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
-
 	"poe2filter/internal/lootlog"
 	"poe2filter/internal/overlay"
 )
@@ -151,7 +149,7 @@ func (s *AppService) lootBoxOn() bool {
 
 func (s *AppService) emitLootStatus() {
 	if s.app != nil {
-		s.app.Event.Emit("loot-status", s.GetLootStatus())
+		tell("loot-status", s.GetLootStatus(), s.lootBoxWindow)
 	}
 	s.syncLootBox()
 }
@@ -239,9 +237,9 @@ func (s *AppService) FinishLootBoxPlace(save bool) {
 }
 
 // boxWindows are the boxes that lie over the game.
-func (s *AppService) boxWindows() []application.Window {
-	var out []application.Window
-	for _, w := range []application.Window{s.earningsWindow, s.expeditionStripWindow, s.lootBoxWindow, s.campaignBoxWindow, s.speedrunBoxWindow} {
+func (s *AppService) boxWindows() []*page {
+	var out []*page
+	for _, w := range []*page{s.earningsWindow, s.expeditionStripWindow, s.lootBoxWindow, s.campaignBoxWindow, s.speedrunBoxWindow} {
 		if w != nil {
 			out = append(out, w)
 		}
@@ -282,20 +280,17 @@ func (s *AppService) boxesOutOfRead(r image.Rectangle) (back func()) {
 	}
 	for _, box := range boxNames {
 		g := s.grips[box]
-		s.boxDrag.mu.Lock()
-		on := s.boxDrag.gripOn[box]
-		s.boxDrag.mu.Unlock()
-		if g == nil || !on {
+		if g == nil || !g.Shown() {
 			continue
 		}
-		hwnd := uintptr(g.NativeWindow())
+		hwnd := g.Handle()
 		if !over(hwnd) {
 			continue
 		}
 		if overlay.ExcludeFromCapture(hwnd, true) {
 			out = append(out, hwnd)
 		} else {
-			s.putGripAway(box)
+			g.Hide()
 			hidden = true
 		}
 	}

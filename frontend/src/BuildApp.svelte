@@ -13,6 +13,7 @@
   import ConfirmDialog from './lib/ConfirmDialog.svelte'
   import BuildImpact from './lib/BuildImpact.svelte'
   import BuildGear from './lib/BuildGear.svelte'
+  import { keepPage } from './lib/pageKeep'
 
   const status = $derived(build.status)
   let view = $state<View | null>(null)
@@ -194,9 +195,18 @@
   onMount(() => {
     const offLang = followAppLanguage()
     followBuildStatus()
+    // With the build's view handed over, opening the window again does not
+    // start Path of Building.
+    const before = keepPage({
+      busy: () => busy || groupsBusy,
+      save: () => ({ view: $state.snapshot(view) as View | null, code, editing, itemText, groupsText }),
+    }).then((kept) => {
+      if (kept) ({ view, code, editing, itemText, groupsText } = kept)
+    })
     // The kept build is opened (and Path of Building started) when the
     // window is shown.
     const offShown = Events.On('build-shown', async () => {
+      await before
       try {
         build.status = await AppService.BuildStatus()
       } catch (e) {

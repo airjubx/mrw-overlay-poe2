@@ -694,6 +694,15 @@ export function Leagues(): $CancellablePromise<string[] | null> {
 }
 
 /**
+ * LeavePage is a page's answer to "page-leave": its window has been closed
+ * for a while and is about to be taken out of memory. state is handed to the
+ * page made in its place (TakePage); a busy page is asked again later.
+ */
+export function LeavePage(name: string, state: string, busy: boolean): $CancellablePromise<void> {
+    return $Call.ByID(4101362891, name, state, busy);
+}
+
+/**
  * ListSounds returns the sound files in the PoE2 filter folder, which is where
  * the game looks for CustomAlertSound files.
  */
@@ -1253,6 +1262,13 @@ export function StyleOptions(): $CancellablePromise<$models.StyleOptions> {
  */
 export function SwitchProfile(name: string): $CancellablePromise<filter$0.Config> {
     return $Call.ByID(933794530, name);
+}
+
+/**
+ * TakePage is what the page before this one left for it, "" for nothing.
+ */
+export function TakePage(name: string): $CancellablePromise<string> {
+    return $Call.ByID(2039849821, name);
 }
 
 /**
