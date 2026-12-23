@@ -471,14 +471,14 @@ func ShowQuietly(hwnd uintptr) {
 	}
 }
 
-// BringToFront raises and activates a window above the fullscreen game window
-// on X11/XWayland.
+// BringToFront raises and activates a window on X11/XWayland, applying
+// _NET_WM_STATE_ABOVE only when the window was registered as always-on-top.
 func BringToFront(hwnd uintptr) {
 	xid := resolveXid(hwnd)
 	if xid == 0 {
 		return
 	}
-	x11ShowWindow(xid, true)
+	x11ShowWindow(xid, isRegisteredAlwaysOnTop(hwnd))
 	x11ActivateWindow(xid)
 }
 
