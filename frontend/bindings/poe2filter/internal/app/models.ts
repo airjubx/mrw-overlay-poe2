@@ -30,6 +30,9 @@ import * as pob$0 from "../pob/models.js";
 import * as prices$0 from "../prices/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as publiccarry$0 from "../publiccarry/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as publiccraft$0 from "../publiccraft/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -131,6 +134,25 @@ export interface CampaignStatusView {
     "actId": string;
     "actEn": string;
     "actTr": string;
+}
+
+/**
+ * CarryBoard is what the board offers to choose from.
+ */
+export interface CarryBoard {
+    /**
+     * of services, each with its own
+     */
+    "kinds": publiccarry$0.Kind[] | null;
+    "currencies": string[] | null;
+
+    /**
+     * vouches each level takes
+     */
+    "levels": number[] | null;
+    "colors": string[] | null;
+    "frames": string[] | null;
+    "titles": string[] | null;
 }
 
 /**
@@ -689,6 +711,18 @@ export interface Meta {
      * MaxItemGroups is how many of their own groups a user may keep.
      */
     "maxItemGroups": number;
+}
+
+/**
+ * OwnCarry is the player's side of the board: the account the card shows as
+ * its carrier ("" when not connected), the card when there is one, a
+ * character's name to begin with, and whether the player is carrying now.
+ */
+export interface OwnCarry {
+    "account": string;
+    "card": publiccarry$0.Listing | null;
+    "character": string;
+    "on": boolean;
 }
 
 /**

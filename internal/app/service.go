@@ -160,6 +160,8 @@ type AppService struct {
 
 	// profiles talks to the public profile server.
 	profiles *profileclient.Client
+	// carry is whether the player carries others now (carry_service.go).
+	carry carryState
 
 	// expeditionWindow lays price labels over the game beside Expedition's
 	// Runeshape Combinations panel (Alt+Q); expedition holds what it shows.
@@ -319,6 +321,7 @@ func (s *AppService) ServiceStartup(ctx context.Context, _ application.ServiceOp
 		go s.tradeHistoryLoop()
 		go s.restoreLiveSearches(ctx)
 		go s.followLoop(ctx)
+		go s.carryLoop(ctx)
 		if s.storeUpdate != nil {
 			go s.storeUpdateLoop(ctx)
 		}

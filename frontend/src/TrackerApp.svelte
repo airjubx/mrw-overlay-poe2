@@ -1,8 +1,8 @@
 <script lang="ts">
   // The tracker: an ordinary window meant to stay open beside the game. Its
   // tabs grow one by one: the account's merchant sales, the Expedition rewards
-  // chosen map by map, what the maps brought, the campaign, and the farms
-  // players share.
+  // chosen map by map, what the maps brought, the campaign, the farms
+  // players share, and the carriers.
   import { onDestroy, onMount } from 'svelte'
   import { Events, Window } from '@wailsio/runtime'
   import { AppService } from '../bindings/poe2filter/internal/app'
@@ -23,10 +23,11 @@
   import ConfirmDialog from './lib/ConfirmDialog.svelte'
   import Farms, { newFarms, type FarmsState } from './lib/Farms.svelte'
   import { newDraft } from './lib/farmShare'
+  import Carries from './lib/Carries.svelte'
   import { keepPage } from './lib/pageKeep'
   import { keyName } from './lib/hotkey'
 
-  type Tab = 'sales' | 'expedition' | 'loot' | 'campaign' | 'farms'
+  type Tab = 'sales' | 'expedition' | 'loot' | 'campaign' | 'farms' | 'carries'
   let tab = $state<Tab>('sales')
   let farms = $state<FarmsState>(newFarms())
   let view = $state<TradeHistoryView | null>(null)
@@ -435,11 +436,14 @@
     <button class:on={tab === 'loot'} onclick={() => (tab = 'loot')}>{t('tracker.tab.loot')}</button>
     <button class:on={tab === 'campaign'} onclick={() => (tab = 'campaign')}>{t('tracker.tab.campaign')}</button>
     <button class:on={tab === 'farms'} onclick={() => (tab = 'farms')}>{t('tracker.tab.farms')}</button>
+    <button class:on={tab === 'carries'} onclick={() => (tab = 'carries')}>{t('tracker.tab.carries')}</button>
   </nav>
 
   <section class="body">
     {#if tab === 'farms'}
       <Farms bind:farms {sessions} league={loot?.league ?? ''} sessionLabel={(ss) => `${sessionTitle(ss)} · ${sessionWhen(ss)}`} {confirmAsk} />
+    {:else if tab === 'carries'}
+      <Carries {confirmAsk} />
     {:else if tab === 'campaign'}
       <div class="act-picker sub-tabs">
         <button class:on={campaignView === 'guide'} onclick={() => (campaignView = 'guide')}>{t('speedrun.tabGuide')}</button>

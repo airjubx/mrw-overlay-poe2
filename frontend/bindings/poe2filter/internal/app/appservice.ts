@@ -34,6 +34,9 @@ import * as overlay$0 from "../overlay/models.js";
 import * as pob$0 from "../pob/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as publiccarry$0 from "../publiccarry/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as publiccraft$0 from "../publiccraft/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -130,6 +133,20 @@ export function BuildStatus(): $CancellablePromise<pob$0.Status> {
  */
 export function CancelBrowserConnect(): $CancellablePromise<$models.BrowserLinkStatus> {
     return $Call.ByID(1557833781);
+}
+
+/**
+ * Carriers returns one page of the board, in the player's league.
+ */
+export function Carriers(q: publiccarry$0.Query): $CancellablePromise<publiccarry$0.Listing[] | null> {
+    return $Call.ByID(1001179692, q);
+}
+
+/**
+ * CarryOptions lists the services, currencies and looks of a card.
+ */
+export function CarryOptions(): $CancellablePromise<$models.CarryBoard> {
+    return $Call.ByID(1190759054);
 }
 
 /**
@@ -800,6 +817,14 @@ export function MoveOverlaySearch(id: string, folder: string): $CancellablePromi
 }
 
 /**
+ * MyCarry returns the player's side of the board. The server is asked only
+ * when this install has shared something before.
+ */
+export function MyCarry(): $CancellablePromise<$models.OwnCarry> {
+    return $Call.ByID(2797467566);
+}
+
+/**
  * NeverSinkThemes lists NeverSink's named styles from the current base filter.
  */
 export function NeverSinkThemes(): $CancellablePromise<filter$0.Theme[] | null> {
@@ -1101,6 +1126,13 @@ export function RemoveBuild(): $CancellablePromise<void> {
 }
 
 /**
+ * RemoveCarry takes the player's card down; the stars stay with the account.
+ */
+export function RemoveCarry(): $CancellablePromise<void> {
+    return $Call.ByID(1821747272);
+}
+
+/**
  * RemoveSharedCraft takes this install's own craft off the server.
  */
 export function RemoveSharedCraft(id: string): $CancellablePromise<void> {
@@ -1134,6 +1166,13 @@ export function RenameProfile(oldName: string, newName: string): $CancellablePro
 
 export function RenameSearchFolder(id: string, name: string): $CancellablePromise<overlay$0.SearchLibrary> {
     return $Call.ByID(1207155631, id, name);
+}
+
+/**
+ * ReportCarrier flags a card for moderation.
+ */
+export function ReportCarrier(id: string, reason: string): $CancellablePromise<void> {
+    return $Call.ByID(905989761, id, reason);
 }
 
 /**
@@ -1171,6 +1210,13 @@ export function ResetExpeditionMap(): $CancellablePromise<$models.ExpeditionHist
  */
 export function ResetProfile(): $CancellablePromise<filter$0.Config> {
     return $Call.ByID(1202324965);
+}
+
+/**
+ * SaveCarry publishes the player's card, or changes it.
+ */
+export function SaveCarry(d: publiccarry$0.Document): $CancellablePromise<publiccarry$0.Listing> {
+    return $Call.ByID(2907843807, d);
 }
 
 /**
@@ -1245,6 +1291,13 @@ export function SetBuildMainSkill(group: number, active: number): $CancellablePr
  */
 export function SetCampaignBox(on: boolean): $CancellablePromise<void> {
     return $Call.ByID(4279630282, on);
+}
+
+/**
+ * SetCarrying says that the player carries others now, or stopped.
+ */
+export function SetCarrying(on: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1415883122, on);
 }
 
 /**
@@ -1372,6 +1425,13 @@ export function ShowSettings(section: string): $CancellablePromise<void> {
  */
 export function ShowTracker(): $CancellablePromise<void> {
     return $Call.ByID(1032707248);
+}
+
+/**
+ * StarCarrier gives a carrier the player's stars.
+ */
+export function StarCarrier(id: string, stars: number): $CancellablePromise<publiccarry$0.Listing> {
+    return $Call.ByID(1789272515, id, stars);
 }
 
 /**
@@ -1525,4 +1585,12 @@ export function UpdateOverlaySearch(id: string, name: string, query: trade$0.Eva
  */
 export function UserGroupTemplate(): $CancellablePromise<filter$0.StyleGroup> {
     return $Call.ByID(1561983083);
+}
+
+/**
+ * WhisperCarrier writes one line to a carrier in the game, asking for a
+ * service of the card: one line for one press of the button.
+ */
+export function WhisperCarrier(l: publiccarry$0.Listing, service: string): $CancellablePromise<string> {
+    return $Call.ByID(1531129183, l, service);
 }
