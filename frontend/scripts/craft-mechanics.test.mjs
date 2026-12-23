@@ -188,6 +188,12 @@ test("Serle's Triumph allows a fourth suffix; Astrid's Creativity a second craft
   assert.equal(specialReason({ ...once, craftedLimit: 2 }, data, perfect[1]).includes('crafted'), false);
 });
 
+test('every rune that changes a craft is socket-bound, Astrid\'s Creativity too since 1.0', async () => {
+  const { runes } = await json('special-currencies.json');
+  assert.ok(runes['astrids-creativity']);
+  assert.deepEqual(Object.values(runes).filter(r => !r.bound).map(r => r.name), []);
+});
+
 test('Crystallisation omens pick the side a Perfect essence removes from', async () => {
   const special = (await json('special-currencies.json')).rules;
   const { applySpecial, specialReason } = await import('../public/craft/special.mjs');

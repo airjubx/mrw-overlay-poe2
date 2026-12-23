@@ -102,7 +102,7 @@ func (s *AppService) speedrunBoxOn() bool {
 	return s.overlaySettings.Enabled && s.overlaySettings.SpeedrunBox
 }
 
-// speedrunLogPath is the game's log: the one the game showed this time, or
+// speedrunLogPath is the game's log (GameVersion asks for it too): the one the game showed this time, or
 // the one read last.
 func (s *AppService) speedrunLogPath() string {
 	if path, _ := s.gameLog.Load().(string); path != "" {

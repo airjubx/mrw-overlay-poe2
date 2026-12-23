@@ -10,6 +10,7 @@
   import TradeResults from './lib/TradeResults.svelte'
   import type { Item } from '../bindings/poe2filter/internal/overlay/models'
   import type { EvaluateRequest, Evaluation } from '../bindings/poe2filter/internal/trade/models'
+  import type { Meta, Query } from '../bindings/poe2filter/internal/publiccraft/models'
 
   let frame: HTMLIFrameElement
   // The craft window fills the screen on demand (button, double click on the
@@ -74,6 +75,22 @@
     if (frameReady && keptUndo.length) { send({ type: 'craft-undo', undo: keptUndo }); keptUndo = [] }
   }
 
+  function craftServer(call: string, args: unknown[]): Promise<unknown> {
+    const [a, b, c] = args
+    switch (call) {
+      case 'account': return AppService.CraftAccount()
+      case 'game': return AppService.GameVersion()
+      case 'connect': return AppService.ShowSettings('account')
+      case 'search': return AppService.SharedCrafts(a as Query)
+      case 'open': return AppService.OpenSharedCraft(String(a))
+      case 'share': return AppService.ShareCraft(String(a), b as Meta, String(c))
+      case 'remove': return AppService.RemoveSharedCraft(String(a))
+      case 'save': return AppService.SaveSharedCraft(String(a), b === true)
+      case 'report': return AppService.ReportSharedCraft(String(a), String(b))
+    }
+    return Promise.reject(new Error(`unknown call ${call}`))
+  }
+
   function send(data: unknown) { frame?.contentWindow?.postMessage(data, location.origin) }
   async function refreshPrices() {
     try { send({ type: 'craft-prices', prices: await AppService.GetCraftPrices() }) }
@@ -112,6 +129,14 @@
       if (event.data?.type === 'craft-library-save' && typeof event.data.data === 'string') {
         try { await AppService.SaveCraftLibrary(event.data.data); send({ type: 'craft-library-saved' }) }
         catch (e) { send({ type: 'craft-library-saved', error: cleanError(e) }) }
+        return
+      }
+      // Shared crafts: the page asks the app's service by name and gets the
+      // answer under the same number.
+      if (event.data?.type === 'craft-server') {
+        const { id, call, args } = event.data as { id: number; call: string; args: unknown[] }
+        try { send({ type: 'craft-server', id, result: await craftServer(call, args) }) }
+        catch (e) { send({ type: 'craft-server', id, error: cleanError(e) }) }
         return
       }
       if (event.data?.type === 'craft-ready') { frameReady = true; sendLang(); sendTheme(); sendUndo(); sendImport(); void sendIcons(); await refreshPrices(); return }

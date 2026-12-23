@@ -87,6 +87,16 @@ type Run struct {
 	Gold *int64 `json:"gold,omitempty"`
 }
 
+// read tells whether the run's gain is known.
+func (r Run) read() bool { return !r.Unread && !r.NoBase }
+
+// within tells whether a run left unread lies inside one of spans: the read
+// after a later map is taken against the one from before this one, so what
+// was brought from here is in that gain.
+func (r Run) within(spans []Run) bool {
+	return slices.ContainsFunc(spans, func(s Run) bool { return !s.From.After(r.From) && !s.To.Before(r.To) })
+}
+
 // Map is one map instance and its runs, newest last.
 type Map struct {
 	At      time.Time `json:"at"`
@@ -601,7 +611,10 @@ func (s *Store) save() error {
 
 // Total is a sum of maps.
 type Total struct {
-	Maps    int     `json:"maps"`
+	Maps int `json:"maps"`
+	// Read counts the maps ValueEx tells of: those between a read of the
+	// inventory before and one after. An average by map is over these.
+	Read    int     `json:"read,omitempty"`
 	ValueEx float64 `json:"valueEx"`
 	// Exp and Gold add up the maps that have them; ExpMaps and GoldMaps count
 	// those maps (for an average that leaves out the unread ones).
@@ -614,11 +627,22 @@ type Total struct {
 // Sum adds up the maps first entered at or after since (zero: all).
 func Sum(list []Map, since time.Time) Total {
 	var t Total
+	var spans []Run // the reads that may reach over a map left unread before
+	for _, m := range list {
+		for _, r := range m.Runs {
+			if r.read() && !r.Fresh {
+				spans = append(spans, r)
+			}
+		}
+	}
 	for _, m := range list {
 		if m.At.Before(since) {
 			continue
 		}
 		t.Maps++
+		if slices.ContainsFunc(m.Runs, func(r Run) bool { return r.read() || r.Unread && r.within(spans) }) {
+			t.Read++
+		}
 		t.ValueEx += m.ValueEx
 		if m.Exp != nil {
 			t.Exp += *m.Exp
