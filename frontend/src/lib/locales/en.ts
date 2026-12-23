@@ -319,9 +319,9 @@ export const en: Record<string, string> = {
   'gear.strictHint': 'Hides ordinary weapons and armour',
   'gear.quality': 'Show high quality gear',
   'gear.qualityHint': 'Normal, magic and rare gear with at least this much quality stands out on the ground.',
-  'gear.lowLevelEx': 'Show exceptional items below level 61',
+  'gear.lowLevelEx': 'Show exceptional items below level 58',
   'gear.lowLevelExHint':
-    'Bases that require less than level 61 are not priced, and their exceptional drops (extra sockets or 21%+ quality) stay hidden. The few low bases NeverSink rates as valuable or as Orb of Chance targets are always priced.',
+    'Bases that require less than level 58 are not priced, and their exceptional drops (extra sockets or 21%+ quality) stay hidden. A few low bases are always priced: the ones NeverSink rates as valuable or as Orb of Chance targets, and some whose exceptional copies sell.',
 
   // Custom rules
   'tier.off': 'None',

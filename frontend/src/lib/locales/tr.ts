@@ -312,9 +312,9 @@ export const tr: Record<string, string> = {
   'gear.strictHint': 'Sıradan silah ve zırhları gizler',
   'gear.quality': 'Yüksek kalite ekipmanı göster',
   'gear.qualityHint': 'En az bu kalitedeki normal, magic ve rare ekipman yerde öne çıkar.',
-  'gear.lowLevelEx': 'Seviye 61 altı exceptional eşyaları göster',
+  'gear.lowLevelEx': 'Seviye 58 altı exceptional eşyaları göster',
   'gear.lowLevelExHint':
-    'Seviye gereksinimi 61’in altındaki tabanlar fiyatlanmaz; bunların exceptional düşüşleri (fazladan soket ya da %21+ kalite) gizli kalır. NeverSink’in değerli ya da Orb of Chance hedefi saydığı birkaç düşük taban her zaman fiyatlanır.',
+    'Seviye gereksinimi 58’in altındaki tabanlar fiyatlanmaz; bunların exceptional düşüşleri (fazladan soket ya da %21+ kalite) gizli kalır. Birkaç düşük taban her zaman fiyatlanır: NeverSink’in değerli ya da Orb of Chance hedefi saydıkları ve exceptional’ı satan bazıları.',
 
   'tier.off': 'Hiçbiri',
   'tier.hide': 'Gösterme',
