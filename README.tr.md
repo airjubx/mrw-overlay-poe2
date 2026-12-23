@@ -5,6 +5,7 @@ Fiyat sorgulama, trade, canlı arama, build kıyası, craft simülatörü, Exped
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9PM376D3LFBG?cid=github"><img src="https://get.microsoft.com/images/tr%20dark.svg" alt="Microsoft'tan edinin" height="48"></a>
+  <a href="https://apps.microsoft.com/detail/9PM376D3LFBG?cid=github"><img src="docs/store-installs-tr.svg" alt="Microsoft Store'dan 700+ kurulum" height="48"></a>
   <a href="https://buymeacoffee.com/mrworth"><img src="docs/bmc-button.svg" alt="Buy me a coffee" height="44"></a>
 </p>
 <p align="center">

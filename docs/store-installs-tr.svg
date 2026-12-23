@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="166" height="44" viewBox="0 0 166 44" role="img" aria-label="Microsoft Store'dan 700+ kurulum">
+  <title>Microsoft Store'dan 700+ kurulum</title>
+  <rect x="0.5" y="0.5" width="165" height="43" rx="4.5" fill="#202020" stroke="#6a6047"/>
+  <g fill="none" stroke="#e2d4ae" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 11.5v13.5M15.2 19.6 21 25.4l5.8-5.8"/>
+    <path d="M12 26.5v3.8a2.2 2.2 0 0 0 2.2 2.2h13.6a2.2 2.2 0 0 0 2.2-2.2v-3.8"/>
+  </g>
+  <g font-family="'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif">
+    <text x="40" y="16.2" font-size="10" fill="#c9c9c4">Store'dan</text>
+    <text x="39.5" y="34" font-size="17.5" font-weight="600" fill="#ffffff"><tspan fill="#e2d4ae">700+</tspan> kurulum</text>
+  </g>
+</svg>

@@ -5,6 +5,7 @@ Price check, trade, live search, build comparison, a crafting sim, Expedition pr
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9PM376D3LFBG?cid=github"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="48"></a>
+  <a href="https://apps.microsoft.com/detail/9PM376D3LFBG?cid=github"><img src="docs/store-installs.svg" alt="700+ installs from the Microsoft Store" height="48"></a>
   <a href="https://buymeacoffee.com/mrworth"><img src="docs/bmc-button.svg" alt="Buy me a coffee" height="44"></a>
 </p>
 <p align="center">
