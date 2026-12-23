@@ -4,9 +4,11 @@ package overlay
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"image"
+	"math"
 	"os/exec"
 	"slices"
 	"strconv"
@@ -206,14 +208,18 @@ func recognizeRGBA(img *image.RGBA) ([]OcrLine, error) {
 }
 
 func recognizeRGBAScaled(img *image.RGBA, scale int) ([]OcrLine, error) {
-	return recognizeRGBAWith(img, scale, false)
+	return recognizeRGBAWith(img, scale, false, "11")
 }
 
 func recognizeRGBAContrast(img *image.RGBA, scale int) ([]OcrLine, error) {
-	return recognizeRGBAWith(img, scale, true)
+	return recognizeRGBAWith(img, scale, true, "11")
 }
 
-func recognizeRGBAWith(img *image.RGBA, scale int, contrast bool) ([]OcrLine, error) {
+func recognizeRGBASingleLine(img *image.RGBA, scale int) ([]OcrLine, error) {
+	return recognizeRGBAWith(img, scale, true, "7")
+}
+
+func recognizeRGBAWith(img *image.RGBA, scale int, contrast bool, psm string) ([]OcrLine, error) {
 	if img == nil || img.Bounds().Empty() {
 		return nil, errors.New("empty image")
 	}
@@ -233,7 +239,7 @@ func recognizeRGBAWith(img *image.RGBA, scale int, contrast bool) ([]OcrLine, er
 			lang = "eng"
 		}
 	}
-	cmd := exec.Command("tesseract", "stdin", "stdout", "--psm", "11", "-l", lang, "tsv")
+	cmd := exec.Command("tesseract", "stdin", "stdout", "--psm", psm, "-l", lang, "tsv")
 	cmd.Stdin = bytes.NewReader(payload)
 	out, err := cmd.Output()
 	if err != nil {
@@ -341,7 +347,66 @@ func parseTesseractTSV(tsv []byte) []OcrLine {
 			TextRight: textRight,
 		})
 	}
-	return out
+	return mergeAdjacentOcrLines(out)
+}
+
+// mergeAdjacentOcrLines joins horizontally adjacent fragments that Tesseract
+// --psm 11 split into separate blocks on the same text baseline (e.g.
+// "3x Glassblower" + "auble" or "1x" + "Expansive Alloy").
+func mergeAdjacentOcrLines(lines []OcrLine) []OcrLine {
+	if len(lines) < 2 {
+		return lines
+	}
+	sorted := slices.Clone(lines)
+	slices.SortFunc(sorted, func(a, b OcrLine) int {
+		if c := cmp.Compare(a.X, b.X); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Y, b.Y)
+	})
+	var merged []OcrLine
+	for _, cur := range sorted {
+		bestIdx := -1
+		bestGap := math.Inf(1)
+		curMid := cur.Y + cur.H/2
+		for i := range merged {
+			prev := merged[i]
+			if prev.H <= 0 || cur.H <= 0 {
+				continue
+			}
+			prevMid := prev.Y + prev.H/2
+			if math.Abs(curMid-prevMid) > 0.55*min(prev.H, cur.H) {
+				continue
+			}
+			gap := cur.X - (prev.X + prev.W)
+			maxGap := 2.5 * max(prev.H, cur.H)
+			if gap < -4 || gap > maxGap {
+				continue
+			}
+			if !isRealWord(cur.Text) {
+				continue
+			}
+			if gap < bestGap {
+				bestGap = gap
+				bestIdx = i
+			}
+		}
+		if bestIdx < 0 {
+			merged = append(merged, cur)
+			continue
+		}
+		prev := &merged[bestIdx]
+		prev.Text = prev.Text + " " + cur.Text
+		minX := min(prev.X, cur.X)
+		minY := min(prev.Y, cur.Y)
+		maxX := max(prev.X+prev.W, cur.X+cur.W)
+		maxY := max(prev.Y+prev.H, cur.Y+cur.H)
+		prev.X, prev.Y, prev.W, prev.H = minX, minY, maxX-minX, maxY-minY
+		if cur.TextRight > prev.TextRight {
+			prev.TextRight = cur.TextRight
+		}
+	}
+	return merged
 }
 
 // ReadGameText captures the game client area, runs Tesseract OCR, and returns
@@ -501,6 +566,7 @@ func readLinuxRunePanelWith(img *image.RGBA, captured, w, h int, currencyNames [
 			rows = mergeRunePanels(rows, found)
 		}
 	}
+	rows = fillMissingRuneRows(img, captured, h, rows, names)
 	for i := range rows {
 		if rows[i].CountRead && rows[i].Name != "" {
 			continue
@@ -511,7 +577,7 @@ func readLinuxRunePanelWith(img *image.RGBA, captured, w, h int, currencyNames [
 				continue
 			}
 			sub := cropToRGBA(img, image.Rect(x0, y0, x1, y1))
-			if lines, err := recognizeRGBAContrast(sub, 2); err == nil {
+			if lines, err := recognizeRGBASingleLine(sub, 3); err == nil {
 				if recountFrom(&rows[i], ownLines(lines, float64(y0), i, rows), names); rows[i].CountRead && rows[i].Name != "" {
 					break
 				}
@@ -519,4 +585,110 @@ func readLinuxRunePanelWith(img *image.RGBA, captured, w, h int, currencyNames [
 		}
 	}
 	return rows, nil
+}
+
+// fillMissingRuneRows probes empty vertical slots between, just above, or just
+// below detected Runeshape rows using single-line OCR (--psm 7, 3x contrast).
+func fillMissingRuneRows(img *image.RGBA, captured, h int, rows []RuneRow, names map[string]string) []RuneRow {
+	if len(rows) < 2 {
+		return rows
+	}
+	hs := make([]float64, 0, len(rows))
+	rs := make([]float64, 0, len(rows))
+	for _, r := range rows {
+		if r.H > 0 {
+			hs = append(hs, r.H)
+		}
+		if r.Right > 0 {
+			rs = append(rs, r.Right)
+		}
+	}
+	if len(hs) == 0 || len(rs) == 0 {
+		return rows
+	}
+	slices.Sort(hs)
+	slices.Sort(rs)
+	rowH := hs[len(hs)/2]
+	panelRight := rs[len(rs)/2]
+
+	step := 0.0
+	for i := 1; i < len(rows); i++ {
+		dy := rows[i].Y - rows[i-1].Y
+		if dy >= 1.8*rowH && dy <= 4.5*rowH {
+			if step == 0 || dy < step {
+				step = dy
+			}
+		}
+	}
+	if step == 0 {
+		return rows
+	}
+
+	var probeYs []float64
+	for i := 1; i < len(rows); i++ {
+		gap := rows[i].Y - rows[i-1].Y
+		if gap > step*1.6 && gap < step*5.5 {
+			n := int(math.Round(gap / step))
+			for k := 1; k < n; k++ {
+				probeYs = append(probeYs, rows[i-1].Y+float64(k)*step)
+			}
+		}
+	}
+	for k := 1; k <= 2; k++ {
+		if y := rows[0].Y - float64(k)*step; y > float64(h)*0.11 {
+			probeYs = append(probeYs, y)
+		}
+	}
+	if y := rows[len(rows)-1].Y + step; y+rowH < float64(h)*0.75 {
+		probeYs = append(probeYs, y)
+	}
+	if len(probeYs) == 0 {
+		return rows
+	}
+	if len(probeYs) > 6 {
+		probeYs = probeYs[:6]
+	}
+
+	var recovered []RuneRow
+	for _, py := range probeYs {
+		x0 := max(0, int(panelRight-18*rowH))
+		x1 := min(captured, int(panelRight+4))
+		y0 := max(0, int(py-rowH*0.6))
+		y1 := min(h, int(py+rowH*1.6))
+		if x1-x0 < 24 || y1-y0 < 10 {
+			continue
+		}
+		sub := cropToRGBA(img, image.Rect(x0, y0, x1, y1))
+		lines, err := recognizeRGBASingleLine(sub, 3)
+		if err != nil {
+			continue
+		}
+		for _, line := range lines {
+			clean := strings.TrimSpace(strings.Trim(line.Text, " |[]():;.,'\""))
+			if clean == "" {
+				continue
+			}
+			count, rest := splitCount(clean)
+			name, ok := matchRowName(rest, names)
+			if !ok {
+				continue
+			}
+			recovered = append(recovered, RuneRow{
+				Text:      compactCJK(clean),
+				Name:      name,
+				Count:     count,
+				CountRead: rest != clean,
+				X:         float64(x0) + line.X,
+				Y:         float64(y0) + line.Y,
+				W:         line.W,
+				H:         line.H,
+				Right:     panelRight,
+			})
+			break
+		}
+	}
+	if len(recovered) == 0 {
+		return rows
+	}
+	return mergeRunePanels(rows, recovered)
 }
