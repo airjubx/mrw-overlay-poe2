@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -230,7 +231,7 @@ func Run(opt Options) {
 		Width:            panelWidth,
 		Height:           panelHeight,
 		Frameless:        true,
-		AlwaysOnTop:      true,
+		AlwaysOnTop:      runtime.GOOS != "linux",
 		Hidden:           true,
 		DisableResize:    true,
 		HideOnEscape:     true,
