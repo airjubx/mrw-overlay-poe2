@@ -213,7 +213,7 @@ func (s *AppService) placeBuildWindow() {
 	s.buildWindow.Show()
 	s.buildWindow.Focus()
 	overlay.BringToFront(uintptr(s.buildWindow.NativeWindow()))
-	s.buildWindow.EmitEvent("build-shown", nil)
+	s.buildWindow.tell("build-shown", nil)
 }
 
 // HideBuild closes the build window (it stays loaded, hidden).

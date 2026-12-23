@@ -144,7 +144,7 @@ func (s *AppService) autoScanTick() time.Duration {
 		wait = autoPollFast
 	}
 	s.invScan.mu.Lock()
-	busy := s.invScan.busy || len(s.invScan.icons) == 0
+	busy := s.invScan.busy || s.invScan.icons == nil
 	s.invScan.mu.Unlock()
 	if busy {
 		s.loadInvScanIcons()

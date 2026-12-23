@@ -235,7 +235,7 @@ func (s *AppService) captureExpedition() {
 	}
 	s.expedition.timer = time.AfterFunc(showFor, s.hideExpedition)
 	s.expedition.mu.Unlock()
-	s.app.Event.Emit("expedition-view", view)
+	tell("expedition-view", view, s.expeditionWindow)
 	if len(gems) > 0 {
 		go s.priceExpeditionGems(view.Seq, gems)
 	}
@@ -307,7 +307,7 @@ func (s *AppService) hideExpedition() {
 	seq := s.expedition.view.Seq
 	s.expedition.mu.Unlock()
 	if s.app != nil {
-		s.app.Event.Emit("expedition-clear", seq)
+		tell("expedition-clear", seq, s.expeditionWindow)
 	}
 	time.AfterFunc(expeditionClearFor, func() {
 		s.expedition.mu.Lock()
@@ -492,7 +492,7 @@ func (s *AppService) priceExpeditionGems(seq int, gems map[int]string) {
 	up := s.expedition.up
 	s.expedition.mu.Unlock()
 	if up {
-		s.app.Event.Emit("expedition-view", view)
+		tell("expedition-view", view, s.expeditionWindow)
 	}
 }
 
