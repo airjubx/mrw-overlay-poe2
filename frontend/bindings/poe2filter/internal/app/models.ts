@@ -33,6 +33,9 @@ import * as prices$0 from "../prices/models.js";
 import * as publiccraft$0 from "../publiccraft/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as publicfarm$0 from "../publicfarm/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as publicprofile$0 from "../publicprofile/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -143,6 +146,14 @@ export interface ChromiumBrowser {
      */
     "page": string;
     "default": boolean;
+}
+
+/**
+ * CopiedItem is a tablet or waystone read from an item's copied text.
+ */
+export interface CopiedItem {
+    "item": publicfarm$0.Item;
+    "texts": { [_ in string]?: string } | null;
 }
 
 /**
@@ -341,11 +352,34 @@ export interface ExpeditionView {
 }
 
 /**
+ * FarmAffix is a modifier an item rolls, with the range of its rolls (both
+ * 0: it has none), or a waystone's total (Side "total"), whose range is not
+ * known.
+ */
+export interface FarmAffix {
+    "stat": string;
+    "text": string;
+    "side": string;
+    "min": number;
+    "max": number;
+}
+
+/**
  * FarmBest is the session's map that brought the most.
  */
 export interface FarmBest {
     "name": string;
     "valueEx": number;
+}
+
+/**
+ * FarmItem is a tablet or waystone the share form offers: its base, the
+ * unique ones on it and the modifiers it rolls.
+ */
+export interface FarmItem {
+    "base": string;
+    "uniques": string[] | null;
+    "affixes": FarmAffix[] | null;
 }
 
 /**
@@ -707,6 +741,18 @@ export interface RitualView {
 export interface SharedCraft {
     "listing": publiccraft$0.Listing;
     "document": string;
+}
+
+/**
+ * SharedFarm is a farm opened for reading. Texts are the wordings of its
+ * items' modifiers by their stat, as the trade site has them; Filter is the
+ * author's public filter profile, when it still is one.
+ */
+export interface SharedFarm {
+    "listing": publicfarm$0.Listing;
+    "document": publicfarm$0.Document;
+    "texts": { [_ in string]?: string } | null;
+    "filter": publicprofile$0.Listing | null;
 }
 
 /**

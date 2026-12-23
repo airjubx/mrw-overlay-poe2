@@ -12,17 +12,13 @@
 package publiccraft
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"math"
 	"regexp"
 	"strings"
-	"unicode/utf8"
 
-	"poe2filter/internal/filter"
+	"poe2filter/internal/docrules"
 )
 
 // FormatVersion is the version of Document. A document of another version is
@@ -143,7 +139,6 @@ type Meta struct {
 var (
 	pageRE = regexp.MustCompile(`^[A-Za-z][A-Za-z_-]{0,39}$`)
 	baseRE = regexp.MustCompile(`^[\p{L}][\p{L}' -]{0,59}$`)
-	gameRE = regexp.MustCompile(`^(?:[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}[a-z]?)?$`)
 	dataRE = regexp.MustCompile(`^[0-9TZ:.+-]{0,40}$`)
 	// Currencies, omens and runes ("greater-orb-of-transmutation").
 	useRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,79}$`)
@@ -151,9 +146,6 @@ var (
 	// "DamageTakenGainedAsLife4_") or one of the page's own.
 	modRE  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9:_.-]{0,119}$`)
 	poolRE = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,39}$`)
-	// An address in one of the author's texts. The page refuses it before
-	// sending (sharedoc.mjs, the same expression).
-	linkRE = regexp.MustCompile(`(?i)://|www\.|\b[\w-]+\.(?:com|net|org|gg|io|me|ru|cn|tv|co|xyz|shop|store|link|site|online)\b`)
 )
 
 var (
@@ -178,7 +170,7 @@ func Decode(data []byte) (Document, error) {
 		return Document{}, fmt.Errorf("document larger than %d bytes", MaxBytes)
 	}
 	var d Document
-	if err := decodeStrict(data, &d); err != nil {
+	if err := docrules.Decode(data, &d); err != nil {
 		return Document{}, err
 	}
 	if d.Format != FormatVersion {
@@ -213,7 +205,7 @@ func DecodeMeta(data []byte) (Meta, error) {
 		return Meta{}, errors.New("meta too large")
 	}
 	var m Meta
-	if err := decodeStrict(data, &m); err != nil {
+	if err := docrules.Decode(data, &m); err != nil {
 		return Meta{}, err
 	}
 	return m.Clean()
@@ -225,33 +217,18 @@ func (m Meta) Clean() (Meta, error) {
 	if m.Name == "" {
 		return Meta{}, errors.New("name is empty")
 	}
-	if err := checkText("name", m.Name, MaxNameLen); err != nil {
+	if err := docrules.Text("name", m.Name, MaxNameLen); err != nil {
 		return Meta{}, err
 	}
-	if err := checkText("description", m.Description, MaxDescLen); err != nil {
+	if err := docrules.Text("description", m.Description, MaxDescLen); err != nil {
 		return Meta{}, err
 	}
 	return m, nil
 }
 
-func decodeStrict(data []byte, v any) error {
-	if !utf8.Valid(data) {
-		return errors.New("not UTF-8")
-	}
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
-		return err
-	}
-	if _, err := dec.Token(); err != io.EOF {
-		return errors.New("data after the document")
-	}
-	return nil
-}
-
 func (d Document) validate() error {
 	switch {
-	case !gameRE.MatchString(d.Game):
+	case !docrules.ValidGame(d.Game):
 		return errors.New("game is no version")
 	case !dataRE.MatchString(d.Data):
 		return errors.New("data is no time")
@@ -259,7 +236,7 @@ func (d Document) validate() error {
 		return errors.New("page is no item class")
 	case !baseRE.MatchString(d.Base):
 		return errors.New("base is no item name")
-	case d.BaseCost != nil && !within(*d.BaseCost, 0, MaxBaseCost):
+	case d.BaseCost != nil && !docrules.Within(*d.BaseCost, 0, MaxBaseCost):
 		return errors.New("base_cost out of range")
 	case len(d.Steps) == 0:
 		return errors.New("no steps")
@@ -298,7 +275,7 @@ func (s Step) validate() error {
 			return errors.New("amount out of range")
 		}
 	}
-	if err := checkText("note", s.Note, MaxNoteLen); err != nil {
+	if err := docrules.Text("note", s.Note, MaxNoteLen); err != nil {
 		return err
 	}
 	return s.Item.validate()
@@ -367,7 +344,7 @@ func (m Mod) validate(mark bool) error {
 		return err
 	}
 	for _, v := range m.Values {
-		if !within(v, -1e6, 1e6) {
+		if !docrules.Within(v, -1e6, 1e6) {
 			return errors.New("value out of range")
 		}
 	}
@@ -394,33 +371,6 @@ func checkInts(list ...num) error {
 		if n.v < n.min || n.v > n.max {
 			return fmt.Errorf("%s out of range", n.name)
 		}
-	}
-	return nil
-}
-
-func within(v, min, max float64) bool {
-	return !math.IsNaN(v) && !math.IsInf(v, 0) && v >= min && v <= max
-}
-
-// checkText refuses an address, and what plainText does.
-func checkText(name, s string, max int) error {
-	if err := plainText(name, s, max); err != nil {
-		return err
-	}
-	if linkRE.MatchString(s) {
-		return fmt.Errorf("%s contains a link", name)
-	}
-	return nil
-}
-
-// plainText refuses control characters (line breaks included) and text
-// longer than max characters.
-func plainText(name, s string, max int) error {
-	if utf8.RuneCountInString(s) > max {
-		return fmt.Errorf("%s longer than %d characters", name, max)
-	}
-	if filter.CleanText(s) != strings.TrimSpace(s) {
-		return fmt.Errorf("%s contains control characters", name)
 	}
 	return nil
 }

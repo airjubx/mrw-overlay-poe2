@@ -88,12 +88,27 @@ func (c *Client) PublishCraft(ctx context.Context, id, author string, meta publi
 
 // RemoveCraft deletes this install's own shared craft.
 func (c *Client) RemoveCraft(ctx context.Context, id string) error {
-	return c.authed(ctx, http.MethodDelete, "/v1/crafts/"+url.PathEscape(id), nil, nil)
+	return c.remove(ctx, "crafts", id)
 }
 
 // SaveCraft adds a craft to this install's saved ones, or takes it off, and
 // returns how many saved it.
 func (c *Client) SaveCraft(ctx context.Context, id string, on bool) (int, error) {
+	return c.save(ctx, "crafts", id, on)
+}
+
+// ReportCraft flags a shared craft for moderation.
+func (c *Client) ReportCraft(ctx context.Context, id, reason, note string) error {
+	return c.report(ctx, "crafts", id, reason, note)
+}
+
+// The server answers these alike for everything shared ("crafts", "farms").
+
+func (c *Client) remove(ctx context.Context, kind, id string) error {
+	return c.authed(ctx, http.MethodDelete, "/v1/"+kind+"/"+url.PathEscape(id), nil, nil)
+}
+
+func (c *Client) save(ctx context.Context, kind, id string, on bool) (int, error) {
 	method := http.MethodPut
 	if !on {
 		method = http.MethodDelete
@@ -101,12 +116,11 @@ func (c *Client) SaveCraft(ctx context.Context, id string, on bool) (int, error)
 	var out struct {
 		Saves int `json:"saves"`
 	}
-	err := c.authed(ctx, method, "/v1/crafts/"+url.PathEscape(id)+"/save", nil, &out)
+	err := c.authed(ctx, method, "/v1/"+kind+"/"+url.PathEscape(id)+"/save", nil, &out)
 	return out.Saves, err
 }
 
-// ReportCraft flags a shared craft for moderation.
-func (c *Client) ReportCraft(ctx context.Context, id, reason, note string) error {
-	return c.authed(ctx, http.MethodPost, "/v1/crafts/"+url.PathEscape(id)+"/report",
+func (c *Client) report(ctx context.Context, kind, id, reason, note string) error {
+	return c.authed(ctx, http.MethodPost, "/v1/"+kind+"/"+url.PathEscape(id)+"/report",
 		map[string]string{"reason": reason, "note": strings.TrimSpace(note)}, nil)
 }

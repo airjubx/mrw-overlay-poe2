@@ -2,8 +2,8 @@ package publiccraft
 
 import (
 	"errors"
-	"regexp"
-	"strings"
+
+	"poe2filter/internal/docrules"
 )
 
 // Listing is a shared craft as the server lists it: enough to show its item
@@ -63,17 +63,9 @@ const (
 	PageSize = 24
 )
 
-var (
-	idRE     = regexp.MustCompile(`^[a-z2-7]{8,16}$`)
-	authorRE = regexp.MustCompile(`^[^\s#]{1,40}#[0-9]{4}$`)
-)
-
-// ValidID reports whether id looks like a shared craft's.
-func ValidID(id string) bool { return idRE.MatchString(id) }
-
 // Check refuses a query out of its limits.
 func (q Query) Check() error {
-	if err := plainText("text", q.Text, MaxQueryText); err != nil {
+	if err := docrules.Plain("text", q.Text, MaxQueryText); err != nil {
 		return err
 	}
 	if len(q.Mods) > MaxQueryMods || len(q.Pages) > MaxQueryPages {
@@ -92,7 +84,7 @@ func (q Query) Check() error {
 	if q.Only != "" && q.Only != "saved" && q.Only != "own" {
 		return errors.New("unknown filter")
 	}
-	if !gameRE.MatchString(q.Game) {
+	if !docrules.ValidGame(q.Game) {
 		return errors.New("bad game version")
 	}
 	if q.Page < 0 || q.Page > MaxQueryPage {
@@ -122,20 +114,10 @@ func Summarize(d Document) Summary {
 	return s
 }
 
-// Patch is a game version without the letter of its hotfix: crafts of 1.0.0b
-// and 1.0.0c are of one patch.
-func Patch(game string) string { return strings.TrimRight(game, "abcdefghijklmnopqrstuvwxyz") }
-
-// ValidAuthor reports whether name is a PoE account name ("Name#1234") that
-// can stand as a craft's author.
-func ValidAuthor(name string) bool {
-	return authorRE.MatchString(name) && plainText("author", name, 45) == nil
-}
-
 // Check refuses a listing that is no craft: the app asks it of everything the
 // server sends, as Decode does of the documents.
 func (l Listing) Check() error {
-	if !ValidID(l.ID) || !ValidAuthor(l.Author) {
+	if !docrules.ValidID(l.ID) || !docrules.ValidAuthor(l.Author) {
 		return errors.New("bad id or author")
 	}
 	if _, err := (Meta{Name: l.Name, Description: l.Description}).Clean(); err != nil {

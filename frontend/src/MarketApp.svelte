@@ -428,6 +428,13 @@
       const snap = await AppService.GetMarketSnapshot()
       openFromOverlay(snap, event.data as EvaluateRequest)
     })
+    // A search of a shared farm, filled in like a saved one.
+    const offSearch = Events.On('market-search', async (event) => {
+      await loaded
+      const { name, query } = event.data as { name: string; query: EvaluateRequest }
+      mode = 'search'
+      openInTab('farm:' + JSON.stringify(query), () => fillSaved({ id: '', name, query, createdAt: '' }))
+    })
     const offLang = followAppLanguage()
     const openTrade = (event: Event) => AppService.OpenTradePage((event as CustomEvent<string>).detail)
     window.addEventListener('open-trade', openTrade)
@@ -435,7 +442,7 @@
     const offCatalog = Events.On('trade-catalog', () => {
       AppService.GetTradeCatalog().then((c) => (catalog = c)).catch(() => {})
     })
-    return () => { offQuery(); offLang(); offCatalog(); window.removeEventListener('open-trade', openTrade) }
+    return () => { offQuery(); offSearch(); offLang(); offCatalog(); window.removeEventListener('open-trade', openTrade) }
   })
 
   function openFromOverlay(snap: Snapshot, draft?: EvaluateRequest) {

@@ -37,6 +37,9 @@ import * as pob$0 from "../pob/models.js";
 import * as publiccraft$0 from "../publiccraft/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as publicfarm$0 from "../publicfarm/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as publicprofile$0 from "../publicprofile/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -406,6 +409,37 @@ export function ExportProfile(name: string): $CancellablePromise<string> {
  */
 export function ExportScan(): $CancellablePromise<string> {
     return $Call.ByID(3249742962);
+}
+
+/**
+ * FarmItems lists the game's tablets, then its waystones from the highest
+ * tier down, with what they roll.
+ */
+export function FarmItems(): $CancellablePromise<$models.FarmItem[] | null> {
+    return $Call.ByID(3796957363);
+}
+
+/**
+ * FarmProof makes a session of the current league's loot log the proof of a
+ * farm (id as LootSessionView has it).
+ */
+export function FarmProof(id: number): $CancellablePromise<publicfarm$0.Proof> {
+    return $Call.ByID(442095997, id);
+}
+
+/**
+ * FarmSearch makes a saved market search one to share: without its league
+ * and language, which are the reader's own, and without a seller's name.
+ */
+export function FarmSearch(id: string): $CancellablePromise<publicfarm$0.Search> {
+    return $Call.ByID(2785170373, id);
+}
+
+/**
+ * FarmTags are the labels a farm can carry.
+ */
+export function FarmTags(): $CancellablePromise<string[] | null> {
+    return $Call.ByID(827859268);
 }
 
 /**
@@ -831,6 +865,13 @@ export function OpenExtensionsPage(id: string): $CancellablePromise<void> {
 }
 
 /**
+ * OpenFarmSearch opens a farm's search in the market, in the reader's league.
+ */
+export function OpenFarmSearch($in: publicfarm$0.Search): $CancellablePromise<void> {
+    return $Call.ByID(2591842593, $in);
+}
+
+/**
  * OpenGameFolder opens the PoE2 filter folder in Explorer.
  */
 export function OpenGameFolder(): $CancellablePromise<void> {
@@ -859,6 +900,14 @@ export function OpenPathOfBuildingPage(): $CancellablePromise<void> {
  */
 export function OpenSharedCraft(id: string): $CancellablePromise<$models.SharedCraft> {
     return $Call.ByID(1545113898, id);
+}
+
+/**
+ * OpenSharedFarm downloads a farm, with the wordings and the filter profile
+ * it names.
+ */
+export function OpenSharedFarm(id: string): $CancellablePromise<$models.SharedFarm> {
+    return $Call.ByID(8288716, id);
 }
 
 export function OpenStartupSettings(): $CancellablePromise<void> {
@@ -1025,6 +1074,14 @@ export function QuoteCurrency(name: string): $CancellablePromise<overlay$0.Curre
     return $Call.ByID(978223596, name);
 }
 
+/**
+ * ReadFarmItem reads a tablet or waystone from the text the game copies
+ * (Ctrl+C); with "" from the clipboard, once, for the button that asks for it.
+ */
+export function ReadFarmItem(raw: string): $CancellablePromise<$models.CopiedItem> {
+    return $Call.ByID(1176930738, raw);
+}
+
 export function RefreshTradeCatalog(): $CancellablePromise<overlay$0.Catalog> {
     return $Call.ByID(2146022305);
 }
@@ -1048,6 +1105,13 @@ export function RemoveBuild(): $CancellablePromise<void> {
  */
 export function RemoveSharedCraft(id: string): $CancellablePromise<void> {
     return $Call.ByID(2625972918, id);
+}
+
+/**
+ * RemoveSharedFarm takes this install's own farm off the server.
+ */
+export function RemoveSharedFarm(id: string): $CancellablePromise<void> {
+    return $Call.ByID(3859359440, id);
 }
 
 /**
@@ -1084,6 +1148,13 @@ export function ReportProfile(id: string, reason: string, note: string): $Cancel
  */
 export function ReportSharedCraft(id: string, reason: string): $CancellablePromise<void> {
     return $Call.ByID(1362236284, id, reason);
+}
+
+/**
+ * ReportSharedFarm flags a farm for moderation.
+ */
+export function ReportSharedFarm(id: string, reason: string): $CancellablePromise<void> {
+    return $Call.ByID(2052395494, id, reason);
 }
 
 /**
@@ -1137,6 +1208,14 @@ export function SaveProfileAs(name: string): $CancellablePromise<engine$0.Profil
  */
 export function SaveSharedCraft(id: string, on: boolean): $CancellablePromise<number> {
     return $Call.ByID(1136379985, id, on);
+}
+
+/**
+ * SaveSharedFarm puts a farm among the saved ones, or takes it off, and
+ * returns how many players saved it.
+ */
+export function SaveSharedFarm(id: string, on: boolean): $CancellablePromise<number> {
+    return $Call.ByID(3318765961, id, on);
 }
 
 export function SaveUITheme(theme: uitheme$0.Theme): $CancellablePromise<uitheme$0.State> {
@@ -1226,10 +1305,27 @@ export function ShareCraft(id: string, meta: publiccraft$0.Meta, document: strin
 }
 
 /**
+ * ShareFarm shares a farm, or updates the one it was shared as before (id).
+ * The game's version is the one played now: sharing it again says that this
+ * is how it is still done.
+ */
+export function ShareFarm(id: string, meta: publicfarm$0.Meta, doc: publicfarm$0.Document): $CancellablePromise<publicfarm$0.Listing> {
+    return $Call.ByID(1753478252, id, meta, doc);
+}
+
+/**
  * SharedCrafts returns one page of the shared crafts q finds.
  */
 export function SharedCrafts(q: publiccraft$0.Query): $CancellablePromise<publiccraft$0.Listing[] | null> {
     return $Call.ByID(671940695, q);
+}
+
+/**
+ * SharedFarms returns one page of the shared farms q finds, those of the
+ * player's version of the game first.
+ */
+export function SharedFarms(q: publicfarm$0.ListQuery): $CancellablePromise<publicfarm$0.Listing[] | null> {
+    return $Call.ByID(2028708689, q);
 }
 
 /**
