@@ -155,7 +155,7 @@ Uygulamanın görünümü de sana kalmış: MrW Default, Dark ya da Light'tan bi
 <p align="center"><img src="docs/themes.png" alt="Dark ve Light uygulama temaları" width="900"></p>
 
 ### Ve küçük ama işe yarayan şeyler
-- **Oyun kısayolları:** F5 /hideout, F6 /dnd, F7 sana son whisper atanı partiye çağırır, F8 hazır bir cevap yollar. Hepsi değiştirilebilir.
+- **Oyun kısayolları:** F5 /hideout, F6 /dnd, F7 sana son whisper atanı partiye çağırır, F8 hazır bir cevap yollar. Uygulamadaki her kısayol değiştirilebilir, yanlışlıkla bir şey açılmasın istersen kaldırılabilir.
 - **Uygulama dört dilde, oyun on dilde:** uygulamanın kendisi English, Türkçe, 繁體中文 ve Русский konuşur. Fiyat sorgusu, trade, Expedition ve Well of Souls etiketleri ise oyununun dilini izler: İngilizce, Almanca, Fransızca, İspanyolca, Portekizce, Rusça, Japonca, Korece, Geleneksel Çince ya da Türkçe. Loot filtresinin içindeki eşya adları İngilizce kalır, çünkü oyunun filtresi her dilde eşyaları İngilizce adlarıyla tanır.
 - **Eşik açık ya da kapalı:** değer eşiğini kapatırsan hiçbir eşya fiyatı yüzünden öne çıkarılmaz ya da gizlenmez. Fiyata göre yalnız kendi değer grupların çalışır, gerisine NeverSink karar verir.
 - **Dosya olarak profil:** profilini dışa aktarıp arkadaşına ver, ya da yalnız hazır filtre dosyasını paylaş.
@@ -171,7 +171,7 @@ Bir özellik, oyunda gerçekten çalışana ve kurallara uyana kadar yayınlanma
 - **Zayıf veriyle drop gizlenmez.** Tek ilanı olan bir unique ya da birkaç ilanlı bir exceptional asla gizlenmez.
 - **Açıkta derlenir.** GitHub'daki her sürümün exe'si bu depodan [GitHub Actions](.github/workflows/release.yml) ile derlenir, hiçbir geliştiricinin bilgisayarında değil; indirdiğin şey burada okuyabildiğin koddur.
 - **Güvenli güncelleme.** GitHub sürümü her güncellemeyi SHA-256 ile doğrular, yeni sürüm açılmazsa eskisine döner. Store sürümünü Store günceller.
-- **Tepside hafif.** Boşta ölçüldü: tek CPU çekirdeğinin yaklaşık %0,2'si.
+- **Tepside hafif.** Boşta ölçüldü: tek CPU çekirdeğinin yaklaşık %0,2'si. Hiçbir pencere sen açmadan yüklenmez; **Light version** açıkken (Ayarlar → Genel) kapattığın pencere bir dakika sonra bellekten çıkar.
 - **Gerçek oyuncular sürekli test ediyor.** Belirli bir aktif oyuncu grubu uygulamayı her gün kullanıyor ve her yeni özelliği kendi map'lerinde deniyor.
 - **Otomatik testler.** Filtre kuralları, trade istemcisi, eşya okuyucu ve craft motoru 430'dan fazla otomatik testle sınanır; her sürüm bu testleri geçer.
 - **Kendi kendine güncel kalır.** Fiyatlar ve NeverSink filtresi uygulama güncellemesi beklemeden yenilenir. Uygulama güncellemeleri oyunun yamalarını takip eder.

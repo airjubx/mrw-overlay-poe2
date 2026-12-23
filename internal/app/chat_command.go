@@ -110,12 +110,13 @@ func (s *AppService) overGame(hwnd uintptr) bool {
 	if hwnd == 0 {
 		return false
 	}
-	wins := append([]application.Window{s.overlayWindow, s.expeditionWindow, s.invScanWindow}, s.boxWindows()...)
-	for _, g := range s.grips {
-		wins = append(wins, g)
-	}
-	for _, w := range wins {
+	for _, w := range append([]*page{s.overlayWindow, s.expeditionWindow, s.invScanWindow}, s.boxWindows()...) {
 		if w != nil && uintptr(w.NativeWindow()) == hwnd {
+			return true
+		}
+	}
+	for _, g := range s.grips {
+		if g.Handle() == hwnd {
 			return true
 		}
 	}

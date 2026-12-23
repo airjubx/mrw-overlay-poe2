@@ -324,7 +324,7 @@ func (s *AppService) ToggleSpeedrunExpanded() {
 
 func (s *AppService) speedrunChanged() {
 	if s.app != nil {
-		s.app.Event.Emit("speedrun-status", s.GetSpeedrunStatus())
+		tell("speedrun-status", s.GetSpeedrunStatus(), s.speedrunBoxWindow, s.trackerWindow)
 	}
 	s.syncSpeedrunBox()
 }

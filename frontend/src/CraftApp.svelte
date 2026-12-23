@@ -6,6 +6,7 @@
   import { t, currentLang } from './lib/i18n.svelte'
   import { followAppLanguage } from './lib/windowLang'
   import { themePayload, onThemeChange } from './lib/uiTheme'
+  import { keepPage } from './lib/pageKeep'
   import TradeResults from './lib/TradeResults.svelte'
   import type { Item } from '../bindings/poe2filter/internal/overlay/models'
   import type { EvaluateRequest, Evaluation } from '../bindings/poe2filter/internal/trade/models'
@@ -64,6 +65,15 @@
   }
   $effect(sendLang)
 
+  // The craft page keeps its item itself; its undo steps, and the price
+  // panel, go from this page to the one made in its place.
+  type CraftPage = { craftKeep?: () => { busy: boolean; undo: unknown[] } }
+  const craftPage = () => (frame?.contentWindow as (typeof window & CraftPage) | null)?.craftKeep?.()
+  let keptUndo: unknown[] = []
+  function sendUndo() {
+    if (frameReady && keptUndo.length) { send({ type: 'craft-undo', undo: keptUndo }); keptUndo = [] }
+  }
+
   function send(data: unknown) { frame?.contentWindow?.postMessage(data, location.origin) }
   async function refreshPrices() {
     try { send({ type: 'craft-prices', prices: await AppService.GetCraftPrices() }) }
@@ -76,6 +86,15 @@
     catch { /* offline: fallbacks stay */ }
   }
   onMount(() => {
+    keepPage({
+      busy: () => searching || !!price?.loading || !!craftPage()?.busy,
+      save: () => ({ undo: craftPage()?.undo ?? [], price: $state.snapshot(price) as typeof price }),
+    }).then((kept) => {
+      if (!kept) return
+      keptUndo = kept.undo
+      sendUndo()
+      price ??= kept.price
+    })
     const offLang = followAppLanguage()
     const offTheme = onThemeChange(sendTheme)
     const offPrices = Events.On('state', () => void refreshPrices())
@@ -95,7 +114,7 @@
         catch (e) { send({ type: 'craft-library-saved', error: cleanError(e) }) }
         return
       }
-      if (event.data?.type === 'craft-ready') { frameReady = true; sendLang(); sendTheme(); sendImport(); void sendIcons(); await refreshPrices(); return }
+      if (event.data?.type === 'craft-ready') { frameReady = true; sendLang(); sendTheme(); sendUndo(); sendImport(); void sendIcons(); await refreshPrices(); return }
       if (event.data?.type !== 'craft-price' || typeof event.data.raw !== 'string' || searching) return
       searching = true; error = ''
       try {
