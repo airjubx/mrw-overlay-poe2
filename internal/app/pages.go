@@ -125,7 +125,9 @@ func (pg *page) SetScreen(s *application.Screen) application.Window {
 func (pg *page) SetSize(w, h int) application.Window  { return pg.window().SetSize(w, h) }
 func (pg *page) SetZoom(z float64) application.Window { return pg.window().SetZoom(z) }
 func (pg *page) SetIgnoreMouseEvents(ignore bool) application.Window {
-	return pg.window().SetIgnoreMouseEvents(ignore)
+	w := pg.window()
+	overlay.SetClickThrough(uintptr(w.NativeWindow()), ignore)
+	return w.SetIgnoreMouseEvents(ignore)
 }
 func (pg *page) SetBackgroundColour(c application.RGBA) application.Window {
 	return pg.window().SetBackgroundColour(c)

@@ -148,10 +148,11 @@ var (
 	clipReadyCh   = make(chan struct{})
 	clipboardSeq  atomic.Uint32
 
-	winMapMu       sync.RWMutex
-	gtkToXid       = map[uintptr]uint32{}
-	xidToGtk       = map[uint32]uintptr{}
-	gtkAlwaysOnTop = map[uintptr]bool{}
+	winMapMu        sync.RWMutex
+	gtkToXid        = map[uintptr]uint32{}
+	xidToGtk        = map[uint32]uintptr{}
+	gtkAlwaysOnTop  = map[uintptr]bool{}
+	gtkClickThrough = map[uintptr]bool{}
 )
 
 //export goOnGtkWindowMapped
@@ -162,10 +163,15 @@ func goOnGtkWindowMapped(gtkWinPtr C.uintptr_t, xid C.uint32_t, clickThrough, al
 	gtkToXid[ptr] = id
 	xidToGtk[id] = ptr
 	gtkAlwaysOnTop[ptr] = alwaysOnTop != 0
+	ct, hasCT := gtkClickThrough[ptr]
+	if !hasCT {
+		ct = clickThrough != 0
+		gtkClickThrough[ptr] = ct
+	}
 	winMapMu.Unlock()
 
-	if clickThrough != 0 || alwaysOnTop != 0 {
-		go x11ApplyOverlayProps(id, clickThrough != 0, alwaysOnTop != 0)
+	if ct || alwaysOnTop != 0 {
+		go x11ApplyOverlayProps(id, ct, alwaysOnTop != 0)
 	}
 }
 
@@ -295,10 +301,15 @@ func x11RegisterGtkWindow(gtkWinPtr uintptr, clickThrough, alwaysOnTop, transpar
 	gtkToXid[gtkWinPtr] = xid
 	xidToGtk[xid] = gtkWinPtr
 	gtkAlwaysOnTop[gtkWinPtr] = alwaysOnTop
+	ctVal, hasCT := gtkClickThrough[gtkWinPtr]
+	if !hasCT {
+		ctVal = clickThrough
+		gtkClickThrough[gtkWinPtr] = ctVal
+	}
 	winMapMu.Unlock()
 
-	if clickThrough || alwaysOnTop {
-		go x11ApplyOverlayProps(xid, clickThrough, alwaysOnTop)
+	if ctVal || alwaysOnTop {
+		go x11ApplyOverlayProps(xid, ctVal, alwaysOnTop)
 	}
 }
 
@@ -561,6 +572,25 @@ func x11SetUtilityWindowType(xid uint32) {
 	).Check()
 }
 
+func x11SetClickThrough(xid uint32, clickThrough bool) {
+	cl := getX11()
+	if cl == nil || xid == 0 || !cl.hasXFixes || !cl.hasShape {
+		return
+	}
+	if clickThrough {
+		reg, err := xfixes.NewRegionId(cl.conn)
+		if err != nil {
+			return
+		}
+		_ = xfixes.CreateRegionChecked(cl.conn, reg, nil).Check()
+		_ = xfixes.SetWindowShapeRegionChecked(cl.conn, xproto.Window(xid), shape.SkInput, 0, 0, reg).Check()
+		_ = xfixes.DestroyRegionChecked(cl.conn, reg).Check()
+		return
+	}
+	// Region 0 (None) restores the default full-window input shape.
+	_ = xfixes.SetWindowShapeRegionChecked(cl.conn, xproto.Window(xid), shape.SkInput, 0, 0, 0).Check()
+}
+
 func x11ApplyOverlayProps(xid uint32, clickThrough, alwaysOnTop bool) {
 	cl := getX11()
 	if cl == nil || xid == 0 {
@@ -568,14 +598,9 @@ func x11ApplyOverlayProps(xid uint32, clickThrough, alwaysOnTop bool) {
 	}
 	if clickThrough {
 		x11SetUtilityWindowType(xid)
-		if cl.hasXFixes && cl.hasShape {
-			reg, err := xfixes.NewRegionId(cl.conn)
-			if err == nil {
-				_ = xfixes.CreateRegionChecked(cl.conn, reg, nil).Check()
-				_ = xfixes.SetWindowShapeRegionChecked(cl.conn, xproto.Window(xid), shape.SkInput, 0, 0, reg).Check()
-				_ = xfixes.DestroyRegionChecked(cl.conn, reg).Check()
-			}
-		}
+		x11SetClickThrough(xid, true)
+	} else {
+		x11SetClickThrough(xid, false)
 	}
 	if clickThrough || alwaysOnTop {
 		x11SkipTaskbarAndPager(xid)
