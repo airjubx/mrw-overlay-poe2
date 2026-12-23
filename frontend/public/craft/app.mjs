@@ -187,15 +187,13 @@ function renderClassPicker() {
   $('sockets').replaceChildren(...Array.from({ length: most + 1 }, (_, n) => new Option(String(n), String(n))));
   $('sockets').value = String(sockets);
   $('sockets').disabled = Boolean(item.reveal);
-  // One select per socket. Each rune fits once ("Limited to 1"); a
-  // socket-bound one stays, Astrid's can only be swapped for another rune.
+  // One select per socket. Each rune fits once ("Limited to 1"). All of
+  // them are socket-bound since 1.0; one the data does not mark so could be
+  // swapped for another rune, an ordinary one too (shown as no craft rune).
   const available = pageRunes(), list = runesOf(item);
   $('socket-slots').replaceChildren(...list.map((id, i) => {
     const wrap = element('div'), select = element('select'), label = element('label', t('socket.n', i + 1));
     select.id = `socket-${i}`; label.htmlFor = select.id;
-    // Astrid's Creativity can be swapped for any rune, an ordinary one too
-    // (shown as no craft rune): the usual way to keep a second crafted
-    // modifier after crafting it. A socket-bound rune cannot be swapped.
     const empty = new Option(id ? t('rune.ordinary') : t('rune.none'), ''); empty.disabled = Boolean(id && runes[id]?.bound);
     select.append(empty, ...available.map(([rid, r]) => {
       const option = new Option(`${r.name} · ${runeShort(r)}`, rid);
@@ -235,8 +233,8 @@ function renderItem() {
   $('prefix-count').textContent = `${count(item, 'Prefix')} / ${sideLimit(item, 'Prefix')}`;
   $('suffix-count').textContent = `${count(item, 'Suffix')} / ${sideLimit(item, 'Suffix')}`;
   $('crafted-count').textContent = `${item.mods.filter(isCrafted).length} / ${craftedLimit(item)}`;
-  // More crafted modifiers than the limit is legal (crafted with Astrid's
-  // Creativity, which was then swapped out); no more can be added.
+  // An item from before 1.0 may have more crafted modifiers than the limit
+  // (Astrid's Creativity could be swapped out then); no more can be added.
   $('crafted-summary').classList.toggle('full', item.mods.filter(isCrafted).length >= craftedLimit(item));
   $('crafted-summary').title = t('crafted.hint');
   const mods = $('item-mods'); mods.replaceChildren();
@@ -1027,7 +1025,6 @@ function setRune(index, id) {
     const list = runesOf(item), rune = runes[id], current = runes[list[index]];
     if (current?.bound || (id && list.includes(id)) || (!rune && !current)) { renderItem(); return; }
     list[index] = rune ? id : '';
-    // Crafted modifiers already on the item stay when Astrid's goes.
     commit(withRunes({ ...item, sockets: socketsOf(item) }, list), rune ? t('rune.socketed', rune.name) : t('rune.swapped', current.name),
       rune ? payment(id, rune) : null);
   });
