@@ -27,7 +27,7 @@ var portalSeq atomic.Uint64
 // virtual /dev/uinput absolute pointer (which compositors honour even when the
 // app does not hold focus) and falls back to xproto.WarpPointer.
 func MoveCursor(x, y int) bool {
-	if PersistentGlobalShortcuts() {
+	if isWaylandDesktop() {
 		sw, sh := 0, 0
 		if wa, ok := x11WorkArea(); ok {
 			sw, sh = wa.Dx(), wa.Dy()
@@ -79,7 +79,7 @@ func CaptureScreenRect(r image.Rectangle) (*image.RGBA, error) {
 			}
 		}
 	}
-	if !PersistentGlobalShortcuts() {
+	if !isWaylandDesktop() {
 		if cl := getX11(); cl != nil {
 			if img, err := captureX11WindowRect(cl.root, r); err == nil {
 				return img, nil
@@ -88,7 +88,7 @@ func CaptureScreenRect(r image.Rectangle) (*image.RGBA, error) {
 	}
 	if img, err := captureWaylandOrTool(r); err == nil {
 		return img, nil
-	} else if PersistentGlobalShortcuts() {
+	} else if isWaylandDesktop() {
 		if cl := getX11(); cl != nil {
 			if ximg, xerr := captureX11WindowRect(cl.root, r); xerr == nil {
 				return ximg, nil

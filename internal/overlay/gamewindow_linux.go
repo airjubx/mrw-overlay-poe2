@@ -13,9 +13,24 @@ import (
 	"time"
 )
 
-// PersistentGlobalShortcuts reports whether the desktop session uses Wayland's
-// XDG GlobalShortcuts portal, where dynamic rebinding on every Alt-Tab or
-// Escape press triggers repeated portal interactions.
+var initialSessionType = strings.ToLower(os.Getenv("XDG_SESSION_TYPE"))
+
+// isWaylandDesktop reports whether the real desktop session is Wayland,
+// independent of XDG_SESSION_TYPE overrides used to select X11/XWayland
+// hotkeys. Used for /dev/uinput pointer movement and Wayland screen capture.
+func isWaylandDesktop() bool {
+	switch initialSessionType {
+	case "wayland":
+		return true
+	case "x11":
+		return false
+	}
+	return os.Getenv("WAYLAND_DISPLAY") != ""
+}
+
+// PersistentGlobalShortcuts reports whether Wails is using Wayland's XDG
+// GlobalShortcuts portal (where dynamic rebinding on every Alt-Tab or Escape
+// press triggers repeated portal interactions).
 func PersistentGlobalShortcuts() bool {
 	switch strings.ToLower(os.Getenv("XDG_SESSION_TYPE")) {
 	case "wayland":
@@ -33,7 +48,7 @@ func warmupLinuxInput() {
 		go func() {
 			startClipboardWatcher()
 			_, _ = getUinputKeyboard()
-			if PersistentGlobalShortcuts() {
+			if isWaylandDesktop() {
 				sw, sh := 0, 0
 				if wa, ok := x11WorkArea(); ok {
 					sw, sh = wa.Dx(), wa.Dy()
