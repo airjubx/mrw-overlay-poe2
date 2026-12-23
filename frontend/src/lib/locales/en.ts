@@ -1136,6 +1136,7 @@ export const en: Record<string, string> = {
   'farm.sessionGain': 'Session loot',
   'farm.maps': 'Maps',
   'farm.perMap': 'Per map',
+  'farm.ofMaps': "over {0} maps",
   'farm.perHour': 'Per hour (session)',
   'farm.perMapHour': 'Per hour (in maps)',
   'farm.avgTime': 'Average map time',

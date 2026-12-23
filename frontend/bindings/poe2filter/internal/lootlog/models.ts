@@ -61,6 +61,12 @@ export interface Run {
  */
 export interface Total {
     "maps": number;
+
+    /**
+     * Read counts the maps ValueEx tells of: those between a read of the
+     * inventory before and one after. An average by map is over these.
+     */
+    "read"?: number;
     "valueEx": number;
 
     /**

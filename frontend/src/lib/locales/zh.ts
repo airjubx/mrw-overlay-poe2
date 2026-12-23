@@ -1087,6 +1087,7 @@ export const zh: Record<string, string> = {
   'farm.sessionGain': '本次收穫',
   'farm.maps': '地圖數',
   'farm.perMap': '每張地圖',
+  'farm.ofMaps': "以 {0} 張計",
   'farm.perHour': '每小時（本次）',
   'farm.perMapHour': '每小時（地圖中）',
   'farm.avgTime': '平均地圖時間',

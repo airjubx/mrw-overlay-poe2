@@ -1140,6 +1140,7 @@ export const ru: Record<string, string> = {
   'farm.sessionGain': 'Лут за сессию',
   'farm.maps': 'Карты',
   'farm.perMap': 'За карту',
+  'farm.ofMaps': "по картам: {0}",
   'farm.perHour': 'В час (сессия)',
   'farm.perMapHour': 'В час (на картах)',
   'farm.avgTime': 'Среднее время карты',

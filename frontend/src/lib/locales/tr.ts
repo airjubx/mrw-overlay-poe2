@@ -1100,6 +1100,7 @@ export const tr: Record<string, string> = {
   'farm.sessionGain': 'Oturum kazancı',
   'farm.maps': 'Map sayısı',
   'farm.perMap': 'Map başına',
+  'farm.ofMaps': "{0} map üzerinden",
   'farm.perHour': 'Saatte (oturum)',
   'farm.perMapHour': 'Saatte (map\'te)',
   'farm.avgTime': 'Ortalama map süresi',
