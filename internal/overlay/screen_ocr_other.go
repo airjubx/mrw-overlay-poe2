@@ -35,3 +35,7 @@ func SetOCRLanguage(string) {}
 
 // OCRLanguageInstalled is false: there is no recognizer off Windows.
 func OCRLanguageInstalled(string) bool { return false }
+
+func ReadRectTextScaled(image.Rectangle, image.Point, int) ([]OcrLine, error) {
+	return nil, errors.New("screen text reading is only supported on Windows")
+}

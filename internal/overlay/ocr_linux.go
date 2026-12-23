@@ -322,6 +322,27 @@ func ReadGameText() ([]OcrLine, int, int, error) {
 	return lines, cx - area.Min.X, cy - area.Min.Y, nil
 }
 
+// ReadRectTextScaled captures a screen rectangle (physical pixels), upscales it
+// by scale, runs OCR, and returns lines with coordinates relative to origin.
+func ReadRectTextScaled(r image.Rectangle, origin image.Point, scale int) ([]OcrLine, error) {
+	img, err := CaptureScreenRect(r)
+	if err != nil {
+		return nil, err
+	}
+	lines, err := recognizeRGBAScaled(img, scale)
+	if err != nil {
+		return nil, err
+	}
+	dx := float64(r.Min.X - origin.X)
+	dy := float64(r.Min.Y - origin.Y)
+	for i := range lines {
+		lines[i].X += dx
+		lines[i].Y += dy
+		lines[i].TextRight += dx
+	}
+	return lines, nil
+}
+
 var linuxRunePanelWidths = []float64{0.5, 0.6, 0.7}
 
 // ReadGamePanels captures the left side of the game window and reads either

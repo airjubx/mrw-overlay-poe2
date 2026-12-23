@@ -333,6 +333,12 @@ export interface ExpeditionView {
      * the list of the favours looked at (see RitualView).
      */
     "ritual": RitualView | null;
+
+    /**
+     * Rumours is set when the read found an Uncharted Waters / Island Rumours
+     * tooltip on the Atlas instead.
+     */
+    "rumours": RumoursView | null;
     "gameW": number;
     "gameH": number;
 }
@@ -923,4 +929,20 @@ export interface WellLabel {
     "w": number;
     "h": number;
     "lineH": number;
+}
+
+export interface RumourEntry {
+    "phrase": string;
+    "title": string;
+    "island": string;
+    "tier": string;
+    "note": string;
+}
+
+export interface RumoursView {
+    "grade": string;
+    "entries": RumourEntry[] | null;
+    "panelLeft": number;
+    "panelTop": number;
+    "panelRight": number;
 }

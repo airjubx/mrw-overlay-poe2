@@ -84,6 +84,9 @@ type ExpeditionView struct {
 	// Ritual is set when the read found a Ritual's Favours window instead:
 	// the list of the favours looked at (see RitualView).
 	Ritual *RitualView `json:"ritual"`
+	// Rumours is set when the read found an Uncharted Waters / Island Rumours
+	// tooltip on the Atlas instead.
+	Rumours *RumoursView `json:"rumours"`
 	GameW  float64     `json:"gameW"`
 	GameH  float64     `json:"gameH"`
 }
@@ -348,15 +351,68 @@ func (s *AppService) readExpedition(last func() bool) (view ExpeditionView, clie
 	// read, which takes most of the time.
 	var stash ExpeditionView
 	var isStash, looked bool
+	type rumourRes struct {
+		match  overlay.IslandRumoursMatch
+		client image.Rectangle
+		ok     bool
+	}
+	rumourCh := make(chan rumourRes, 1)
+	var rumourOnce sync.Once
+	startRumours := func() {
+		if !s.stashMayBeOpen() {
+			return
+		}
+		rumourOnce.Do(func() {
+			c, ok := overlay.GameClient()
+			if !ok || c.Empty() {
+				rumourCh <- rumourRes{}
+				return
+			}
+			go func() {
+				m, ok := readIslandRumoursNearCursor(c)
+				rumourCh <- rumourRes{match: m, client: c, ok: ok}
+			}()
+		})
+	}
 	first := func(shot *image.RGBA, height int) bool {
 		if !s.stashMayBeOpen() {
 			return false
 		}
 		looked = true
 		stash, isStash = s.stashView(shot, height)
+		if !isStash {
+			startRumours()
+		}
 		return !last() || isStash && len(stash.Stash) >= stashLikely
 	}
-	panels, client, err := overlay.ReadGamePanels(names, restore, first)
+	type panelRes struct {
+		panels overlay.GamePanels
+		client image.Rectangle
+		err    error
+	}
+	panelsCh := make(chan panelRes, 1)
+	go func() {
+		p, c, e := overlay.ReadGamePanels(names, restore, first)
+		panelsCh <- panelRes{panels: p, client: c, err: e}
+	}()
+
+	var (
+		panels     overlay.GamePanels
+		rumourDone bool
+		rumourGot  rumourRes
+	)
+	select {
+	case pr := <-panelsCh:
+		panels, client, err = pr.panels, pr.client, pr.err
+	case rr := <-rumourCh:
+		rumourDone, rumourGot = true, rr
+		if rr.ok {
+			restore()
+			return s.rumoursView(rr.match, rr.client), rr.client, nil
+		}
+		pr := <-panelsCh
+		panels, client, err = pr.panels, pr.client, pr.err
+	}
 	restore()
 	if err == nil && (!last() || isStash && len(stash.Stash) >= stashLikely) {
 		return stash, client, nil
@@ -395,6 +451,23 @@ func (s *AppService) readExpedition(last func() bool) (view ExpeditionView, clie
 		return view, client, nil
 	}
 	if len(rows) == 0 {
+		if match, ok := overlay.FindIslandRumours(panels.Lines); ok {
+			return s.rumoursView(match, client), client, nil
+		}
+		if !rumourDone {
+			select {
+			case rr := <-rumourCh:
+				rumourDone, rumourGot = true, rr
+			default:
+			}
+		}
+		if rumourDone {
+			if rumourGot.ok {
+				return s.rumoursView(rumourGot.match, client), client, nil
+			}
+		} else if match, ok := readIslandRumoursNearCursor(client); ok {
+			return s.rumoursView(match, client), client, nil
+		}
 		view.Message = "notFound"
 		return view, client, nil
 	}

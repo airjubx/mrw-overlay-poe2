@@ -12,6 +12,7 @@
   import { money } from './lib/format'
   import { boardLayout, type Board } from './lib/labelBoard'
   import RitualBoard from './lib/RitualBoard.svelte'
+  import RumoursBoard from './lib/RumoursBoard.svelte'
 
   let view = $state<ExpeditionView | null>(null)
   let dpr = $state(window.devicePixelRatio || 1)
@@ -207,6 +208,9 @@
   {/each}
   {#if view.ritual}
     <RitualBoard ritual={view.ritual} divineEx={view.divineEx} />
+  {/if}
+  {#if view.rumours}
+    <RumoursBoard rumours={view.rumours} />
   {/if}
   {#if view.message}
     <div class="note message">{t(messages[view.message] ?? 'expedition.error')}</div>

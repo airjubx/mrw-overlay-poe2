@@ -1296,4 +1296,6 @@ export const ru: Record<string, string> = {
   'ov.noStat': "На сайте торговли нет подходящего стата",
   'ov.skillFromBase': "Всегда учтено: есть у каждого лота этой базы",
   'ov.implicitFromBase': "Всегда учтено: есть у каждого лота этой базы; значение отфильтровать нельзя",
+  'rumours.title': "Expedition",
+  'rumours.count': "{0} слухов",
 }

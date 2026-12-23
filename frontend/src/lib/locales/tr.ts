@@ -1251,4 +1251,6 @@ export const tr: Record<string, string> = {
   'ov.noStat': "Trade sitesinde eşleşen stat yok",
   'ov.skillFromBase': "Hep dahil: bu tabanın her ilanında var",
   'ov.implicitFromBase': "Hep dahil: bu tabanın her ilanında var; değeri filtrelenemez",
+  'rumours.title': "Expedition",
+  'rumours.count': "{0} söylenti",
 }

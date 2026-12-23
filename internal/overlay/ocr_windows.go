@@ -738,3 +738,6 @@ func cropPixels(pixels []byte, width, x0, y0, x1, y1 int) []byte {
 	}
 	return out
 }
+
+// ReadRectTextScaled is a no-op on Windows (Windows.Media.Ocr reads 1x cleanly).
+func ReadRectTextScaled(image.Rectangle, image.Point, int) ([]OcrLine, error) { return nil, nil }

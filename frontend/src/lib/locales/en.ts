@@ -1289,4 +1289,6 @@ export const en: Record<string, string> = {
   'ov.noStat': "No matching trade site stat",
   'ov.skillFromBase': "Always included: every listing of this base has it",
   'ov.implicitFromBase': "Always included: every listing of this base has it; its value can't be filtered",
+  'rumours.title': "Expedition",
+  'rumours.count': "{0} rumours",
 }

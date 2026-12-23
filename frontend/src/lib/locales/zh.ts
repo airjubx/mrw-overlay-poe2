@@ -1238,4 +1238,6 @@ export const zh: Record<string, string> = {
   'ov.noStat': "交易網站上沒有對應的屬性",
   'ov.skillFromBase': "一律包含：此基底的每筆刊登都有",
   'ov.implicitFromBase': "一律包含：此基底的每筆刊登都有；數值無法篩選",
+  'rumours.title': "Expedition",
+  'rumours.count': "{0} 則傳聞",
 }
