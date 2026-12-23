@@ -126,12 +126,14 @@ type x11Client struct {
 	atomWmPID          xproto.Atom
 	atomNetWmName      xproto.Atom
 	atomUtf8String     xproto.Atom
-	atomWmState        xproto.Atom
-	atomWmStateAbove   xproto.Atom
-	atomWmStateSkipTB  xproto.Atom
-	atomWmStateSkipPgr xproto.Atom
-	atomWorkArea       xproto.Atom
-	atomClipboard      xproto.Atom
+	atomWmState             xproto.Atom
+	atomWmStateAbove        xproto.Atom
+	atomWmStateSkipTB       xproto.Atom
+	atomWmStateSkipPgr      xproto.Atom
+	atomWmWindowType        xproto.Atom
+	atomWmWindowTypeUtility xproto.Atom
+	atomWorkArea            xproto.Atom
+	atomClipboard           xproto.Atom
 
 	keysymMu  sync.Mutex
 	keysymMap map[uint32][]xproto.Keycode
@@ -197,12 +199,14 @@ func getX11() *x11Client {
 			atomWmPID:          internAtom(conn, "_NET_WM_PID"),
 			atomNetWmName:      internAtom(conn, "_NET_WM_NAME"),
 			atomUtf8String:     internAtom(conn, "UTF8_STRING"),
-			atomWmState:        internAtom(conn, "_NET_WM_STATE"),
-			atomWmStateAbove:   internAtom(conn, "_NET_WM_STATE_ABOVE"),
-			atomWmStateSkipTB:  internAtom(conn, "_NET_WM_STATE_SKIP_TASKBAR"),
-			atomWmStateSkipPgr: internAtom(conn, "_NET_WM_STATE_SKIP_PAGER"),
-			atomWorkArea:       internAtom(conn, "_NET_WORKAREA"),
-			atomClipboard:      internAtom(conn, "CLIPBOARD"),
+			atomWmState:             internAtom(conn, "_NET_WM_STATE"),
+			atomWmStateAbove:        internAtom(conn, "_NET_WM_STATE_ABOVE"),
+			atomWmStateSkipTB:       internAtom(conn, "_NET_WM_STATE_SKIP_TASKBAR"),
+			atomWmStateSkipPgr:      internAtom(conn, "_NET_WM_STATE_SKIP_PAGER"),
+			atomWmWindowType:        internAtom(conn, "_NET_WM_WINDOW_TYPE"),
+			atomWmWindowTypeUtility: internAtom(conn, "_NET_WM_WINDOW_TYPE_UTILITY"),
+			atomWorkArea:            internAtom(conn, "_NET_WORKAREA"),
+			atomClipboard:           internAtom(conn, "CLIPBOARD"),
 		}
 		if cl.hasXFixes {
 			_, _ = xfixes.QueryVersion(conn, 5, 0).Reply()
@@ -480,7 +484,7 @@ func x11SetAbove(xid uint32, above bool) {
 		Data: xproto.ClientMessageDataUnionData32New([]uint32{
 			action,
 			uint32(cl.atomWmStateAbove),
-			uint32(cl.atomWmStateSkipTB),
+			0,
 			1,
 			0,
 		}),
@@ -502,18 +506,69 @@ func x11SetAbove(xid uint32, above bool) {
 	}
 }
 
+func x11SkipTaskbarAndPager(xid uint32) {
+	cl := getX11()
+	if cl == nil || xid == 0 || cl.atomWmState == 0 || (cl.atomWmStateSkipTB == 0 && cl.atomWmStateSkipPgr == 0) {
+		return
+	}
+	ev := xproto.ClientMessageEvent{
+		Format: 32,
+		Window: xproto.Window(xid),
+		Type:   cl.atomWmState,
+		Data: xproto.ClientMessageDataUnionData32New([]uint32{
+			1, // _NET_WM_STATE_ADD
+			uint32(cl.atomWmStateSkipTB),
+			uint32(cl.atomWmStateSkipPgr),
+			1,
+			0,
+		}),
+	}
+	_ = xproto.SendEventChecked(
+		cl.conn,
+		false,
+		cl.root,
+		xproto.EventMaskSubstructureRedirect|xproto.EventMaskSubstructureNotify,
+		string(ev.Bytes()),
+	).Check()
+}
+
+func x11SetUtilityWindowType(xid uint32) {
+	cl := getX11()
+	if cl == nil || xid == 0 || cl.atomWmWindowType == 0 || cl.atomWmWindowTypeUtility == 0 {
+		return
+	}
+	var buf [4]byte
+	binary.LittleEndian.PutUint32(buf[:], uint32(cl.atomWmWindowTypeUtility))
+	_ = xproto.ChangePropertyChecked(
+		cl.conn,
+		xproto.PropModeReplace,
+		xproto.Window(xid),
+		cl.atomWmWindowType,
+		xproto.AtomAtom,
+		32,
+		1,
+		buf[:],
+	).Check()
+}
+
 func x11ApplyOverlayProps(xid uint32, clickThrough, alwaysOnTop bool) {
 	cl := getX11()
 	if cl == nil || xid == 0 {
 		return
 	}
-	if clickThrough && cl.hasXFixes && cl.hasShape {
-		reg, err := xfixes.NewRegionId(cl.conn)
-		if err == nil {
-			_ = xfixes.CreateRegionChecked(cl.conn, reg, nil).Check()
-			_ = xfixes.SetWindowShapeRegionChecked(cl.conn, xproto.Window(xid), shape.SkInput, 0, 0, reg).Check()
-			_ = xfixes.DestroyRegionChecked(cl.conn, reg).Check()
+	if clickThrough {
+		x11SetUtilityWindowType(xid)
+		if cl.hasXFixes && cl.hasShape {
+			reg, err := xfixes.NewRegionId(cl.conn)
+			if err == nil {
+				_ = xfixes.CreateRegionChecked(cl.conn, reg, nil).Check()
+				_ = xfixes.SetWindowShapeRegionChecked(cl.conn, xproto.Window(xid), shape.SkInput, 0, 0, reg).Check()
+				_ = xfixes.DestroyRegionChecked(cl.conn, reg).Check()
+			}
 		}
+	}
+	if clickThrough || alwaysOnTop {
+		x11SkipTaskbarAndPager(xid)
 	}
 	if alwaysOnTop {
 		if g := gameWindow(); g != 0 && g != xid {
