@@ -120,6 +120,41 @@ func encodePPM(img *image.RGBA) []byte {
 	return out
 }
 
+func encodePGMContrast(img *image.RGBA, factor float64) []byte {
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	n := w * h
+	lum := make([]uint8, n)
+	var sum uint64
+	pos := 0
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		rowOff := img.PixOffset(b.Min.X, y)
+		for x := 0; x < w; x++ {
+			s := rowOff + x*4
+			v := (299*uint32(img.Pix[s]) + 587*uint32(img.Pix[s+1]) + 114*uint32(img.Pix[s+2]) + 500) / 1000
+			lum[pos] = uint8(v)
+			sum += uint64(v)
+			pos++
+		}
+	}
+	mean := float64(sum) / float64(max(1, n))
+	header := fmt.Sprintf("P5\n%d %d\n255\n", w, h)
+	out := make([]byte, len(header)+n)
+	copy(out, header)
+	dst := out[len(header):]
+	for i, l := range lum {
+		c := mean + (float64(l)-mean)*factor
+		if c < 0 {
+			dst[i] = 0
+		} else if c > 255 {
+			dst[i] = 255
+		} else {
+			dst[i] = uint8(c + 0.5)
+		}
+	}
+	return out
+}
+
 func upscaleBilinear(img *image.RGBA, scale int) *image.RGBA {
 	if img == nil || scale <= 1 {
 		return img
@@ -179,6 +214,14 @@ func recognizeRGBA(img *image.RGBA) ([]OcrLine, error) {
 }
 
 func recognizeRGBAScaled(img *image.RGBA, scale int) ([]OcrLine, error) {
+	return recognizeRGBAWith(img, scale, false)
+}
+
+func recognizeRGBAContrast(img *image.RGBA, scale int) ([]OcrLine, error) {
+	return recognizeRGBAWith(img, scale, true)
+}
+
+func recognizeRGBAWith(img *image.RGBA, scale int, contrast bool) ([]OcrLine, error) {
 	if img == nil || img.Bounds().Empty() {
 		return nil, errors.New("empty image")
 	}
@@ -186,7 +229,12 @@ func recognizeRGBAScaled(img *image.RGBA, scale int) ([]OcrLine, error) {
 		scale = 1
 	}
 	inImg := upscaleBilinear(img, scale)
-	ppm := encodePPM(inImg)
+	var payload []byte
+	if contrast {
+		payload = encodePGMContrast(inImg, 2.0)
+	} else {
+		payload = encodePPM(inImg)
+	}
 	lang := tesseractLang(currentOCRLanguage())
 	if langs := installedTesseractLangs(); len(langs) > 0 && !langs[lang] {
 		if langs["eng"] {
@@ -194,7 +242,7 @@ func recognizeRGBAScaled(img *image.RGBA, scale int) ([]OcrLine, error) {
 		}
 	}
 	cmd := exec.Command("tesseract", "stdin", "stdout", "--psm", "11", "-l", lang, "tsv")
-	cmd.Stdin = bytes.NewReader(ppm)
+	cmd.Stdin = bytes.NewReader(payload)
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, err
@@ -384,7 +432,7 @@ func ReadGamePanels(currencyNames []string, copied func(), first func(shot *imag
 		}()
 		go func() {
 			defer wg.Done()
-			lines2x, _ = recognizeRGBAScaled(sub, 2)
+			lines2x, _ = recognizeRGBAContrast(sub, 2)
 		}()
 		wg.Wait()
 		if err1 != nil {
@@ -455,7 +503,7 @@ func readLinuxRunePanelWith(img *image.RGBA, captured, w, h int, currencyNames [
 			subW := min(captured, max(1, int(float64(w)*0.42)))
 			subH := min(h, max(1, int(float64(h)*0.85)))
 			sub := cropToRGBA(img, image.Rect(0, 0, subW, subH))
-			lines2x, _ = recognizeRGBAScaled(sub, 2)
+			lines2x, _ = recognizeRGBAContrast(sub, 2)
 		}
 		if len(lines2x) > 0 {
 			if found, ok := FindRunePanel(lines2x, currencyNames); ok {
@@ -473,7 +521,7 @@ func readLinuxRunePanelWith(img *image.RGBA, captured, w, h int, currencyNames [
 				continue
 			}
 			sub := cropToRGBA(img, image.Rect(x0, y0, x1, y1))
-			if lines, err := recognizeRGBAScaled(sub, 2); err == nil {
+			if lines, err := recognizeRGBAContrast(sub, 2); err == nil {
 				if recountFrom(&rows[i], ownLines(lines, float64(y0), i, rows), names); rows[i].CountRead && rows[i].Name != "" {
 					break
 				}
