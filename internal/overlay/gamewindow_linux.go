@@ -73,6 +73,24 @@ func SyncWindowSize(hwnd uintptr, width, height int) {
 	x11SyncGtkWindowSize(hwnd, width, height)
 }
 
+// SetClickThrough toggles XFixes click-through input shaping on hwnd so
+// overlay boxes can accept mouse clicks while being positioned/dragged.
+func SetClickThrough(hwnd uintptr, clickThrough bool) {
+	if hwnd == 0 {
+		return
+	}
+	winMapMu.Lock()
+	gtkClickThrough[hwnd] = clickThrough
+	xid, ok := gtkToXid[hwnd]
+	winMapMu.Unlock()
+	if !ok {
+		xid = uint32(hwnd)
+	}
+	if xid != 0 {
+		x11SetClickThrough(xid, clickThrough)
+	}
+}
+
 type linuxGameCache struct {
 	game bool
 	at   time.Time

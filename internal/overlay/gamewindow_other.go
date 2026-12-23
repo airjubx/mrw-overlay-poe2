@@ -24,3 +24,4 @@ func PersistentGlobalShortcuts() bool          { return false }
 func RegisterWindow(uintptr, bool, bool, bool) {}
 func SyncWindowSize(uintptr, int, int)         {}
 func BringToFront(uintptr)                     {}
+func SetClickThrough(uintptr, bool)            {}

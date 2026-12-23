@@ -470,3 +470,6 @@ func SyncWindowSize(uintptr, int, int) {}
 
 // BringToFront is a no-op on Windows.
 func BringToFront(uintptr) {}
+
+// SetClickThrough is a no-op on Windows (Wails handles WS_EX_TRANSPARENT).
+func SetClickThrough(uintptr, bool) {}
