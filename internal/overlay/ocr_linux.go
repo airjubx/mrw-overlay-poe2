@@ -208,18 +208,18 @@ func recognizeRGBA(img *image.RGBA) ([]OcrLine, error) {
 }
 
 func recognizeRGBAScaled(img *image.RGBA, scale int) ([]OcrLine, error) {
-	return recognizeRGBAWith(img, scale, false, "11")
+	return recognizeRGBAWith(img, scale, 0, "11")
 }
 
 func recognizeRGBAContrast(img *image.RGBA, scale int) ([]OcrLine, error) {
-	return recognizeRGBAWith(img, scale, true, "11")
+	return recognizeRGBAWith(img, scale, 2.0, "11")
 }
 
 func recognizeRGBASingleLine(img *image.RGBA, scale int) ([]OcrLine, error) {
-	return recognizeRGBAWith(img, scale, true, "7")
+	return recognizeRGBAWith(img, scale, 1.5, "7")
 }
 
-func recognizeRGBAWith(img *image.RGBA, scale int, contrast bool, psm string) ([]OcrLine, error) {
+func recognizeRGBAWith(img *image.RGBA, scale int, contrastFactor float64, psm string) ([]OcrLine, error) {
 	if img == nil || img.Bounds().Empty() {
 		return nil, errors.New("empty image")
 	}
@@ -228,8 +228,8 @@ func recognizeRGBAWith(img *image.RGBA, scale int, contrast bool, psm string) ([
 	}
 	inImg := upscaleBilinear(img, scale)
 	var payload []byte
-	if contrast {
-		payload = encodePGMContrast(inImg, 2.0)
+	if contrastFactor > 0 {
+		payload = encodePGMContrast(inImg, contrastFactor)
 	} else {
 		payload = encodePPM(inImg)
 	}
@@ -587,10 +587,10 @@ func readLinuxRunePanelWith(img *image.RGBA, captured, w, h int, currencyNames [
 	return rows, nil
 }
 
-// fillMissingRuneRows probes empty vertical slots between, just above, or just
-// below detected Runeshape rows using single-line OCR (--psm 7, 3x contrast).
+// fillMissingRuneRows probes empty vertical slots between, above, or below
+// detected Runeshape rows using single-line OCR (--psm 7, 3x contrast 1.5).
 func fillMissingRuneRows(img *image.RGBA, captured, h int, rows []RuneRow, names map[string]string) []RuneRow {
-	if len(rows) < 2 {
+	if len(rows) == 0 {
 		return rows
 	}
 	hs := make([]float64, 0, len(rows))
@@ -611,50 +611,61 @@ func fillMissingRuneRows(img *image.RGBA, captured, h int, rows []RuneRow, names
 	rowH := hs[len(hs)/2]
 	panelRight := rs[len(rs)/2]
 
-	step := 0.0
-	for i := 1; i < len(rows); i++ {
-		dy := rows[i].Y - rows[i-1].Y
-		if dy >= 1.8*rowH && dy <= 4.5*rowH {
-			if step == 0 || dy < step {
-				step = dy
-			}
-		}
-	}
-	if step == 0 {
-		return rows
-	}
-
 	var probeYs []float64
-	for i := 1; i < len(rows); i++ {
-		gap := rows[i].Y - rows[i-1].Y
-		if gap > step*1.6 && gap < step*5.5 {
-			n := int(math.Round(gap / step))
-			for k := 1; k < n; k++ {
-				probeYs = append(probeYs, rows[i-1].Y+float64(k)*step)
+	if len(rows) == 1 {
+		// Standard 1-line row pitch (~4.35% of screen height) and tall 2-line
+		// card pitch (~7.6%, e.g. 5-rune recipes like Medved's Saga).
+		for _, frac := range []float64{0.0435, 0.076} {
+			step := float64(h) * frac
+			if y := rows[0].Y - step; y > float64(h)*0.12 {
+				probeYs = append(probeYs, y)
+			}
+			if y := rows[0].Y + step; y+rowH < float64(h)*0.75 {
+				probeYs = append(probeYs, y)
 			}
 		}
-	}
-	for k := 1; k <= 2; k++ {
-		if y := rows[0].Y - float64(k)*step; y > float64(h)*0.11 {
+	} else {
+		step := 0.0
+		for i := 1; i < len(rows); i++ {
+			dy := rows[i].Y - rows[i-1].Y
+			if dy >= 1.8*rowH && dy <= 4.5*rowH {
+				if step == 0 || dy < step {
+					step = dy
+				}
+			}
+		}
+		if step == 0 {
+			step = float64(h) * 0.0435
+		}
+		for i := 1; i < len(rows); i++ {
+			gap := rows[i].Y - rows[i-1].Y
+			if gap > step*1.6 && gap < step*5.5 {
+				n := int(math.Round(gap / step))
+				for k := 1; k < n; k++ {
+					probeYs = append(probeYs, rows[i-1].Y+float64(k)*step)
+				}
+			}
+		}
+		for y := rows[0].Y - step; y > float64(h)*0.12; y -= step {
 			probeYs = append(probeYs, y)
 		}
-	}
-	if y := rows[len(rows)-1].Y + step; y+rowH < float64(h)*0.75 {
-		probeYs = append(probeYs, y)
+		if y := rows[len(rows)-1].Y + step; y+rowH < float64(h)*0.75 {
+			probeYs = append(probeYs, y)
+		}
 	}
 	if len(probeYs) == 0 {
 		return rows
 	}
-	if len(probeYs) > 6 {
-		probeYs = probeYs[:6]
+	if len(probeYs) > 8 {
+		probeYs = probeYs[:8]
 	}
 
 	var recovered []RuneRow
 	for _, py := range probeYs {
 		x0 := max(0, int(panelRight-18*rowH))
 		x1 := min(captured, int(panelRight+4))
-		y0 := max(0, int(py-rowH*0.6))
-		y1 := min(h, int(py+rowH*1.6))
+		y0 := max(0, int(py-rowH*0.8))
+		y1 := min(h, int(py+rowH*1.8))
 		if x1-x0 < 24 || y1-y0 < 10 {
 			continue
 		}
@@ -664,7 +675,7 @@ func fillMissingRuneRows(img *image.RGBA, captured, h int, rows []RuneRow, names
 			continue
 		}
 		for _, line := range lines {
-			clean := strings.TrimSpace(strings.Trim(line.Text, " |[]():;.,'\""))
+			clean := strings.TrimSpace(strings.Trim(line.Text, " |[]():;.,'\"‘’"))
 			if clean == "" {
 				continue
 			}
