@@ -148,9 +148,10 @@ var (
 	clipReadyCh   = make(chan struct{})
 	clipboardSeq  atomic.Uint32
 
-	winMapMu sync.RWMutex
-	gtkToXid = map[uintptr]uint32{}
-	xidToGtk = map[uint32]uintptr{}
+	winMapMu       sync.RWMutex
+	gtkToXid       = map[uintptr]uint32{}
+	xidToGtk       = map[uint32]uintptr{}
+	gtkAlwaysOnTop = map[uintptr]bool{}
 )
 
 //export goOnGtkWindowMapped
@@ -160,6 +161,7 @@ func goOnGtkWindowMapped(gtkWinPtr C.uintptr_t, xid C.uint32_t, clickThrough, al
 	winMapMu.Lock()
 	gtkToXid[ptr] = id
 	xidToGtk[id] = ptr
+	gtkAlwaysOnTop[ptr] = alwaysOnTop != 0
 	winMapMu.Unlock()
 
 	if clickThrough != 0 || alwaysOnTop != 0 {
@@ -292,6 +294,7 @@ func x11RegisterGtkWindow(gtkWinPtr uintptr, clickThrough, alwaysOnTop, transpar
 	winMapMu.Lock()
 	gtkToXid[gtkWinPtr] = xid
 	xidToGtk[xid] = gtkWinPtr
+	gtkAlwaysOnTop[gtkWinPtr] = alwaysOnTop
 	winMapMu.Unlock()
 
 	if clickThrough || alwaysOnTop {
@@ -304,6 +307,13 @@ func x11SyncGtkWindowSize(gtkWinPtr uintptr, width, height int) {
 		return
 	}
 	C.mrw_gtk_window_set_size(C.uintptr_t(gtkWinPtr), C.int(width), C.int(height))
+}
+
+func isRegisteredAlwaysOnTop(hwnd uintptr) bool {
+	winMapMu.RLock()
+	aot := gtkAlwaysOnTop[hwnd]
+	winMapMu.RUnlock()
+	return aot
 }
 
 func resolveXid(hwnd uintptr) uint32 {
