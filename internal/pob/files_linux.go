@@ -6,8 +6,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"testing"
 )
+
+// homeDir is replaced in tests, which use no installed Path of Building.
+var homeDir = os.UserHomeDir
 
 func hasAnyPoBFiles(dir string) bool {
 	if dir == "" {
@@ -26,10 +28,7 @@ func externalPoBDir() string {
 	if env := strings.TrimSpace(os.Getenv("POE2_POB_DIR")); hasAnyPoBFiles(env) {
 		return env
 	}
-	if testing.Testing() {
-		return ""
-	}
-	home, err := os.UserHomeDir()
+	home, err := homeDir()
 	if err != nil || home == "" {
 		return ""
 	}
