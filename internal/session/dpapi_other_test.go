@@ -4,19 +4,201 @@ package session
 
 import (
 	"bytes"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
+
+// TestMain keeps every test here away from the real keyring and key files:
+// the tests that need one put their own in place.
+func TestMain(m *testing.M) {
+	home, err := os.MkdirTemp("", "session-test")
+	if err != nil {
+		panic(err)
+	}
+	_ = os.Setenv("XDG_STATE_HOME", home)
+	_ = os.Setenv("XDG_CONFIG_HOME", home)
+	keyringLoad = func() ([]byte, error) { return nil, errKeyringUnavailable }
+	keyringStore = func([]byte) error { return errKeyringUnavailable }
+	code := m.Run()
+	_ = os.RemoveAll(home)
+	os.Exit(code)
+}
 
 func stubKeyring(t *testing.T, load func() ([]byte, error), store func([]byte) error) {
 	t.Helper()
 	origLoad, origStore := keyringLoad, keyringStore
 	keyringLoad, keyringStore = load, store
+	restartApp()
 	t.Cleanup(func() {
 		keyringLoad, keyringStore = origLoad, origStore
+		restartApp()
 	})
+}
+
+// restartApp drops what the running app remembers of the key.
+func restartApp() {
+	secretKeyMu.Lock()
+	defer secretKeyMu.Unlock()
+	knownKey, keyringRefused = nil, time.Time{}
+}
+
+// fakeKeyring is a keyring that can be locked or gone.
+type fakeKeyring struct {
+	key   []byte
+	err   error // what every call answers instead, when set
+	loads int
+}
+
+func (k *fakeKeyring) load() ([]byte, error) {
+	k.loads++
+	if k.err != nil {
+		return nil, k.err
+	}
+	if k.key == nil {
+		return nil, errKeyNotFound
+	}
+	return k.key, nil
+}
+
+func (k *fakeKeyring) store(key []byte) error {
+	if k.err != nil {
+		return k.err
+	}
+	k.key = bytes.Clone(key)
+	return nil
+}
+
+// newFakeKeyring puts an empty, open keyring and empty key folders in place.
+func newFakeKeyring(t *testing.T) (k *fakeKeyring, keyFile string) {
+	t.Helper()
+	state := t.TempDir()
+	t.Setenv("XDG_STATE_HOME", state)
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	k = &fakeKeyring{}
+	stubKeyring(t, k.load, k.store)
+	return k, filepath.Join(state, "PoE2Filtre", "keys", "session.key")
+}
+
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func TestKeyringThatDoesNotOpenLosesNothing(t *testing.T) {
+	for name, failure := range map[string]error{
+		"locked":      fmt.Errorf("%w: prompt dismissed", ErrLocked),
+		"not running": errKeyringUnavailable,
+	} {
+		t.Run(name, func(t *testing.T) {
+			keyring, keyFile := newFakeKeyring(t)
+			s := New(t.TempDir())
+			if err := s.Save(fake); err != nil {
+				t.Fatal(err)
+			}
+			sealed, err := ProtectSecret([]byte("install key"))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			restartApp()
+			keyring.err = failure
+			if got := s.Load(); got != "" {
+				t.Fatalf("Load() = %q without the key", got)
+			}
+			if _, err := UnprotectSecret(sealed); !errors.Is(err, ErrLocked) {
+				t.Fatalf("UnprotectSecret() error = %v, want ErrLocked", err)
+			}
+			if err := s.Save(fake); !errors.Is(err, ErrLocked) {
+				t.Fatalf("Save() error = %v, want ErrLocked", err)
+			}
+			if exists(keyFile) {
+				t.Fatal("another key was made while the keyring did not open")
+			}
+
+			restartApp()
+			keyring.err = nil
+			if got := s.Load(); got != fake {
+				t.Fatalf("Load() = %q once the keyring opens again", got)
+			}
+			if plain, err := UnprotectSecret(sealed); err != nil || string(plain) != "install key" {
+				t.Fatalf("UnprotectSecret() = %q, %v once the keyring opens again", plain, err)
+			}
+		})
+	}
+}
+
+func TestFileKeyMovesIntoAKeyringThatComesLater(t *testing.T) {
+	keyring, keyFile := newFakeKeyring(t)
+	keyring.err = errKeyringUnavailable
+	s := New(t.TempDir())
+	if err := s.Save(fake); err != nil {
+		t.Fatal(err)
+	}
+	if !exists(keyFile) {
+		t.Fatal("no key file on a system without a keyring")
+	}
+
+	restartApp()
+	keyring.err = nil
+	if got := s.Load(); got != fake {
+		t.Fatalf("Load() = %q, want %q", got, fake)
+	}
+	if keyring.key == nil || exists(keyFile) {
+		t.Fatalf("key in keyring: %t, key file left: %t", keyring.key != nil, exists(keyFile))
+	}
+}
+
+func TestLegacyKeyLeavesTheDataFolderWithoutAKeyring(t *testing.T) {
+	keyring, keyFile := newFakeKeyring(t)
+	keyring.err = errKeyringUnavailable
+	legacy := legacyKeyPath()
+	if err := os.MkdirAll(filepath.Dir(legacy), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	want := bytes.Repeat([]byte{0x42}, secretKeySize)
+	if err := os.WriteFile(legacy, want, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := secretKey(false); err != nil || !bytes.Equal(got, want) {
+		t.Fatalf("secretKey() = %x, %v", got, err)
+	}
+	if exists(legacy) || !exists(keyFile) {
+		t.Fatalf("left beside the session: %t, in the key folder: %t", exists(legacy), exists(keyFile))
+	}
+}
+
+func TestKeyringIsAskedOnce(t *testing.T) {
+	keyring, _ := newFakeKeyring(t)
+	s := New(t.TempDir())
+	if err := s.Save(fake); err != nil {
+		t.Fatal(err)
+	}
+	restartApp()
+	keyring.loads = 0
+	for range 5 {
+		s.Load()
+	}
+	if keyring.loads != 1 {
+		t.Fatalf("%d looks into the open keyring, want 1", keyring.loads)
+	}
+
+	restartApp()
+	keyring.err, keyring.loads = ErrLocked, 0
+	for range 5 {
+		s.Load()
+	}
+	if keyring.loads != 1 {
+		t.Fatalf("%d password prompts after a refusal, want 1", keyring.loads)
+	}
+	// Saving is the player's own doing, so it asks again.
+	if _ = s.Save(fake); keyring.loads != 2 {
+		t.Fatalf("saving did not ask the keyring again (%d)", keyring.loads)
+	}
 }
 
 func TestSessionKeyUsesSystemKeyringWhenAvailable(t *testing.T) {
@@ -82,9 +264,9 @@ func TestSessionKeyMigratesLegacyFileIntoKeyring(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	gotKey, err := loadOrCreateSecretKey()
+	gotKey, err := secretKey(false)
 	if err != nil {
-		t.Fatalf("loadOrCreateSecretKey() error = %v", err)
+		t.Fatalf("secretKey() error = %v", err)
 	}
 	if !bytes.Equal(gotKey, legacyKey) {
 		t.Fatalf("migrated key mismatch")
@@ -138,7 +320,7 @@ func TestSessionKeyRefusesTempDirFallback(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", "")
 	t.Setenv("HOME", "")
 
-	if _, err := loadOrCreateSecretKey(); err == nil {
+	if _, err := secretKey(true); err == nil {
 		t.Fatal("expected error when no keyring and no private user directory are available")
 	}
 }
