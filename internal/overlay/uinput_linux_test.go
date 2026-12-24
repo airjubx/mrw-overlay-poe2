@@ -4,8 +4,11 @@ package overlay
 
 import (
 	"encoding/binary"
+	"os"
 	"testing"
 	"unsafe"
+
+	"golang.org/x/sys/unix"
 )
 
 func TestUinputStructsAndEncoding(t *testing.T) {
@@ -36,5 +39,20 @@ func TestUinputStructsAndEncoding(t *testing.T) {
 	}
 	if string(setup.Name[:28]) != "MrW-Overlay Virtual Keyboard" {
 		t.Fatalf("unexpected setup name: %q", string(setup.Name[:28]))
+	}
+}
+
+func TestUinputIsNotInheritedByChildPrograms(t *testing.T) {
+	fd, err := openUinput(os.DevNull)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unix.Close(fd)
+	flags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFD, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if flags&unix.FD_CLOEXEC == 0 {
+		t.Fatal("the device is passed on to child programs")
 	}
 }

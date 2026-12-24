@@ -100,6 +100,12 @@ func buildUinputSetup(name string) uinputSetup {
 	return s
 }
 
+// openUinput keeps the device out of the programs the app starts: a browser
+// opened from it would otherwise hold the virtual keyboard too.
+func openUinput(path string) (int, error) {
+	return unix.Open(path, unix.O_WRONLY|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+}
+
 type uinputKeyboard struct {
 	mu  sync.Mutex
 	fd  int
@@ -122,7 +128,7 @@ func getUinputKeyboard() (*uinputKeyboard, error) {
 }
 
 func (k *uinputKeyboard) init() {
-	fd, err := unix.Open("/dev/uinput", unix.O_WRONLY|unix.O_NONBLOCK, 0)
+	fd, err := openUinput("/dev/uinput")
 	if err != nil {
 		k.err = fmt.Errorf("open /dev/uinput: %w", err)
 		return
@@ -213,7 +219,7 @@ func getUinputPointer(screenW, screenH int) (*uinputPointer, error) {
 }
 
 func (p *uinputPointer) init(w, h int32) {
-	fd, err := unix.Open("/dev/uinput", unix.O_WRONLY|unix.O_NONBLOCK, 0)
+	fd, err := openUinput("/dev/uinput")
 	if err != nil {
 		p.err = fmt.Errorf("open /dev/uinput: %w", err)
 		return
