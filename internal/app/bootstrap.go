@@ -169,6 +169,7 @@ func Run(opt Options) {
 			DisableQuitOnLastWindowClosed: true,
 			WndProcInterceptor:            logQuitMessages,
 		},
+		Linux:        application.LinuxOptions{DisableQuitOnLastWindowClosed: true},
 		Name:         "MrW Overlay for POE 2",
 		Description:  i18n.T("app.description"),
 		ErrorHandler: logAppError,

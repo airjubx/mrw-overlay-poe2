@@ -20,8 +20,8 @@ func WindowVisible(uintptr) bool                 { return false }
 func ShowOver(uintptr, image.Rectangle)          {}
 func MoveTo(uintptr, image.Rectangle)            {}
 func KeepSeeThrough(uintptr) bool                { return false }
-func PersistentGlobalShortcuts() bool          { return false }
-func RegisterWindow(uintptr, bool, bool, bool) {}
-func SyncWindowSize(uintptr, int, int)         {}
-func BringToFront(uintptr)                     {}
-func SetClickThrough(uintptr, bool)            {}
+func PersistentGlobalShortcuts() bool            { return false }
+func RegisterWindow(uintptr, bool, bool, bool)   {}
+func SyncWindowSize(uintptr, int, int)           {}
+func BringToFront(uintptr)                       {}
+func SetClickThrough(uintptr, bool)              {}

@@ -145,7 +145,7 @@ type AppService struct {
 	chatKeys     []string
 	chatPanelKey string
 	chatTexts    map[string]string
-	gameActive atomic.Bool
+	gameActive   atomic.Bool
 	// boxesShown is set while the boxes lie over the game: the game or one
 	// of the app's small windows over it is the active window (overGame).
 	boxesShown atomic.Bool
@@ -925,9 +925,7 @@ func (s *AppService) showPanel() {
 		}
 		s.panel.Show()
 		s.panel.Focus()
-		hwnd := uintptr(s.panel.NativeWindow())
-		overlay.RegisterWindow(hwnd, false, false, false)
-		overlay.BringToFront(hwnd)
+		overlay.BringToFront(uintptr(s.panel.NativeWindow()))
 	})
 }
 

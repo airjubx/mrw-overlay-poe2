@@ -81,11 +81,8 @@ func SetClickThrough(hwnd uintptr, clickThrough bool) {
 	}
 	winMapMu.Lock()
 	gtkClickThrough[hwnd] = clickThrough
-	xid, ok := gtkToXid[hwnd]
+	xid := gtkToXid[hwnd]
 	winMapMu.Unlock()
-	if !ok {
-		xid = uint32(hwnd)
-	}
 	if xid != 0 {
 		x11SetClickThrough(xid, clickThrough)
 	}

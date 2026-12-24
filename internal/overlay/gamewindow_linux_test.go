@@ -140,3 +140,26 @@ func TestFindSteamClientLog(t *testing.T) {
 		t.Fatalf("findSteamClientLog = %q, want %q", got, logPath)
 	}
 }
+
+func TestNewWindowAtAnOldAddressStartsAfresh(t *testing.T) {
+	const ptr = uintptr(0x7f0000001000)
+	t.Cleanup(func() { forgetWindow(ptr) })
+	if !trackWindow(ptr, 11, true, true) {
+		t.Fatal("a box made click-through does not let clicks through")
+	}
+	// The window keeps what it was set to when it is mapped again.
+	winMapMu.Lock()
+	gtkClickThrough[ptr] = false
+	winMapMu.Unlock()
+	if trackWindow(ptr, 12, true, true) {
+		t.Fatal("the setting is lost when the window is mapped again")
+	}
+	if _, ok := xidToGtk[11]; ok {
+		t.Fatal("the window's old X11 id is still tracked")
+	}
+	SetClickThrough(ptr, true)
+	forgetWindow(ptr)
+	if trackWindow(ptr, 13, false, false) {
+		t.Fatal("a new window lets clicks through like the one before it")
+	}
+}

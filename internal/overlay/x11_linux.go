@@ -9,6 +9,7 @@ package overlay
 #include <gdk/x11/gdkx.h>
 
 extern void goOnGtkWindowMapped(uintptr_t gtkWinPtr, uint32_t xid, gboolean clickThrough, gboolean alwaysOnTop);
+extern void goOnGtkWindowDestroyed(uintptr_t gtkWinPtr);
 
 static uint32_t mrw_gtk_window_xid(uintptr_t gtkWinPtr) {
 	if (gtkWinPtr == 0) {
@@ -38,6 +39,11 @@ static void mrw_on_gtk_map(GtkWidget *widget, gpointer user_data) {
 	gboolean clickThrough = g_object_get_data(G_OBJECT(widget), "mrw-click-through") != NULL;
 	gboolean alwaysOnTop = g_object_get_data(G_OBJECT(widget), "mrw-always-on-top") != NULL;
 	goOnGtkWindowMapped(ptr, xid, clickThrough, alwaysOnTop);
+}
+
+static void mrw_on_gtk_destroy(GtkWidget *widget, gpointer user_data) {
+	(void)user_data;
+	goOnGtkWindowDestroyed((uintptr_t)widget);
 }
 
 static void mrw_ensure_transparent_css(GdkDisplay *display) {
@@ -80,6 +86,7 @@ static void mrw_connect_gtk_map(uintptr_t gtkWinPtr, gboolean clickThrough, gboo
 	}
 	g_object_set_data(G_OBJECT(widget), "mrw-map-connected", GINT_TO_POINTER(1));
 	g_signal_connect(widget, "map", G_CALLBACK(mrw_on_gtk_map), NULL);
+	g_signal_connect(widget, "destroy", G_CALLBACK(mrw_on_gtk_destroy), NULL);
 }
 
 static void mrw_gtk_window_set_size(uintptr_t gtkWinPtr, int width, int height) {
@@ -100,6 +107,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"image"
+	"math"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -120,7 +128,7 @@ type x11Client struct {
 	hasShape  bool
 	hasXTest  bool
 
-	atomActiveWindow   xproto.Atom
+	atomActiveWindow        xproto.Atom
 	atomClientList          xproto.Atom
 	atomWmPID               xproto.Atom
 	atomWmState             xproto.Atom
@@ -155,22 +163,43 @@ var (
 
 //export goOnGtkWindowMapped
 func goOnGtkWindowMapped(gtkWinPtr C.uintptr_t, xid C.uint32_t, clickThrough, alwaysOnTop C.gboolean) {
-	ptr := uintptr(gtkWinPtr)
 	id := uint32(xid)
-	winMapMu.Lock()
-	gtkToXid[ptr] = id
-	xidToGtk[id] = ptr
-	gtkAlwaysOnTop[ptr] = alwaysOnTop != 0
-	ct, hasCT := gtkClickThrough[ptr]
-	if !hasCT {
-		ct = clickThrough != 0
-		gtkClickThrough[ptr] = ct
-	}
-	winMapMu.Unlock()
-
+	ct := trackWindow(uintptr(gtkWinPtr), id, clickThrough != 0, alwaysOnTop != 0)
 	if ct || alwaysOnTop != 0 {
 		go x11ApplyOverlayProps(id, ct, alwaysOnTop != 0)
 	}
+}
+
+//export goOnGtkWindowDestroyed
+func goOnGtkWindowDestroyed(gtkWinPtr C.uintptr_t) { forgetWindow(uintptr(gtkWinPtr)) }
+
+// trackWindow notes the X11 window behind a GTK window, and returns whether it
+// lets clicks through: as SetClickThrough last set it, or else as it was made.
+func trackWindow(ptr uintptr, xid uint32, clickThrough, alwaysOnTop bool) bool {
+	winMapMu.Lock()
+	defer winMapMu.Unlock()
+	if old, ok := gtkToXid[ptr]; ok && old != xid {
+		delete(xidToGtk, old)
+	}
+	gtkToXid[ptr] = xid
+	xidToGtk[xid] = ptr
+	gtkAlwaysOnTop[ptr] = alwaysOnTop
+	if set, ok := gtkClickThrough[ptr]; ok {
+		return set
+	}
+	gtkClickThrough[ptr] = clickThrough
+	return clickThrough
+}
+
+// forgetWindow drops a window that is gone: GTK may give its address to the
+// next one, which would otherwise let clicks through as this one did.
+func forgetWindow(ptr uintptr) {
+	winMapMu.Lock()
+	defer winMapMu.Unlock()
+	delete(xidToGtk, gtkToXid[ptr])
+	delete(gtkToXid, ptr)
+	delete(gtkAlwaysOnTop, ptr)
+	delete(gtkClickThrough, ptr)
 }
 
 func internAtom(c *xgb.Conn, name string) xproto.Atom {
@@ -194,13 +223,13 @@ func getX11() *x11Client {
 		}
 		scr := setup.DefaultScreen(conn)
 		cl := &x11Client{
-			conn:               conn,
-			root:               scr.Root,
-			screen:             scr,
-			hasXFixes:          xfixes.Init(conn) == nil,
-			hasShape:           shape.Init(conn) == nil,
-			hasXTest:           xtest.Init(conn) == nil,
-			atomActiveWindow:   internAtom(conn, "_NET_ACTIVE_WINDOW"),
+			conn:                    conn,
+			root:                    scr.Root,
+			screen:                  scr,
+			hasXFixes:               xfixes.Init(conn) == nil,
+			hasShape:                shape.Init(conn) == nil,
+			hasXTest:                xtest.Init(conn) == nil,
+			atomActiveWindow:        internAtom(conn, "_NET_ACTIVE_WINDOW"),
 			atomClientList:          internAtom(conn, "_NET_CLIENT_LIST"),
 			atomWmPID:               internAtom(conn, "_NET_WM_PID"),
 			atomWmState:             internAtom(conn, "_NET_WM_STATE"),
@@ -258,8 +287,8 @@ func startClipboardWatcher() {
 			clipReadyOnce.Do(func() { close(clipReadyCh) })
 			for {
 				ev, err := conn.WaitForEvent()
-				if ev == nil && err != nil {
-					return
+				if ev == nil && err == nil {
+					return // the connection is closed
 				}
 				if _, ok := ev.(xfixes.SelectionNotifyEvent); ok {
 					clipboardSeq.Add(1)
@@ -294,17 +323,7 @@ func x11RegisterGtkWindow(gtkWinPtr uintptr, clickThrough, alwaysOnTop, transpar
 	if xid == 0 {
 		return
 	}
-	winMapMu.Lock()
-	gtkToXid[gtkWinPtr] = xid
-	xidToGtk[xid] = gtkWinPtr
-	gtkAlwaysOnTop[gtkWinPtr] = alwaysOnTop
-	ctVal, hasCT := gtkClickThrough[gtkWinPtr]
-	if !hasCT {
-		ctVal = clickThrough
-		gtkClickThrough[gtkWinPtr] = ctVal
-	}
-	winMapMu.Unlock()
-
+	ctVal := trackWindow(gtkWinPtr, xid, clickThrough, alwaysOnTop)
 	if ctVal || alwaysOnTop {
 		go x11ApplyOverlayProps(xid, ctVal, alwaysOnTop)
 	}
@@ -333,6 +352,9 @@ func resolveXid(hwnd uintptr) uint32 {
 	winMapMu.RUnlock()
 	if ok {
 		return xid
+	}
+	if hwnd > math.MaxUint32 {
+		return 0 // a GTK window that is not tracked, no X11 window id
 	}
 	return uint32(hwnd)
 }

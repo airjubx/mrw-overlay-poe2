@@ -172,8 +172,8 @@ func (g *Grip) createWindow(r image.Rectangle) {
 func (g *Grip) eventLoop(conn *xgb.Conn) {
 	for {
 		ev, err := conn.WaitForEvent()
-		if ev == nil && err != nil {
-			return
+		if ev == nil && err == nil {
+			return // the connection is closed
 		}
 		switch e := ev.(type) {
 		case xproto.ExposeEvent:
