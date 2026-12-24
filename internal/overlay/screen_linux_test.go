@@ -4,6 +4,7 @@ package overlay
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -12,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCreatePrivateShotDirUsesPrivateLocationAndPermissions(t *testing.T) {
@@ -102,4 +104,23 @@ func TestReadAndRemovePortalScreenshotAlwaysDeletesFile(t *testing.T) {
 			t.Fatalf("corrupt portal screenshot %q was not removed (err=%v)", p, err)
 		}
 	})
+}
+
+func TestPortalScreenshotThatComesLateIsRemoved(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Screenshot.png")
+	answer := make(chan portalShot, 1)
+	if _, err := takePortalShot(answer, time.Millisecond, image.Rect(0, 0, 4, 4)); !errors.Is(err, errPortalSilent) {
+		t.Fatalf("takePortalShot() error = %v, want a timeout", err)
+	}
+	if err := os.WriteFile(path, []byte("the whole desktop"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	answer <- portalShot{uri: (&url.URL{Scheme: "file", Path: path}).String()}
+	for range 200 {
+		if _, err := os.Stat(path); os.IsNotExist(err) {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("the late screenshot is still on disk")
 }

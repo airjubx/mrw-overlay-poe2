@@ -212,12 +212,25 @@ func captureWithScreenshotTool(bin string, args func(tmp string) []string, r ima
 	return cropToRGBA(src, r), nil
 }
 
+const (
+	// portalWait is how long a capture waits for the portal's picture.
+	portalWait = 5 * time.Second
+	// portalLateWait is how long a picture that did not come in time is still
+	// waited for, to remove it: the desktop may be asking the player first.
+	portalLateWait = 2 * time.Minute
+)
+
+// portalShot is the portal's answer: where it saved the picture.
+type portalShot struct {
+	uri string
+	err error
+}
+
 func capturePortalScreenshot(r image.Rectangle) (*image.RGBA, error) {
 	conn, err := dbus.ConnectSessionBus()
 	if err != nil {
 		return nil, err
 	}
-	defer conn.Close()
 
 	sender := strings.ReplaceAll(strings.TrimPrefix(conn.Names()[0], ":"), ".", "_")
 	token := fmt.Sprintf("mrw_shot_%d", portalSeq.Add(1))
@@ -225,7 +238,6 @@ func capturePortalScreenshot(r image.Rectangle) (*image.RGBA, error) {
 
 	sigs := make(chan *dbus.Signal, 4)
 	conn.Signal(sigs)
-	defer conn.RemoveSignal(sigs)
 	_ = conn.AddMatchSignal(
 		dbus.WithMatchInterface("org.freedesktop.portal.Request"),
 		dbus.WithMatchMember("Response"),
@@ -238,45 +250,98 @@ func capturePortalScreenshot(r image.Rectangle) (*image.RGBA, error) {
 	var handle dbus.ObjectPath
 	obj := conn.Object("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop")
 	if err := obj.Call("org.freedesktop.portal.Screenshot.Screenshot", 0, "", opts).Store(&handle); err != nil {
+		_ = conn.Close()
 		return nil, err
 	}
 	if handle != "" {
 		reqPath = handle
 	}
 
-	deadline := time.After(5 * time.Second)
+	answer := make(chan portalShot, 1)
+	go func() {
+		defer conn.Close()
+		uri, err := waitPortalShot(sigs, reqPath, portalWait+portalLateWait)
+		if errors.Is(err, errPortalSilent) {
+			_ = conn.Object("org.freedesktop.portal.Desktop", reqPath).Call("org.freedesktop.portal.Request.Close", 0).Err
+		}
+		answer <- portalShot{uri, err}
+	}()
+	return takePortalShot(answer, portalWait, r)
+}
+
+// takePortalShot reads the picture when it comes within wait. One that comes
+// later is only removed.
+func takePortalShot(answer <-chan portalShot, wait time.Duration, r image.Rectangle) (*image.RGBA, error) {
+	select {
+	case shot := <-answer:
+		if shot.err != nil {
+			return nil, shot.err
+		}
+		return readAndRemovePortalScreenshot(shot.uri, r)
+	case <-time.After(wait):
+		go func() {
+			if shot := <-answer; shot.err == nil {
+				removePortalScreenshot(shot.uri)
+			}
+		}()
+		return nil, errPortalSilent
+	}
+}
+
+var errPortalSilent = errors.New("timed out waiting for portal screenshot")
+
+// waitPortalShot waits for the answer to the request at reqPath.
+func waitPortalShot(sigs <-chan *dbus.Signal, reqPath dbus.ObjectPath, wait time.Duration) (string, error) {
+	deadline := time.After(wait)
 	for {
 		select {
-		case sig := <-sigs:
+		case sig, open := <-sigs:
+			if !open {
+				return "", errors.New("portal connection closed")
+			}
 			if sig == nil || sig.Path != reqPath || !strings.HasSuffix(sig.Name, ".Response") {
 				continue
 			}
 			if len(sig.Body) < 2 {
-				return nil, errors.New("portal screenshot returned malformed response")
+				return "", errors.New("portal screenshot returned malformed response")
 			}
 			code, _ := sig.Body[0].(uint32)
 			if code != 0 {
-				return nil, fmt.Errorf("portal screenshot refused (code %d)", code)
+				return "", fmt.Errorf("portal screenshot refused (code %d)", code)
 			}
 			results, _ := sig.Body[1].(map[string]dbus.Variant)
 			uriVar, ok := results["uri"]
 			if !ok {
-				return nil, errors.New("portal screenshot returned no uri")
+				return "", errors.New("portal screenshot returned no uri")
 			}
-			uriStr, _ := uriVar.Value().(string)
-			return readAndRemovePortalScreenshot(uriStr, r)
+			uri, _ := uriVar.Value().(string)
+			return uri, nil
 		case <-deadline:
-			return nil, errors.New("timed out waiting for portal screenshot")
+			return "", errPortalSilent
 		}
 	}
 }
 
-func readAndRemovePortalScreenshot(uriStr string, r image.Rectangle) (*image.RGBA, error) {
+// portalScreenshotPath is the file a portal answer names, or "".
+func portalScreenshotPath(uriStr string) string {
 	u, err := url.Parse(uriStr)
-	if err != nil || u.Scheme != "file" || u.Path == "" {
+	if err != nil || u.Scheme != "file" {
+		return ""
+	}
+	return u.Path
+}
+
+func removePortalScreenshot(uriStr string) {
+	if path := portalScreenshotPath(uriStr); path != "" {
+		_ = os.Remove(path)
+	}
+}
+
+func readAndRemovePortalScreenshot(uriStr string, r image.Rectangle) (*image.RGBA, error) {
+	path := portalScreenshotPath(uriStr)
+	if path == "" {
 		return nil, fmt.Errorf("unsupported portal screenshot uri: %q", uriStr)
 	}
-	path := u.Path
 	defer os.Remove(path)
 
 	data, err := os.ReadFile(path)
