@@ -3,6 +3,7 @@
 package overlay
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -168,31 +169,59 @@ func waitShortcutRelease(timeout time.Duration) {
 // Ctrl+A and Ctrl+V replace whatever was typed, and Enter sends it.
 // On X11/XWayland, XGrabKey holds an active keyboard grab until the triggered
 // shortcut key (e.g. F5-F8) is released, so wait for it before synthesizing.
+// The player can be in another window by then, or go there halfway: nothing
+// more is typed once the game is not in front.
 func PasteChatLine() {
 	waitShortcutRelease(450 * time.Millisecond)
 	// Allow XWayland to drop the active grab and GTK4 to flush clipboard ownership.
 	time.Sleep(30 * time.Millisecond)
+	if err := typeChatLine(gameInFront, sendLinuxKey); err != nil {
+		log.Printf("overlay: PasteChatLine: %v", err)
+	}
+}
+
+func gameInFront() bool { return IsGameWindow(ForegroundWindow()) }
+
+var errGameLeft = errors.New("the game is not in front any more")
+
+func typeChatLine(inGame func() bool, send func(code uint16, keysym uint32, down bool) error) error {
 	tap := func(code uint16, ks uint32) error {
-		if err := sendLinuxKey(code, ks, true); err != nil {
+		if !inGame() {
+			return errGameLeft
+		}
+		if err := send(code, ks, true); err != nil {
 			return err
 		}
 		time.Sleep(15 * time.Millisecond)
-		return sendLinuxKey(code, ks, false)
+		return send(code, ks, false)
 	}
 	if err := tap(keyEnter, x11KeySymReturn); err != nil {
-		log.Printf("overlay: PasteChatLine: %v", err)
-		return
+		return err
 	}
 	time.Sleep(40 * time.Millisecond)
-	_ = sendLinuxKey(keyLeftCtrl, x11KeySymControlL, true)
-	time.Sleep(15 * time.Millisecond)
-	_ = tap(keyA, x11KeySymA)
-	time.Sleep(15 * time.Millisecond)
-	_ = tap(keyV, x11KeySymV)
-	time.Sleep(15 * time.Millisecond)
-	_ = sendLinuxKey(keyLeftCtrl, x11KeySymControlL, false)
+	if err := replaceTyped(tap, send); err != nil {
+		return err
+	}
 	time.Sleep(50 * time.Millisecond)
-	_ = tap(keyEnter, x11KeySymReturn)
+	return tap(keyEnter, x11KeySymReturn)
+}
+
+// replaceTyped presses Ctrl+A and Ctrl+V, and always lets Ctrl go.
+func replaceTyped(tap func(uint16, uint32) error, send func(uint16, uint32, bool) error) error {
+	defer func() { _ = send(keyLeftCtrl, x11KeySymControlL, false) }()
+	if err := send(keyLeftCtrl, x11KeySymControlL, true); err != nil {
+		return err
+	}
+	time.Sleep(15 * time.Millisecond)
+	if err := tap(keyA, x11KeySymA); err != nil {
+		return err
+	}
+	time.Sleep(15 * time.Millisecond)
+	if err := tap(keyV, x11KeySymV); err != nil {
+		return err
+	}
+	time.Sleep(15 * time.Millisecond)
+	return nil
 }
 
 // CursorPosition returns the pointer coordinates on the screen.

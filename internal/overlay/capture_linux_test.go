@@ -2,7 +2,49 @@
 
 package overlay
 
-import "testing"
+import (
+	"errors"
+	"slices"
+	"testing"
+)
+
+// The player leaves the game after a number of looks at the front window.
+func TestChatLineStopsWhenTheGameIsLeft(t *testing.T) {
+	names := map[uint16]string{keyEnter: "Enter", keyLeftCtrl: "Ctrl", keyA: "A", keyV: "V"}
+	for _, tc := range []struct {
+		looks int
+		want  []string
+	}{
+		{0, nil},
+		{1, []string{"Enter", "Ctrl"}},
+		{2, []string{"Enter", "Ctrl", "A"}},
+		{3, []string{"Enter", "Ctrl", "A", "V"}},
+		{4, []string{"Enter", "Ctrl", "A", "V", "Enter"}},
+	} {
+		looks := 0
+		inGame := func() bool { looks++; return looks <= tc.looks }
+		var pressed []string
+		held := map[uint16]bool{}
+		err := typeChatLine(inGame, func(code uint16, _ uint32, down bool) error {
+			if down {
+				pressed = append(pressed, names[code])
+			}
+			held[code] = down
+			return nil
+		})
+		if !slices.Equal(pressed, tc.want) {
+			t.Errorf("left after %d looks: pressed %v, want %v", tc.looks, pressed, tc.want)
+		}
+		if left := tc.looks < 4; left != errors.Is(err, errGameLeft) {
+			t.Errorf("left after %d looks: error %v", tc.looks, err)
+		}
+		for code, down := range held {
+			if down {
+				t.Errorf("left after %d looks: %s is still held down", tc.looks, names[code])
+			}
+		}
+	}
+}
 
 func TestKeymapHelpers(t *testing.T) {
 	var empty [32]byte
